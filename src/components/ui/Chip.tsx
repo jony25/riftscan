@@ -1,0 +1,40 @@
+import { Pressable, StyleSheet, Text } from 'react-native';
+
+import { colors, radius, spacing, typography } from '@/theme';
+
+interface Props {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  /** Color de acento (p.ej. rareza o dominio) para el estado seleccionado. */
+  accent?: string;
+}
+
+export function Chip({ label, selected = false, onPress, accent = colors.primary }: Props) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && { backgroundColor: `${accent}33`, borderColor: accent },
+        pressed && { opacity: 0.7 },
+      ]}>
+      <Text style={[styles.label, selected && { color: colors.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  label: { ...typography.caption, color: colors.textMuted },
+});

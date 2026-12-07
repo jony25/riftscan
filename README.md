@@ -1,0 +1,94 @@
+# RiftScan
+
+Escáner de cartas de **Riftbound** para Android/iOS: apunta con la cámara, reconoce la carta sin conexión, muestra su ficha y precio estimado y la añade a tu colección.
+
+> Proyecto de fans, gratuito y sin ánimo de lucro. Ver [Aviso legal](#aviso-legal).
+
+## Funciones (MVP)
+
+- **Escáner** a pantalla completa con marco guía en proporción de carta (63 × 88 mm).
+  - OCR en vivo (ML Kit, en el móvil) del código de coleccionista (`AWK · 007/120`) o del nombre.
+  - Estabilizador: confirma cuando la misma carta aparece en 3 de las últimas 5 lecturas → vibración y ficha.
+  - Respaldo por **pHash** de la ilustración para foils y reflejos (si el catálogo tiene `art_phash`).
+  - Confianza baja → «¿Es esta carta?» con las 3 candidatas más probables.
+- **Ficha** en bottom sheet: imagen, datos, reglas, precio normal/foil y **+ Añadir a colección** (cantidad, estado NM–DMG, foil/normal).
+- **Colección** en cuadrícula o lista, con buscador, filtros por set, rareza y dominio, orden y **valor total**.
+- Todo offline: SQLite local. El catálogo incluido son **14 cartas ficticias** de ejemplo.
+
+## Stack
+
+React Native 0.88 + Expo SDK 58 (TypeScript, expo-router) · react-native-vision-camera v5 · ML Kit (react-native-vision-camera-mlkit) · expo-sqlite · jpeg-js. Detalles y decisiones en [CLAUDE.md](CLAUDE.md).
+
+Necesita un **Development Build** (no funciona en Expo Go).
+
+## Compilar en tu PC (Android, Windows)
+
+Requisitos (una vez):
+
+1. **Node.js** ≥ 22 (`winget install OpenJS.NodeJS`).
+2. **Android Studio** (`winget install Google.AndroidStudio`). Al abrirlo, en *SDK Manager* instala:
+   *Android SDK Platform* (la última), *Android SDK Build-Tools*, *NDK (Side by side)* y *CMake*.
+3. **JDK 17**: Android Studio trae uno (*jbr*). Configura las variables de entorno:
+   ```powershell
+   setx JAVA_HOME "C:\Program Files\Android\Android Studio\jbr"
+   setx ANDROID_HOME "$env:LOCALAPPDATA\Android\Sdk"
+   ```
+   y añade `%ANDROID_HOME%\platform-tools` al `PATH`. Cierra y abre la terminal.
+4. En el móvil: *Opciones de desarrollador* → **Depuración USB**. Conéctalo y comprueba con `adb devices`.
+
+Compilar e instalar:
+
+```powershell
+npm install
+npx expo run:android
+```
+
+La primera compilación tarda (C++ de Vision Camera, ML Kit, Nitro…); las siguientes son incrementales. `run:android` compila solo la arquitectura del móvil conectado.
+
+Después, para desarrollar, basta con:
+
+```powershell
+npm start
+```
+
+y abrir la app en el móvil (misma Wi-Fi). Los cambios de JS/TS se recargan al momento; solo hay que recompilar si cambian dependencias nativas o `app.json`.
+
+### Alternativa: EAS Build (nube)
+
+```powershell
+npx eas-cli build --profile development --platform android
+```
+
+En el plan gratuito las builds se cortan a los 45 min; el perfil `development` compila solo `arm64-v8a` para caber. iOS solo se puede compilar así desde Windows.
+
+## Probar el escáner
+
+Con el catálogo demo no hay cartas físicas: escribe o imprime un texto con el código y apunta la cámara. Por ejemplo:
+
+| Texto | Carta |
+|---|---|
+| `AWK · 007/120` | Cinderborn Warlord (Épica) |
+| `SHF 033/110` | Decree of Silence (Rara) |
+| `SHF · 100a/110` | Cinderborn Warlord (Showcase) |
+| `Tidewhisper Sage` | por nombre (AWK-014) |
+
+## Desarrollo
+
+```powershell
+npm test            # jest (parser, pHash, geometría, matcher, repositorios SQLite)
+npm run typecheck   # tsc --noEmit
+npm run lint        # expo lint
+```
+
+- Para usar el **catálogo real**, sustituye `src/db/seed/cards.seed.json` (mismo formato) y sube `catalogVersion`. No incluyas imágenes de cartas en el repositorio: usa `imageUrl`.
+- Para el respaldo pHash: `npm run phash:catalog -- <carpeta-con-jpg> --write` (imágenes `AWK-007.jpg` de la carta completa).
+
+## Aviso legal
+
+RiftScan isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+Las cartas del catálogo de ejemplo son ficticias. Los precios son estimaciones orientativas.
+
+## Licencia
+
+[MIT](LICENSE)

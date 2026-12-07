@@ -1,0 +1,72 @@
+/** @jest-environment node */
+import { matchCard } from '@/features/scanner/matching/matchCard';
+import { parseCardText } from '@/features/scanner/ocr/parseCardText';
+import { Stabilizer } from '@/features/scanner/stabilizer';
+import type { CardMatchEntry } from '@/types/domain';
+import { normalizeText } from '@/utils/normalize';
+
+const index: CardMatchEntry[] = [
+  { id: 'AWK-001', setCode: 'AWK', collectorNumber: '001', nameNormalized: normalizeText('Ember Vanguard'), artPhash: null },
+  { id: 'AWK-007', setCode: 'AWK', collectorNumber: '007', nameNormalized: normalizeText('Cinderborn Warlord'), artPhash: null },
+  { id: 'SHF-100a', setCode: 'SHF', collectorNumber: '100a', nameNormalized: normalizeText('Cinderborn Warlord'), artPhash: null },
+  { id: 'SHF-027', setCode: 'SHF', collectorNumber: '027', nameNormalized: normalizeText('Sentinel of the Bastion'), artPhash: null },
+];
+
+describe('parseCardText', () => {
+  it.each([
+    ['AWK · 007/120', { setCode: 'AWK', number: '007' }],
+    ['awk-7 / 120', { setCode: 'AWK', number: '007' }],
+    ['SHF 100a/110', { setCode: 'SHF', number: '100a' }],
+    ['AWK-OO7/12O', { setCode: 'AWK', number: '007' }],
+    ['Artist: X   SHF 027/11O', { setCode: 'SHF', number: '027' }],
+  ])('lee el código en %p', (text, expected) => {
+    expect(parseCardText(text).code).toEqual(expected);
+  });
+
+  it('extrae candidatos a nombre ignorando ruido', () => {
+    const parsed = parseCardText('6\nCinderborn Warlord\nUNIT\nWhen I conquer, ready all\n7');
+    expect(parsed.code).toBeNull();
+    expect(parsed.nameCandidates[0]).toBe('cinderborn warlord');
+    expect(parsed.nameCandidates).not.toContain('unit');
+  });
+});
+
+describe('matchCard', () => {
+  it('prioriza el código exacto', () => {
+    expect(matchCard(parseCardText('Ember Vanguard\nSHF 027/110'), index)).toEqual({
+      cardId: 'SHF-027',
+      method: 'ocr_code',
+      confidence: 0.95,
+    });
+  });
+
+  it('cae al nombre con OCR imperfecto', () => {
+    const res = matchCard(parseCardText('Ember Vanguanl'), index);
+    expect(res?.cardId).toBe('AWK-001');
+    expect(res?.method).toBe('ocr_name');
+  });
+
+  it('baja la confianza si el nombre es ambiguo', () => {
+    const res = matchCard(parseCardText('Cinderborn Warlord'), index);
+    expect(res?.cardId).toBe('AWK-007');
+    expect(res!.confidence).toBeLessThan(0.7);
+  });
+
+  it('devuelve null sin coincidencias', () => {
+    expect(matchCard(parseCardText('Lorem ipsum dolor'), index)).toBeNull();
+  });
+});
+
+describe('Stabilizer', () => {
+  it('confirma con 3 de 5 lecturas y tolera fallos', () => {
+    const s = new Stabilizer();
+    expect(s.push('A')).toBeNull();
+    expect(s.push(null)).toBeNull();
+    expect(s.push('B')).toBeNull();
+    expect(s.push('A')).toBeNull();
+    expect(s.progress()).toBeCloseTo(2 / 3);
+    expect(s.push('A')).toBe('A');
+    s.reset();
+    expect(s.progress()).toBe(0);
+  });
+});
