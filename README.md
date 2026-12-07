@@ -17,7 +17,7 @@ Escáner de cartas de **Riftbound** para Android/iOS: apunta con la cámara, rec
 
 ## Stack
 
-React Native 0.88 + Expo SDK 58 (TypeScript, expo-router) · react-native-vision-camera v5 · ML Kit (react-native-vision-camera-mlkit) · expo-sqlite · jpeg-js. Detalles y decisiones en [CLAUDE.md](CLAUDE.md).
+React Native 0.88 + Expo SDK 58 (TypeScript, expo-router) · react-native-vision-camera v5 · ML Kit (react-native-vision-camera-mlkit) · expo-sqlite · jpeg-js. Detalles y decisiones en [CLAUDE.md](CLAUDE.md); estado y próximos pasos en [DESARROLLO.md](DESARROLLO.md).
 
 Necesita un **Development Build** (no funciona en Expo Go).
 

@@ -2,6 +2,8 @@
 
 App móvil offline-first para escanear cartas de Riftbound, consultar su ficha y precio estimado, y gestionar una colección personal.
 
+> **Estado actual, pendientes y lecciones aprendidas:** ver [DESARROLLO.md](DESARROLLO.md). Léelo al empezar una sesión y actualízalo al terminar un bloque de trabajo.
+
 ## Stack (decisión)
 
 **React Native 0.88 + Expo SDK 58 (TypeScript) con Development Build** — no Expo Go.
