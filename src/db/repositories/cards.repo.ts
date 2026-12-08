@@ -14,16 +14,29 @@ export async function getCardByCode(db: Db, setCode: string, collectorNumber: st
   return getCardById(db, makeCardId(setCode, collectorNumber));
 }
 
-/** Búsqueda por prefijo/subcadena de nombre normalizado (buscador manual). */
+/** «ogn 12», «OGN-012», «ogn012» → código de coleccionista. */
+const CODE_QUERY_RE = /^([a-z]{3})\s*[-·#]?\s*(\d{1,3}[a-z]?)$/i;
+
+/**
+ * Buscador manual: todas las palabras deben aparecer en el nombre normalizado (en cualquier
+ * orden); primero los nombres que empiezan por la consulta. «OGN-12» busca por código.
+ */
 export async function searchCardsByName(db: Db, query: string, limit = 20): Promise<Card[]> {
+  const code = CODE_QUERY_RE.exec(query.trim());
+  if (code) {
+    const card = await getCardByCode(db, code[1].toUpperCase(), code[2]);
+    if (card) return [card];
+  }
   const q = normalizeText(query);
   if (!q) return [];
+  const words = q.split(' ').filter(Boolean).slice(0, 5);
+  const where = words.map(() => `c.name_normalized LIKE ? ESCAPE '\\'`).join(' AND ');
   const rows = await db.getAllAsync<CardRow>(
     `SELECT ${CARD_COLUMNS} FROM cards c
-     WHERE c.name_normalized LIKE ? ESCAPE '\\'
-     ORDER BY (c.name_normalized LIKE ? ESCAPE '\\') DESC, c.name
+     WHERE ${where}
+     ORDER BY (c.name_normalized LIKE ? ESCAPE '\\') DESC, c.name, c.set_code, c.collector_number
      LIMIT ?`,
-    [`%${escapeLike(q)}%`, `${escapeLike(q)}%`, limit],
+    [...words.map((w) => `%${escapeLike(w)}%`), `${escapeLike(q)}%`, limit],
   );
   return rows.map(mapCard);
 }

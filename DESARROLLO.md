@@ -15,7 +15,7 @@ MVP completo en código. **Primer APK release instalado en un móvil real (2026-
 | Área | Estado |
 |---|---|
 | Proyecto Expo SDK 58 / RN 0.88 / TS strict, rutas con expo-router | ✅ |
-| SQLite: migraciones `001_init` y `002_promo_secondary_domain`, repositorios | ✅ con tests |
+| SQLite: migraciones `001_init`, `002_promo_secondary_domain` y `003_prices`, repositorios | ✅ con tests |
 | **Catálogo real**: 1320 cartas, 8 sets (OGN, OGS, SFD, UNL, VEN + promos OPP, PR, JDG) importadas de Riftcodex | ✅ con tests |
 | Parser OCR, matcher (código/nombre), estabilizador 3 de 5 | ✅ con tests |
 | pHash (DCT, Hamming, recorte de ilustración), geometría del marco guía | ✅ con tests |
@@ -24,10 +24,13 @@ MVP completo en código. **Primer APK release instalado en un móvil real (2026-
 | Colección: cuadrícula/lista, buscador, filtros set/rareza/dominio, orden, valor total | ✅ sin probar en dispositivo |
 | Ficha completa `card/[id]` (editar/quitar copias) | ✅ sin probar en dispositivo |
 | Imágenes | ✅ URL remota de Riot (sin copiar al repo) |
-| Precios reales, `art_phash` del catálogo | ❌ (todo `null`) |
+| **Precios TCGplayer (USD)** vía TCGCSV: línea base en el seed (1197 cartas) + descarga diaria en la app + historial | ✅ con tests (2026-12-09) |
+| **Inicio**: buscador por nombre/código con alta rápida, valor de la colección, tendencias (suben/bajan), más valiosas | ✅ con tests de repos |
+| Interfaz rediseñada: tokens de tema, iconos `expo-symbols`, pestañas Inicio/Escanear/Colección, filtros plegables, gráfico de precio | ✅ |
+| `art_phash` del catálogo | ❌ (todo `null`) |
 | iOS | ❌ nunca compilado |
 
-Verificación actual: `npm test` (47 tests), `npm run typecheck`, `npm run lint` y `npx expo export --platform android` pasan limpios.
+Verificación actual: `npm test` (59 tests), `npm run typecheck`, `npm run lint` y `npx expo export --platform android` pasan limpios.
 
 ### Recursos
 
@@ -103,8 +106,8 @@ Checklist (anotar resultados aquí o en issues):
 4c. ~~Arranque con 1320 cartas~~ ✅ el seed inserta en lotes de 50 filas por `INSERT` (27 llamadas en lugar de 1320). Medir el tiempo real en el móvil.
 4d. **Orientación de la foto en el pHash** (`hashPhoto.ts`, `needsRotation` + `rotate(90)`): verificar el sentido con EXIF real de Vision Camera v5; añadir test si se cambia la lógica.
 5. **OCR solo en el marco guía:** `react-native-vision-camera-mlkit` acepta `roi`; limitarlo al rectángulo de `guideFrame` reduce ruido y CPU. Requiere convertir coordenadas de vista a frame (similar a `viewRectToPhoto`).
-6. **Precios reales:** fuente de precios (Cardmarket/TCGplayer u otra) con actualización periódica; guardar en `price_*_cents` + `price_updated_at`. Valorar si requiere red (romper offline-first solo para refrescar precios).
-7. **Búsqueda manual** de cartas (cuando el escáner falla): `searchCardsByName` ya existe en el repo; falta la UI (p.ej. botón «Buscar» en el escáner que abra una lista y registre `method = 'manual'`).
+6. ~~Precios reales~~ ✅ TCGplayer vía TCGCSV (USD). Queda: precios en EUR (Cardmarket no tiene API pública gratuita) y el set RAD (Radiance), que está en TCGCSV pero aún no en Riftcodex.
+7. ~~Búsqueda manual~~ ✅ en Inicio (nombre en cualquier orden o código «OGN-012»). Queda: acceso desde el escáner cuando no reconoce la carta, registrando `method = 'manual'`.
 8. **Historial de escaneos:** la tabla `scan_history` se rellena pero no se muestra.
 
 ### Baja
@@ -142,6 +145,9 @@ Checklist (anotar resultados aquí o en issues):
 - **Lint (React Compiler):** prohíbe leer/escribir refs durante el render y `setState` síncrono en efectos. Patrones usados: valores animados con `useState(() => new Animated.Value(...))`, recarga con contador `version`, reinicio de formularios con `key={card.id}`, estado derivado en render (`if (visible && !mounted) setMounted(true)`).
 - **Tests de BD** con `node:sqlite` en memoria (`__tests__/helpers/nodeDb.ts`) a través de la interfaz `Db`; los repositorios nunca reciben `SQLiteDatabase` directamente.
 - **pHash:** se omiten los factores de normalización de la DCT; es consistente porque catálogo (`scripts/compute-art-phash.mjs`) y app usan la misma `hashCardArt`. No cambiar una sin regenerar los `art_phash`.
+- **Precios (TCGCSV, 2026-12-09).** TCGCSV publica cada día los precios de TCGplayer en JSON sin clave: Riftbound es la categoría 89; `/tcgplayer/89/groups`, `/tcgplayer/89/{groupId}/prices`, y `/last-updated.txt`. El `tcgplayer_id` de Riftcodex es el `productId`. Cada producto trae una fila por `subTypeName` (`Normal`/`Foil`); se usa `marketPrice`, si falta `midPrice`, si falta `lowPrice`. Todo en **USD** (la convención anterior de EUR se cambió). `features/prices/tcgcsv.ts` no puede tener imports: Node 26 lo importa directamente desde `scripts/import-prices.mjs`.
+- **Tendencias** necesitan dos días de precios: el seed aporta la línea base y la app suma un día cada vez que descarga. Hasta entonces Inicio muestra «Tendencias en camino» y las más valiosas.
+- **Pestañas:** el escáner ya no es la ruta `/` sino `/scan`; Inicio es `/`. La cámara solo se activa con la pestaña enfocada.
 - **Política de Riot:** herramienta de fans permitida; debe ser gratuita, llevar el aviso legal (README y pie de Colección) y no redistribuir imágenes oficiales en el repo.
 
 ---

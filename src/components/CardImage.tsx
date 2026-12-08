@@ -19,7 +19,11 @@ export function CardImage({ card, width, style }: Props) {
   const small = width < 120;
   return (
     <View
-      style={[styles.frame, { width, height, borderColor: rarityColors[card.rarity] }, style]}
+      style={[
+        styles.frame,
+        { width, height, borderColor: card.imageUrl ? colors.border : rarityColors[card.rarity] },
+        style,
+      ]}
       accessibilityRole="image"
       accessibilityLabel={card.name}>
       {card.imageUrl ? (
@@ -40,7 +44,7 @@ export function CardImage({ card, width, style }: Props) {
 const styles = StyleSheet.create({
   frame: {
     borderRadius: radius.md,
-    borderWidth: 2,
+    borderWidth: 1,
     overflow: 'hidden',
     backgroundColor: colors.surfaceAlt,
   },

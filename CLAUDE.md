@@ -31,8 +31,9 @@ Por qué no Flutter: el rendimiento de cámara + ML Kit es equivalente en ambos 
 app/                          # Rutas expo-router (solo composición, sin lógica)
   _layout.tsx                 # Providers: GestureHandler, SQLiteProvider, ThemeProvider + Stack
   (tabs)/
-    _layout.tsx               # Tabs: Escáner / Colección
-    index.tsx                 # Pantalla Escáner
+    _layout.tsx               # Tabs: Inicio / Escanear / Colección (sin cabecera: cada pantalla pinta la suya)
+    index.tsx                 # Pantalla Inicio
+    scan.tsx                  # Pantalla Escáner
     collection.tsx            # Pantalla Colección
   card/[id].tsx               # Ficha completa (desde colección o desde el escáner)
 src/
@@ -40,11 +41,19 @@ src/
     client.ts                 # initDatabase: migraciones + seed (onInit de SQLiteProvider)
     migrate.ts                # runMigrations (PRAGMA user_version)
     migrations/               # 001_init.ts, 002_*.ts … (array ordenado en index.ts)
-    repositories/             # cards.repo.ts, collection.repo.ts, scans.repo.ts, mappers.ts
+    repositories/             # cards.repo.ts, collection.repo.ts, prices.repo.ts, scans.repo.ts, mappers.ts
     seed/
       cards.seed.json         # Catálogo real (generado por scripts/import-catalog.mjs; no editar a mano)
       seed.ts                 # Upsert de sets + cartas si sube catalogVersion
   features/
+    home/
+      HomeScreen.tsx          # Buscador (nombre o código) con alta rápida, valor de la colección, tendencias, más valiosas
+      components/             # PortfolioCard, CardCarousel
+      hooks/                  # useHomeData (recarga al enfocar y con precios nuevos), useCardSearch
+    prices/
+      tcgcsv.ts               # URLs y parseo de TCGCSV (SIN imports: lo usan también los scripts de Node)
+      refreshPrices.ts        # Descarga diaria en la app (máx. cada 12 h, falla en silencio sin red)
+      usePriceRefresh.ts      # Estado global de la descarga (useSyncExternalStore) + `version`
     scanner/
       ScannerScreen.tsx       # Cámara + frame output (OCR en vivo) + captura + respaldo pHash
       components/             # ScanOverlay (marco guía + estado)
@@ -57,6 +66,8 @@ src/
       stabilizer.ts           # Exige N lecturas consistentes antes de confirmar
     card-detail/
       CardSheet.tsx           # Bottom sheet del escáner: «¿Es esta carta?», ficha, «+ Añadir»
+      QuickAddSheet.tsx       # Alta rápida desde Inicio (buscador/tendencias)
+      PriceHistoryChart.tsx   # Evolución del precio (barras con Views, sin SVG)
       CardDetails.tsx         # Imagen, datos, reglas y precios (compartido)
       AddToCollectionForm.tsx # Cantidad, estado, foil/normal
       CardDetailScreen.tsx    # Ficha completa: copias que tienes (editar/quitar) + añadir
@@ -67,12 +78,16 @@ src/
       hooks/useCollection.ts  # Filtros + totales, recarga al enfocar la pestaña
   components/
     CardImage.tsx             # Imagen 63×88 o marcador si no hay image_url
-    ui/                       # Button, Chip, Stepper, BottomSheet (Modal + Animated)
+    CardTile.tsx, CardListRow.tsx, LegalNotice.tsx
+    ui/                       # Button, Chip, Stepper, BottomSheet (Modal + Animated), Icon (expo-symbols),
+                              # SearchField, SectionHeader, SegmentedControl, PriceChangeBadge, Skeleton
   theme/                      # colores, espaciado, tipografía, colores de rareza/dominio, labels ES
   types/                      # Tipos de dominio (Card, CollectionItem…)
-  utils/                      # normalize.ts, levenshtein.ts, currency.ts
+  utils/                      # normalize.ts, levenshtein.ts, currency.ts, date.ts, rulesText.ts
 scripts/
   import-catalog.mjs          # Descarga el catálogo de Riftcodex → cards.seed.json
+  import-prices.mjs           # Precios TCGplayer de TCGCSV → cards.seed.json (línea base del seed)
+  lib/seedFile.mjs            # Lectura/escritura compartida de cards.seed.json
   compute-art-phash.mjs       # Calcula art_phash del catálogo a partir de imágenes (mismo código que la app)
 __tests__/                    # Tests de lógica pura (parser, pHash, geometría, matcher, repos)
 ```
@@ -89,7 +104,8 @@ __tests__/                    # Tests de lógica pura (parser, pHash, geometría
 - Código de worklets (frame outputs de Vision Camera v5) marcado con `'worklet'`, sin closures sobre objetos JS pesados; pasar resultados al hilo JS con `scheduleOnRN` de `react-native-worklets`. `babel-preset-expo` ya incluye el plugin de worklets: no hace falta `babel.config.js`.
 - Las APIs de Expo/Vision Camera cambian entre versiones: consultar la documentación de la versión instalada antes de usarlas (ver `AGENTS.md`).
 - Lógica de reconocimiento (parser, pHash, matcher, estabilizador) como **funciones puras** con tests.
-- Precios en **céntimos (INTEGER)** y moneda EUR para evitar errores de coma flotante.
+- Precios en **céntimos (INTEGER) de USD**: vienen de TCGplayer vía TCGCSV (precio de mercado → medio → bajo). Formatear siempre con `utils/currency.ts`.
+- Iconos con `components/ui/Icon` (nombres de SF Symbols y Material Symbols comprobados en `expo-symbols`); añadir los nuevos allí.
 - Textos de UI en español; identificadores de código en inglés.
 - Estilos con `StyleSheet.create` y tokens de `src/theme`.
 
@@ -125,8 +141,17 @@ CREATE TABLE cards (
   price_normal_cents INTEGER,
   price_foil_cents   INTEGER,
   price_updated_at   TEXT,
+  tcgplayer_id       INTEGER,               -- productId de TCGplayer (migración 003)
   UNIQUE (set_code, collector_number)
 );
+
+CREATE TABLE price_history (      -- una foto de precios por carta y día (migración 003)
+  card_id      TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  date         TEXT NOT NULL,     -- YYYY-MM-DD de TCGCSV
+  normal_cents INTEGER,
+  foil_cents   INTEGER,
+  PRIMARY KEY (card_id, date)
+) WITHOUT ROWID;
 CREATE INDEX idx_cards_name_norm ON cards(name_normalized);
 CREATE INDEX idx_cards_filters   ON cards(set_code, rarity, domain);
 
@@ -164,6 +189,8 @@ CREATE TABLE app_meta (           -- clave/valor: 'catalog_version' controla el 
 
 - Añadir a la colección = `INSERT … ON CONFLICT(card_id, condition, is_foil, language) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')`.
 - Valor total = `SUM(quantity * CASE is_foil WHEN 1 THEN COALESCE(price_foil_cents, price_normal_cents) ELSE price_normal_cents END)`.
+- Precio de referencia de una carta (tendencias, más valiosas, histórico) = `COALESCE(normal, foil)` (`referencePriceCents`).
+- Precios: el seed trae una línea base (`npm run prices:import`) y la app descarga cada día el precio nuevo (`refreshPrices` → `applyPriceSnapshot`: historial + precio actual). El seed solo pisa un precio si su fecha es igual o más reciente. Tendencias = última foto frente a la de hace ≥ 7 días (o la más antigua); necesitan dos días distintos.
 
 ## Reconocimiento de cartas (offline-first)
 
@@ -192,6 +219,7 @@ npm test                     # jest (preset jest-expo)
 npm run typecheck            # tsc --noEmit
 npm run lint                 # expo lint (eslint-config-expo, incluye reglas del React Compiler)
 npm run catalog:import [-- --dry-run]         # catálogo real desde Riftcodex (sube catalogVersion)
+npm run prices:import [-- --dry-run]          # precios TCGplayer (TCGCSV) en el seed (sube catalogVersion)
 npm run phash:catalog -- <carpeta> [--write]   # art_phash desde imágenes de cartas
 npx expo install <pkg>       # SIEMPRE en lugar de npm install <pkg>
 ```
@@ -208,6 +236,6 @@ npx expo install <pkg>       # SIEMPRE en lugar de npm install <pkg>
 
 ## Datos de prueba
 
-`src/db/seed/cards.seed.json` es el **catálogo real** importado de Riftcodex (`npm run catalog:import`); `image_url` apunta a los servidores de Riot. `art_phash` y precios son `null` hasta calcularlos; el pipeline debe tolerarlo y depender solo del OCR.
+`src/db/seed/cards.seed.json` es el **catálogo real** importado de Riftcodex (`npm run catalog:import`); `image_url` apunta a los servidores de Riot. Los precios vienen de `npm run prices:import` (algunas cartas no tienen). `art_phash` es `null` hasta calcularlo; el pipeline debe tolerarlo y depender solo del OCR.
 
 Los tests de repositorios usan cartas **ficticias** de `__tests__/fixtures/demo.seed.json` (AWK, SHF), pasadas explícitamente a `seedCatalog`.

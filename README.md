@@ -4,8 +4,9 @@ Escáner de cartas de **Riftbound** para Android/iOS: apunta con la cámara, rec
 
 > Proyecto de fans, gratuito y sin ánimo de lucro. Ver [Aviso legal](#aviso-legal).
 
-## Funciones (MVP)
+## Funciones
 
+- **Inicio**: busca cualquier carta por nombre (palabras en cualquier orden) o código (`OGN-012`), mira sus precios y añádela a tu colección con «+». Muestra el valor de tu colección, las cartas que más **suben y bajan** de precio y las más valiosas.
 - **Escáner** a pantalla completa con marco guía en proporción de carta (63 × 88 mm).
   - OCR en vivo (ML Kit, en el móvil) del código de coleccionista (`AWK · 007/120`) o del nombre.
   - Estabilizador: confirma cuando la misma carta aparece en 3 de las últimas 5 lecturas → vibración y ficha.
@@ -13,7 +14,8 @@ Escáner de cartas de **Riftbound** para Android/iOS: apunta con la cámara, rec
   - Confianza baja → «¿Es esta carta?» con las 3 candidatas más probables.
 - **Ficha** en bottom sheet: imagen, datos, reglas, precio normal/foil y **+ Añadir a colección** (cantidad, estado NM–DMG, foil/normal).
 - **Colección** en cuadrícula o lista, con buscador, filtros por set, rareza y dominio, orden y **valor total**.
-- Todo offline: SQLite local. Incluye el **catálogo real** de Riftbound (1320 cartas, importado de [Riftcodex](https://riftcodex.com)); las imágenes se cargan desde los servidores de Riot.
+- **Precios de TCGplayer** (USD, precio de mercado) vía [TCGCSV](https://tcgcsv.com): el catálogo trae una línea base y la app descarga los precios del día cuando hay conexión (tira hacia abajo en Inicio para forzarlo). La ficha muestra la evolución del precio.
+- Todo offline salvo la descarga de precios: SQLite local. Incluye el **catálogo real** de Riftbound (1320 cartas, importado de [Riftcodex](https://riftcodex.com)); las imágenes se cargan desde los servidores de Riot.
 
 ## Stack
 
@@ -80,13 +82,14 @@ npm run lint        # expo lint
 ```
 
 - **Actualizar el catálogo** (sets nuevos, erratas): `npm run catalog:import` (o `-- --dry-run` para ver los cambios). Regenera `src/db/seed/cards.seed.json` desde Riftcodex y sube `catalogVersion`; la app lo aplica al arrancar sin tocar la colección. No incluyas imágenes de cartas en el repositorio: se usa `imageUrl`.
+- **Actualizar los precios del catálogo**: `npm run prices:import` (o `-- --dry-run`). Descarga los precios de TCGplayer desde TCGCSV y sube `catalogVersion`; la app ya descarga los del día por su cuenta, esto solo renueva la línea base.
 - Para el respaldo pHash: `npm run phash:catalog -- <carpeta-con-jpg> --write` (imágenes `OGN-007.jpg` de la carta completa, fuera del repo).
 
 ## Aviso legal
 
 RiftScan isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
-Datos de cartas: [Riftcodex](https://riftcodex.com). Los precios son estimaciones orientativas.
+Datos de cartas: [Riftcodex](https://riftcodex.com). Precios: TCGplayer vía [TCGCSV](https://tcgcsv.com); son estimaciones orientativas en USD.
 
 ## Licencia
 

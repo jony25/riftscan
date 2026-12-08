@@ -1,3 +1,3 @@
-import { ScannerScreen } from '@/features/scanner/ScannerScreen';
+import { HomeScreen } from '@/features/home/HomeScreen';
 
-export default ScannerScreen;
+export default HomeScreen;

@@ -35,7 +35,10 @@ export interface Card {
   rulesText: string | null;
   artist: string | null;
   imageUrl: string | null;
+  /** Producto de TCGplayer (para cruzar precios). */
+  tcgplayerId: number | null;
   artPhash: string | null;
+  /** Precios de mercado de TCGplayer en céntimos de USD. */
   priceNormalCents: number | null;
   priceFoilCents: number | null;
   priceUpdatedAt: string | null;

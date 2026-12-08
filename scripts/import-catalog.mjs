@@ -8,18 +8,18 @@
  *   npm run catalog:import -- --from <carpeta>   # usa páginas JSON ya descargadas (p1.json, p2.json…)
  *
  * - Conserva `artPhash` y precios del seed actual para las cartas que ya existían (mismo id).
+ *   Los precios se rellenan con `npm run prices:import` (TCGCSV), que usa `tcgplayerId`.
  * - Las imágenes se referencian por URL remota: nunca se copian al repo (política de Riot).
  * - Falla (exit 1) si aparece un tipo/dominio/rareza desconocido o un id duplicado: en ese caso
  *   hay que ampliar los enums con una migración nueva antes de importar.
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { readSeed, writeSeed } from './lib/seedFile.mjs';
 
 const API = 'https://api.riftcodex.com';
 const PAGE_SIZE = 100;
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SEED_PATH = join(ROOT, 'src/db/seed/cards.seed.json');
 
 // Mantener en sincronía con src/types/domain.ts y los CHECK de las migraciones.
 const CARD_TYPES = ['Unit', 'Spell', 'Gear', 'Rune', 'Legend', 'Battlefield'];
@@ -96,6 +96,8 @@ function variantSuffix(name) {
 }
 
 const intOrNull = (v) => (Number.isInteger(v) ? v : null);
+/** tcgplayer_id llega como texto ('685522'). */
+const idOrNull = (v) => (/^\d+$/.test(String(v ?? '')) ? Number(v) : null);
 const textOrNull = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 function mapCard(item, errors) {
@@ -126,9 +128,11 @@ function mapCard(item, errors) {
       rulesText: textOrNull(item.text?.plain),
       artist: textOrNull(item.media?.artist),
       imageUrl: textOrNull(item.media?.image_url),
+      tcgplayerId: idOrNull(item.tcgplayer_id),
       artPhash: null,
       priceNormalCents: null,
       priceFoilCents: null,
+      priceUpdatedAt: null,
     },
     printedTotal: parsed?.total ?? null,
     variant: variantSuffix(item.name),
@@ -149,7 +153,7 @@ const compareCards = (a, b) =>
   a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, 'en', { numeric: true });
 
 async function main() {
-  const current = JSON.parse(readFileSync(SEED_PATH, 'utf8'));
+  const current = readSeed();
   const previous = new Map(current.cards.map((c) => [cardId(c), c]));
 
   const [rawItems, setsRes] = await Promise.all([
@@ -202,6 +206,7 @@ async function main() {
       card.artPhash = old.artPhash ?? null;
       card.priceNormalCents = old.priceNormalCents ?? null;
       card.priceFoilCents = old.priceFoilCents ?? null;
+      card.priceUpdatedAt = old.priceUpdatedAt ?? null;
     }
     cards.push(card);
     if (!totalsBySet.has(card.setCode)) totalsBySet.set(card.setCode, []);
@@ -238,16 +243,7 @@ async function main() {
   if (same) return console.log('Sin cambios.');
   if (dryRun) return console.log('--dry-run: no se escribe nada.');
 
-  // Una carta por línea: diffs legibles sin inflar el archivo.
-  const out =
-    '{\n' +
-    `  "catalogVersion": ${catalogVersion},\n` +
-    `  "_comment": ${JSON.stringify(`Generado por scripts/import-catalog.mjs desde Riftcodex (${new Date().toISOString().slice(0, 10)}). No editar a mano. Riftbound y sus imágenes son de Riot Games.`)},\n` +
-    `  "sets": [\n${sets.map((s) => `    ${JSON.stringify(s)}`).join(',\n')}\n  ],\n` +
-    `  "cards": [\n${cards.map((c) => `    ${JSON.stringify(c)}`).join(',\n')}\n  ]\n` +
-    '}\n';
-  writeFileSync(SEED_PATH, out);
-  console.log(`Escrito ${SEED_PATH}`);
+  writeSeed({ catalogVersion, sets, cards });
 }
 
 main().catch((e) => {

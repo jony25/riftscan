@@ -4,6 +4,7 @@ import { CardImage } from '@/components/CardImage';
 import { colors, domainColors, labels, radius, rarityColors, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
+import { formatShortDate } from '@/utils/date';
 
 import { RulesText } from './RulesText';
 
@@ -63,8 +64,10 @@ export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
         <Price label="Foil" cents={card.priceFoilCents} />
       </View>
       <Text style={styles.footnote}>
-        {card.priceUpdatedAt ? `Precio estimado · ${card.priceUpdatedAt.slice(0, 10)}` : 'Sin precio todavía'}
-        {card.artist ? ` · Ilustración: ${card.artist}` : ''}
+        {card.priceUpdatedAt
+          ? `Precio de mercado TCGplayer (USD) · ${formatShortDate(card.priceUpdatedAt)}`
+          : 'Sin precio en TCGplayer todavía'}
+        {card.artist ? `\nIlustración: ${card.artist}` : ''}
       </Text>
     </View>
   );
@@ -82,7 +85,7 @@ function Price({ label, cents }: { label: string; cents: number | null }) {
   return (
     <View style={styles.price}>
       <Text style={styles.priceLabel}>{label}</Text>
-      <Text style={styles.priceValue}>{formatCents(cents)}</Text>
+      <Text style={[styles.priceValue, cents == null && styles.priceNone]}>{formatCents(cents)}</Text>
     </View>
   );
 }
@@ -94,8 +97,8 @@ const styles = StyleSheet.create({
   name: { ...typography.title, color: colors.text },
   meta: { ...typography.caption, color: colors.textMuted },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  badge: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  badgeText: { ...typography.caption },
+  badge: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  badgeText: { ...typography.caption, fontWeight: '600' },
   stats: { flexDirection: 'row', gap: spacing.md },
   stat: { alignItems: 'center' },
   statValue: { ...typography.subtitle, color: colors.text },
@@ -104,14 +107,25 @@ const styles = StyleSheet.create({
   rules: {
     ...typography.body,
     color: colors.text,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surface,
     padding: spacing.md,
     borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     lineHeight: 21,
   },
   prices: { flexDirection: 'row', gap: spacing.md },
-  price: { flex: 1, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, gap: 2 },
-  priceLabel: { ...typography.caption, color: colors.textMuted },
-  priceValue: { ...typography.title, color: colors.primary },
-  footnote: { fontSize: 11, color: colors.textMuted },
+  price: {
+    flex: 1,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    gap: 2,
+  },
+  priceLabel: { ...typography.overline, color: colors.textMuted },
+  priceValue: { ...typography.title, color: colors.primary, ...typography.numeric },
+  priceNone: { color: colors.textMuted },
+  footnote: { fontSize: 11, lineHeight: 16, color: colors.textMuted },
 });

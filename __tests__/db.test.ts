@@ -143,6 +143,10 @@ describe('cards.repo', () => {
     const results = await searchCardsByName(db, 'cinderborn');
     expect(results.map((c) => c.id)).toEqual(expect.arrayContaining(['AWK-007', 'SHF-100a']));
     expect(await searchCardsByName(db, '%')).toEqual([]);
+    // palabras en cualquier orden y búsqueda por código
+    expect((await searchCardsByName(db, 'warlord cinder')).map((c) => c.id)).toContain('AWK-007');
+    expect((await searchCardsByName(db, 'awk 7')).map((c) => c.id)).toEqual(['AWK-007']);
+    expect((await searchCardsByName(db, 'AWK-007')).map((c) => c.id)).toEqual(['AWK-007']);
 
     // getCardsByIds conserva el orden pedido y omite los que no existen
     const many = await getCardsByIds(db, ['SHF-033', 'NOPE-001', 'AWK-001']);

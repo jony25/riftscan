@@ -15,6 +15,7 @@ export interface CardRow {
   rules_text: string | null;
   artist: string | null;
   image_url: string | null;
+  tcgplayer_id: number | null;
   art_phash: string | null;
   price_normal_cents: number | null;
   price_foil_cents: number | null;
@@ -41,7 +42,7 @@ export interface CollectionItemRow {
 
 /** Columnas de `cards` con alias `c.` para JOINs. Mantener en sincronía con CardRow. */
 export const CARD_COLUMNS = `c.id, c.set_code, c.collector_number, c.name, c.type, c.domain, c.domain_secondary, c.rarity,
-  c.energy_cost, c.power_cost, c.might, c.rules_text, c.artist, c.image_url, c.art_phash,
+  c.energy_cost, c.power_cost, c.might, c.rules_text, c.artist, c.image_url, c.tcgplayer_id, c.art_phash,
   c.price_normal_cents, c.price_foil_cents, c.price_updated_at`;
 
 // Los CHECK de SQLite garantizan los valores de los enums, por eso los casts son seguros.
@@ -61,6 +62,7 @@ export function mapCard(row: CardRow): Card {
     rulesText: row.rules_text,
     artist: row.artist,
     imageUrl: row.image_url,
+    tcgplayerId: row.tcgplayer_id,
     artPhash: row.art_phash,
     priceNormalCents: row.price_normal_cents,
     priceFoilCents: row.price_foil_cents,

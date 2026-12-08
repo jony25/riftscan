@@ -1,0 +1,107 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Icon } from '@/components/ui/Icon';
+import { PriceChangeBadge } from '@/components/ui/PriceChangeBadge';
+import type { PricePoint } from '@/db/repositories/prices.repo';
+import { colors, radius, spacing, typography } from '@/theme';
+import { formatCents } from '@/utils/currency';
+import { formatShortDate } from '@/utils/date';
+
+const CHART_HEIGHT = 88;
+/** Altura mínima de una barra para que se vea aunque el precio sea el mínimo. */
+const MIN_BAR = 0.12;
+
+/** Evolución del precio de referencia (barras por día) con variación total, mínimo y máximo. */
+export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
+  if (points.length < 2) {
+    return (
+      <View style={styles.section}>
+        <Header />
+        <View style={styles.pending}>
+          <Icon name="history" size={20} color={colors.textMuted} />
+          <Text style={styles.pendingText}>
+            {points.length === 1
+              ? `Un solo precio (${formatShortDate(points[0].date)}). El histórico crece cada día que la app descarga precios.`
+              : 'Esta carta aún no tiene precios registrados.'}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  const values = points.map((p) => p.cents);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const first = points[0];
+  const last = points[points.length - 1];
+  const change = first.cents > 0 ? last.cents / first.cents - 1 : 0;
+  const span = max - min;
+
+  return (
+    <View style={styles.section}>
+      <Header right={<PriceChangeBadge change={change} />} />
+      <View style={styles.chart} accessible accessibilityLabel={`De ${formatCents(first.cents)} a ${formatCents(last.cents)}`}>
+        {points.map((p, i) => {
+          const ratio = span === 0 ? 1 : MIN_BAR + (1 - MIN_BAR) * ((p.cents - min) / span);
+          const isLast = i === points.length - 1;
+          return (
+            <View
+              key={p.date}
+              style={[
+                styles.bar,
+                { height: Math.max(3, ratio * CHART_HEIGHT), backgroundColor: isLast ? colors.primary : colors.borderStrong },
+              ]}
+            />
+          );
+        })}
+      </View>
+      <View style={styles.axis}>
+        <Text style={styles.axisText}>{formatShortDate(first.date, false)}</Text>
+        <Text style={styles.axisText}>{formatShortDate(last.date, false)}</Text>
+      </View>
+      <View style={styles.stats}>
+        <Stat label="Mínimo" value={formatCents(min)} />
+        <Stat label="Máximo" value={formatCents(max)} />
+        <Stat label="Actual" value={formatCents(last.cents)} highlight />
+      </View>
+    </View>
+  );
+}
+
+function Header({ right }: { right?: React.ReactNode }) {
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerTitle}>
+        <Icon name="chart" size={18} color={colors.primary} />
+        <Text style={styles.title}>Evolución del precio</Text>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+function Stat({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={[styles.statValue, highlight && { color: colors.primary }]}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  title: { ...typography.headline, color: colors.text },
+  pending: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  pendingText: { ...typography.callout, color: colors.textMuted, flex: 1, lineHeight: 20 },
+  chart: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
+  bar: { flex: 1, maxWidth: 28, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -spacing.xs },
+  axisText: { ...typography.caption, color: colors.textMuted },
+  stats: { flexDirection: 'row', gap: spacing.sm },
+  stat: { flex: 1, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, gap: 2 },
+  statLabel: { ...typography.overline, color: colors.textMuted },
+  statValue: { ...typography.callout, fontWeight: '700', color: colors.text, ...typography.numeric },
+});

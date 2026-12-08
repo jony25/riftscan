@@ -6,12 +6,15 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 're
 import { Stepper } from '@/components/ui/Stepper';
 import { getCardById } from '@/db/repositories/cards.repo';
 import { listCollection, setQuantity } from '@/db/repositories/collection.repo';
+import { getPriceHistory, type PricePoint } from '@/db/repositories/prices.repo';
+import { usePriceRefresh } from '@/features/prices/usePriceRefresh';
 import { colors, labels, radius, spacing, typography } from '@/theme';
 import type { Card, CollectionEntry } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
 import { AddToCollectionForm } from './AddToCollectionForm';
 import { CardDetails } from './CardDetails';
+import { PriceHistoryChart } from './PriceHistoryChart';
 
 /** Ficha completa (desde la colección o desde el escáner): datos, copias que tienes y añadir más. */
 export function CardDetailScreen() {
@@ -19,24 +22,31 @@ export function CardDetailScreen() {
   const db = useSQLiteContext();
   const [card, setCard] = useState<Card | null | undefined>(undefined);
   const [owned, setOwned] = useState<CollectionEntry[]>([]);
+  const [history, setHistory] = useState<PricePoint[]>([]);
+  const { version: priceVersion } = usePriceRefresh({ auto: false });
 
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getCardById(db, id), listCollection(db, { cardId: id, sort: 'name' })]).then(
-      ([c, entries]) => {
+    Promise.all([
+      getCardById(db, id),
+      listCollection(db, { cardId: id, sort: 'name' }),
+      getPriceHistory(db, id, 60),
+    ]).then(
+      ([c, entries, points]) => {
         if (cancelled) return;
         setCard(c);
         setOwned(entries);
+        setHistory(points);
       },
       (e: unknown) => console.warn('[card] load failed', e),
     );
     return () => {
       cancelled = true;
     };
-  }, [db, id, version]);
+  }, [db, id, version, priceVersion]);
 
   const changeQuantity = (entry: CollectionEntry, quantity: number) => {
     const apply = () => setQuantity(db, entry.id, quantity).then(reload);
@@ -72,6 +82,7 @@ export function CardDetailScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: card.name }} />
       <CardDetails card={card} owned={ownedTotal} imageWidth={150} />
+      <PriceHistoryChart points={history} />
 
       {owned.length > 0 && (
         <View style={styles.section}>
@@ -102,11 +113,11 @@ export function CardDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl * 2 },
+  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl * 2 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
   muted: { ...typography.caption, color: colors.textMuted },
   section: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
-  sectionTitle: { ...typography.subtitle, color: colors.text },
+  sectionTitle: { ...typography.headline, color: colors.text },
   ownedRow: {
     flexDirection: 'row',
     alignItems: 'center',

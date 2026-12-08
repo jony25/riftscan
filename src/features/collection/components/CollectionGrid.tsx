@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import { CardImage } from '@/components/CardImage';
 import { colors, labels, radius, rarityColors, spacing, typography } from '@/theme';
 import type { CollectionEntry } from '@/types/domain';
-import { formatCents } from '@/utils/currency';
+import { formatCents, formatCentsShort } from '@/utils/currency';
 
 import type { ViewMode } from './CollectionFilters';
 
@@ -58,9 +58,12 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
             <Text style={styles.tileName} numberOfLines={1}>
               {item.card.name}
             </Text>
-            <Text style={styles.tileMeta} numberOfLines={1}>
-              {item.condition} · {formatCents(item.unitPriceCents)}
-            </Text>
+            <View style={styles.tileMetaRow}>
+              <Text style={styles.tilePrice} numberOfLines={1}>
+                {formatCentsShort(item.unitPriceCents)}
+              </Text>
+              <Text style={styles.tileMeta}>{item.condition}</Text>
+            </View>
           </Pressable>
         ) : (
           <Pressable
@@ -71,7 +74,7 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
             <View style={styles.rowInfo}>
               <Text style={styles.rowName} numberOfLines={1}>
                 {item.card.name}
-                {item.isFoil ? ' ✦' : ''}
+                {item.isFoil ? <Text style={styles.foilInline}> ✦</Text> : null}
               </Text>
               <Text style={styles.rowMeta}>
                 {item.card.id} · <Text style={{ color: rarityColors[item.card.rarity] }}>{labels.rarity[item.card.rarity]}</Text> ·{' '}
@@ -116,21 +119,26 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   foilText: { fontSize: 12, color: colors.primary },
-  tileName: { ...typography.caption, color: colors.text, marginTop: spacing.xs },
-  tileMeta: { fontSize: 11, color: colors.textMuted },
+  tileName: { ...typography.caption, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
+  tileMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginTop: 1 },
+  tilePrice: { ...typography.caption, fontWeight: '700', color: colors.primary, ...typography.numeric, flexShrink: 1 },
+  tileMeta: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
   },
+  foilInline: { color: colors.primary },
   rowInfo: { flex: 1, gap: 2 },
   rowName: { ...typography.subtitle, color: colors.text },
   rowMeta: { ...typography.caption, color: colors.textMuted },
   rowRight: { alignItems: 'flex-end', gap: 2 },
-  rowQty: { ...typography.subtitle, color: colors.text },
-  rowPrice: { ...typography.caption, color: colors.primary },
+  rowQty: { ...typography.caption, fontWeight: '700', color: colors.textSecondary },
+  rowPrice: { ...typography.callout, fontWeight: '700', color: colors.primary, ...typography.numeric },
 });

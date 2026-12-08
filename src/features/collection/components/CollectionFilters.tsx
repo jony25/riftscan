@@ -1,6 +1,10 @@
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/ui/Chip';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { SearchField } from '@/components/ui/SearchField';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { CollectionFilters as Filters } from '@/db/repositories/collection.repo';
 import { colors, domainColors, labels, radius, rarityColors, spacing, typography } from '@/theme';
 import { DOMAINS, RARITIES, type CardSet } from '@/types/domain';
@@ -15,77 +19,125 @@ interface Props {
   onViewModeChange: (mode: ViewMode) => void;
 }
 
-const SORTS: { key: NonNullable<Filters['sort']>; label: string }[] = [
-  { key: 'recent', label: 'Recientes' },
-  { key: 'value', label: 'Valor' },
-  { key: 'name', label: 'Nombre' },
+type Sort = NonNullable<Filters['sort']>;
+
+const SORTS: readonly { value: Sort; label: string }[] = [
+  { value: 'recent', label: 'Recientes' },
+  { value: 'value', label: 'Valor' },
+  { value: 'name', label: 'Nombre' },
 ];
 
-/** Buscador + chips de set, rareza y dominio + orden y vista. Tocar un chip activo lo quita. */
+/**
+ * Buscador + botón de filtros (set, rareza, dominio; plegables) + orden y vista.
+ * Tocar un chip activo lo quita.
+ */
 export function CollectionFilters({ filters, onChange, sets, viewMode, onViewModeChange }: Props) {
+  const [expanded, setExpanded] = useState(false);
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
+  const activeCount = [filters.setCode, filters.rarity, filters.domain].filter(Boolean).length;
 
   return (
     <View style={styles.container}>
-      <TextInput
-        value={filters.query ?? ''}
-        onChangeText={(query) => set({ query })}
-        placeholder="Buscar por nombre…"
-        placeholderTextColor={colors.textMuted}
-        style={styles.search}
-        autoCorrect={false}
-        autoCapitalize="none"
-        clearButtonMode="while-editing"
-        returnKeyType="search"
-        accessibilityLabel="Buscar en la colección"
-      />
+      <View style={styles.searchRow}>
+        <SearchField
+          value={filters.query ?? ''}
+          onChangeText={(query) => set({ query })}
+          placeholder="Buscar en tu colección"
+          style={styles.flex}
+        />
+        <Pressable
+          onPress={() => setExpanded((e) => !e)}
+          style={({ pressed }) => [styles.filterButton, (expanded || activeCount > 0) && styles.filterButtonOn, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={`Filtros${activeCount ? `, ${activeCount} activos` : ''}`}>
+          <Icon name="filter" size={22} color={activeCount > 0 ? colors.primary : colors.textSecondary} />
+          {activeCount > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{activeCount}</Text>
+            </View>
+          )}
+        </Pressable>
+      </View>
 
-      <Row label="Set">
-        {sets.map((s) => (
-          <Chip
-            key={s.code}
-            label={s.code}
-            selected={filters.setCode === s.code}
-            onPress={() => set({ setCode: filters.setCode === s.code ? undefined : s.code })}
-          />
-        ))}
-      </Row>
-      <Row label="Rareza">
-        {RARITIES.map((r) => (
-          <Chip
-            key={r}
-            label={labels.rarity[r]}
-            accent={rarityColors[r]}
-            selected={filters.rarity === r}
-            onPress={() => set({ rarity: filters.rarity === r ? undefined : r })}
-          />
-        ))}
-      </Row>
-      <Row label="Dominio">
-        {DOMAINS.map((d) => (
-          <Chip
-            key={d}
-            label={labels.domain[d]}
-            accent={domainColors[d]}
-            selected={filters.domain === d}
-            onPress={() => set({ domain: filters.domain === d ? undefined : d })}
-          />
-        ))}
-      </Row>
-      <Row label="Orden">
-        {SORTS.map((s) => (
-          <Chip
-            key={s.key}
-            label={s.label}
-            selected={(filters.sort ?? 'recent') === s.key}
-            onPress={() => set({ sort: s.key })}
-          />
-        ))}
-        <View style={styles.divider} />
-        <Chip label="▦ Cuadrícula" selected={viewMode === 'grid'} onPress={() => onViewModeChange('grid')} />
-        <Chip label="☰ Lista" selected={viewMode === 'list'} onPress={() => onViewModeChange('list')} />
-      </Row>
+      {expanded && (
+        <View style={styles.panel}>
+          <Row label="Set">
+            {sets.map((s) => (
+              <Chip
+                key={s.code}
+                label={s.code}
+                selected={filters.setCode === s.code}
+                onPress={() => set({ setCode: filters.setCode === s.code ? undefined : s.code })}
+              />
+            ))}
+          </Row>
+          <Row label="Rareza">
+            {RARITIES.map((r) => (
+              <Chip
+                key={r}
+                label={labels.rarity[r]}
+                accent={rarityColors[r]}
+                selected={filters.rarity === r}
+                onPress={() => set({ rarity: filters.rarity === r ? undefined : r })}
+              />
+            ))}
+          </Row>
+          <Row label="Dominio">
+            {DOMAINS.map((d) => (
+              <Chip
+                key={d}
+                label={labels.domain[d]}
+                accent={domainColors[d]}
+                selected={filters.domain === d}
+                onPress={() => set({ domain: filters.domain === d ? undefined : d })}
+              />
+            ))}
+          </Row>
+          {activeCount > 0 && (
+            <Pressable
+              onPress={() => set({ setCode: undefined, rarity: undefined, domain: undefined })}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={styles.clear}>
+              <Text style={styles.clearText}>Quitar filtros</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      <View style={styles.toolbar}>
+        <SegmentedControl options={SORTS} value={filters.sort ?? 'recent'} onChange={(sort) => set({ sort })} />
+        <View style={styles.viewToggle}>
+          <ViewButton icon="grid" label="Cuadrícula" selected={viewMode === 'grid'} onPress={() => onViewModeChange('grid')} />
+          <ViewButton icon="list" label="Lista" selected={viewMode === 'list'} onPress={() => onViewModeChange('list')} />
+        </View>
+      </View>
     </View>
+  );
+}
+
+function ViewButton({
+  icon,
+  label,
+  selected,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      style={[styles.viewButton, selected && styles.viewButtonOn]}
+      accessibilityRole="button"
+      accessibilityLabel={`Vista ${label}`}
+      accessibilityState={{ selected }}>
+      <Icon name={icon} size={18} color={selected ? colors.text : colors.textMuted} />
+    </Pressable>
   );
 }
 
@@ -101,19 +153,48 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
-  search: {
-    ...typography.body,
-    color: colors.text,
-    backgroundColor: colors.surface,
+  container: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
+  flex: { flex: 1 },
+  pressed: { opacity: 0.75 },
+  searchRow: { flexDirection: 'row', gap: spacing.sm },
+  filterButton: {
+    width: 48,
     borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
+  },
+  filterButtonOn: { borderColor: colors.primary },
+  badge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+  },
+  badgeText: { fontSize: 10, fontWeight: '800', color: colors.onPrimary },
+  panel: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rowLabel: { ...typography.caption, color: colors.textMuted, width: 56 },
   chips: { gap: spacing.xs, paddingRight: spacing.lg, alignItems: 'center' },
-  divider: { width: 1, height: 18, backgroundColor: colors.border, marginHorizontal: spacing.xs },
+  clear: { alignSelf: 'flex-end', paddingTop: spacing.xs },
+  clearText: { ...typography.callout, color: colors.primary },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  viewToggle: { flexDirection: 'row', gap: 2, padding: 3, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt },
+  viewButton: { paddingHorizontal: spacing.sm + 2, paddingVertical: 5, borderRadius: radius.pill },
+  viewButtonOn: { backgroundColor: colors.surfaceRaised },
 });

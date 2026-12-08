@@ -1,0 +1,56 @@
+import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { colors, radius, spacing, typography } from '@/theme';
+
+import { Icon } from './Icon';
+
+interface Props {
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder: string;
+  accessibilityLabel?: string;
+  onFocus?: () => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** Campo de búsqueda con lupa y botón para borrar. */
+export function SearchField({ value, onChangeText, placeholder, accessibilityLabel, onFocus, style }: Props) {
+  return (
+    <View style={[styles.container, style]}>
+      <Icon name="search" size={20} color={colors.textMuted} />
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={onFocus}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textMuted}
+        style={styles.input}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        selectionColor={colors.primary}
+        accessibilityLabel={accessibilityLabel ?? placeholder}
+      />
+      {value.length > 0 && (
+        <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Borrar búsqueda">
+          <Icon name="close" size={18} color={colors.textMuted} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  input: { flex: 1, ...typography.body, color: colors.text, paddingVertical: spacing.sm },
+});

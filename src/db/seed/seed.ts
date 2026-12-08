@@ -19,9 +19,14 @@ export interface SeedCard {
   rulesText: string | null;
   artist: string | null;
   imageUrl: string | null;
+  /** Opcional en el JSON. */
+  tcgplayerId?: number | null;
   artPhash: string | null;
+  /** Céntimos de USD (TCGplayer). */
   priceNormalCents: number | null;
   priceFoilCents: number | null;
+  /** YYYY-MM-DD de los datos de precio; null sin precio. */
+  priceUpdatedAt?: string | null;
 }
 
 export interface SeedFile {
@@ -48,6 +53,7 @@ const CARD_INSERT_COLUMNS = [
   'rules_text',
   'artist',
   'image_url',
+  'tcgplayer_id',
   'art_phash',
   'price_normal_cents',
   'price_foil_cents',
@@ -56,12 +62,21 @@ const CARD_INSERT_COLUMNS = [
 const CARD_ROW_PLACEHOLDERS = `(${CARD_INSERT_COLUMNS.map(() => '?').join(', ')})`;
 /**
  * Filas por INSERT. Un INSERT multi-fila evita ~1300 viajes al hilo nativo en el primer arranque.
- * 50 × 19 = 950 parámetros: por debajo del límite clásico de SQLite (999).
+ * 40 × 20 = 800 parámetros: por debajo del límite clásico de SQLite (999).
  */
-const CARD_BATCH_SIZE = 50;
+const CARD_BATCH_SIZE = 40;
+
+/**
+ * El precio del seed solo sustituye al guardado si es igual de reciente o más: así una
+ * actualización del catálogo no pisa precios más nuevos descargados por la app.
+ */
+const SEED_PRICE_WINS = `excluded.price_updated_at IS NOT NULL AND (
+  cards.price_updated_at IS NULL
+  OR (cards.price_normal_cents IS NULL AND cards.price_foil_cents IS NULL)
+  OR excluded.price_updated_at >= substr(cards.price_updated_at, 1, 10))`;
 
 /** Parámetros de una carta en el orden de `CARD_INSERT_COLUMNS`. */
-function cardParams(card: SeedCard, now: string): SqlParam[] {
+function cardParams(card: SeedCard): SqlParam[] {
   const collectorNumber = padCollectorNumber(card.collectorNumber);
   const hasPrice = card.priceNormalCents != null || card.priceFoilCents != null;
   return [
@@ -80,10 +95,11 @@ function cardParams(card: SeedCard, now: string): SqlParam[] {
     card.rulesText,
     card.artist,
     card.imageUrl,
+    card.tcgplayerId ?? null,
     card.artPhash,
     card.priceNormalCents,
     card.priceFoilCents,
-    hasPrice ? now : null,
+    hasPrice ? (card.priceUpdatedAt ?? null) : null,
   ];
 }
 
@@ -134,10 +150,9 @@ export async function seedCatalog(db: Db, raw: unknown = seedJson): Promise<bool
       );
     }
 
-    const now = new Date().toISOString();
     for (let i = 0; i < seed.cards.length; i += CARD_BATCH_SIZE) {
       const batch = seed.cards.slice(i, i + CARD_BATCH_SIZE);
-      const params = batch.flatMap((card) => cardParams(card, now));
+      const params = batch.flatMap((card) => cardParams(card));
       await db.runAsync(
         `INSERT INTO cards (${CARD_INSERT_COLUMNS.join(', ')})
          VALUES ${batch.map(() => CARD_ROW_PLACEHOLDERS).join(', ')}
@@ -146,11 +161,21 @@ export async function seedCatalog(db: Db, raw: unknown = seedJson): Promise<bool
            domain = excluded.domain, domain_secondary = excluded.domain_secondary, rarity = excluded.rarity,
            energy_cost = excluded.energy_cost, power_cost = excluded.power_cost, might = excluded.might,
            rules_text = excluded.rules_text, artist = excluded.artist, image_url = excluded.image_url,
-           art_phash = excluded.art_phash, price_normal_cents = excluded.price_normal_cents,
-           price_foil_cents = excluded.price_foil_cents, price_updated_at = excluded.price_updated_at`,
+           tcgplayer_id = excluded.tcgplayer_id, art_phash = excluded.art_phash,
+           price_normal_cents = CASE WHEN ${SEED_PRICE_WINS} THEN excluded.price_normal_cents ELSE cards.price_normal_cents END,
+           price_foil_cents = CASE WHEN ${SEED_PRICE_WINS} THEN excluded.price_foil_cents ELSE cards.price_foil_cents END,
+           price_updated_at = CASE WHEN ${SEED_PRICE_WINS} THEN excluded.price_updated_at ELSE cards.price_updated_at END`,
         params,
       );
     }
+
+    // Precio de partida del historial (las tendencias comparan contra él).
+    await db.runAsync(
+      `INSERT OR IGNORE INTO price_history (card_id, date, normal_cents, foil_cents)
+       SELECT id, substr(price_updated_at, 1, 10), price_normal_cents, price_foil_cents
+       FROM cards WHERE price_updated_at IS NOT NULL`,
+      [],
+    );
 
     await db.runAsync(
       `INSERT INTO app_meta (key, value) VALUES (?, ?)

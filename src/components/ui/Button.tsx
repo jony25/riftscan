@@ -30,7 +30,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
         style,
       ]}>
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.background : colors.text} />
+        <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : colors.text} />
       ) : (
         <Text style={[styles.label, variant === 'primary' ? styles.labelPrimary : styles.labelOther]}>{label}</Text>
       )}
@@ -52,6 +52,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.45 },
   label: { ...typography.subtitle },
-  labelPrimary: { color: colors.background },
+  labelPrimary: { color: colors.onPrimary },
   labelOther: { color: colors.text },
 });
