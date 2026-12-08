@@ -55,6 +55,17 @@ describe('matchCard', () => {
     expect(res!.confidence).toBeLessThan(0.7);
   });
 
+  it('une el nombre de campeón partido en dos líneas', () => {
+    const champions: CardMatchEntry[] = [
+      ...index,
+      { id: 'OGN-040', setCode: 'OGN', collectorNumber: '040', nameNormalized: normalizeText('Vi - Piltover Enforcer'), artPhash: null },
+      { id: 'OGN-041', setCode: 'OGN', collectorNumber: '041', nameNormalized: normalizeText('Vi - Destructive'), artPhash: null },
+    ];
+    const parsed = parseCardText('5\nVI\nPiltover Enforcer\nCHAMPION UNIT');
+    expect(parsed.nameCandidates).toContain('vi piltover enforcer');
+    expect(matchCard(parsed, champions)).toEqual({ cardId: 'OGN-040', method: 'ocr_name', confidence: 0.9 });
+  });
+
   it('devuelve null sin coincidencias', () => {
     expect(matchCard(parseCardText('Lorem ipsum dolor'), index)).toBeNull();
   });

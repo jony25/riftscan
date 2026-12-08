@@ -42,7 +42,7 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#0B0E14"
         }
       ],
       "expo-sqlite",
@@ -58,7 +58,17 @@
           "textRecognitionKorean": false,
           "barcodeScanning": false
         }
-      ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ],
+      "./plugins/withShortCmakeObjectPaths"
     ],
     "experiments": {
       "typedRoutes": true

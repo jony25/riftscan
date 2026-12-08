@@ -202,6 +202,8 @@ npx expo install <pkg>       # SIEMPRE en lugar de npm install <pkg>
 
 - `package.json` tiene un `overrides` que fuerza `@expo/config-plugins` v58 para `react-native-vision-camera-mlkit` (declara `^57`). `expo-doctor` avisa de que `@expo/config-plugins` está instalado directamente: es intencionado, porque el config plugin de ML Kit lo necesita.
 - El config plugin de ML Kit (`app.json`) solo activa el OCR latino; el resto de idiomas y el escáner de códigos de barras están desactivados para reducir el tamaño del binario.
+- **R8 desactivado en release** (`expo-build-properties`: `enableMinifyInReleaseBuilds: false`): con R8, ML Kit falla al crear el reconocedor de texto (NPE en `HybridTextRecognizer.<init>`). No reactivarlo sin reglas `-keep` y prueba en dispositivo.
+- `plugins/withShortCmakeObjectPaths.js` pasa `-DCMAKE_OBJECT_PATH_MAX=240` a CMake para que la build local en Windows no supere el límite de rutas. Compilar además desde una ruta corta (ver DESARROLLO.md).
 - Permiso de cámara: `ios.infoPlist.NSCameraUsageDescription` y `android.permissions` en `app.json`.
 
 ## Datos de prueba

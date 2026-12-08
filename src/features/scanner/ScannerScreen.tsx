@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Component, Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -49,7 +49,48 @@ export function ScannerScreen() {
       </View>
     );
   }
-  return <ScannerCamera />;
+  return (
+    <ScannerErrorBoundary>
+      <ScannerCamera />
+    </ScannerErrorBoundary>
+  );
+}
+
+interface BoundaryState {
+  error: Error | null;
+  attempt: number;
+}
+
+/** Si la cámara u OCR fallan al iniciar, muestra el error aquí en lugar de tumbar toda la app. */
+class ScannerErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+  state: BoundaryState = { error: null, attempt: 0 };
+
+  static getDerivedStateFromError(error: Error): Partial<BoundaryState> {
+    return { error };
+  }
+
+  componentDidCatch(error: Error) {
+    console.warn('[scanner] crashed', error);
+  }
+
+  private retry = () => this.setState((s) => ({ error: null, attempt: s.attempt + 1 }));
+
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={styles.centered}>
+          <Text style={styles.title}>No se pudo iniciar el escáner</Text>
+          <Text style={styles.muted} numberOfLines={6}>
+            {this.state.error.message}
+          </Text>
+          <Pressable style={styles.primaryButton} onPress={this.retry}>
+            <Text style={styles.primaryButtonText}>Reintentar</Text>
+          </Pressable>
+        </View>
+      );
+    }
+    return <Fragment key={this.state.attempt}>{this.props.children}</Fragment>;
+  }
 }
 
 function ScannerCamera() {
@@ -164,7 +205,8 @@ function ScannerCamera() {
       <Camera
         style={StyleSheet.absoluteFill}
         device={device}
-        isActive={cameraActive}
+        // Con la ficha abierta no hace falta cámara ni OCR: ahorra batería y CPU.
+        isActive={cameraActive && !hit}
         outputs={[frameOutput, photoOutput]}
         constraints={[{ resolutionBias: frameOutput }]}
         enableNativeTapToFocusGesture

@@ -10,7 +10,7 @@ _Última actualización: 2026-12-08._
 
 ## 1. Dónde estamos
 
-MVP completo en código. **Aún no se ha probado en un móvil real.**
+MVP completo en código. **Primer APK release instalado en un móvil real (2026-12-08)**: arrancaba, pero la cámara fallaba por R8 (ver lecciones); corregido y recompilado. Falta la checklist de la sección 3.
 
 | Área | Estado |
 |---|---|
@@ -27,7 +27,7 @@ MVP completo en código. **Aún no se ha probado en un móvil real.**
 | Precios reales, `art_phash` del catálogo | ❌ (todo `null`) |
 | iOS | ❌ nunca compilado |
 
-Verificación actual: `npm test` (42 tests), `npm run typecheck`, `npm run lint` y `npx expo export --platform android` pasan limpios.
+Verificación actual: `npm test` (47 tests), `npm run typecheck`, `npm run lint` y `npx expo export --platform android` pasan limpios.
 
 ### Recursos
 
@@ -56,6 +56,13 @@ Luego **una** de estas:
 - Instalar el APK de arriba en el móvil y ejecutar `npm start` (misma Wi-Fi).
 - `npx expo run:android` con el móvil por USB (requiere Android Studio + NDK + CMake; ver README).
 - `npx eas-cli build --profile development --platform android` (nube; ~12 min de compilación + cola).
+- **APK release local en Windows** (sin Metro, se instala y funciona solo). Compilar desde una ruta corta (p.ej. `C:\rs`, clon del repo):
+  ```powershell
+  npx expo prebuild --platform android --no-install
+  cd android; .\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+  adb install -r app\build\outputs\apk\release\app-release.apk
+  ```
+  `android/local.properties` con `sdk.dir=C:/Users/<usuario>/AppData/Local/Android/sdk` (barras `/`: con `\` sin escapar Gradle lee mal la ruta). Firmado con la keystore de debug (solo para pruebas). ~15 min la primera vez, ~3 min las siguientes.
 
 Con Claude Code: abre la carpeta clonada; `CLAUDE.md` se carga solo. Pídele que lea este archivo para ponerse al día.
 
@@ -91,9 +98,9 @@ Checklist (anotar resultados aquí o en issues):
 3. **`art_phash` del catálogo real:** descargar imágenes a una carpeta local (fuera del repo) y ejecutar `npm run phash:catalog -- <carpeta> --write`. Calibrar `ART_REGION` en `phash/phash.ts` con cartas reales y validar la distancia ≤ 10 con fotos de foils.
 
 ### Media
-4. **Nombres de campeón en dos líneas:** el OCR por nombre compara línea a línea; para `Vi - Piltover Enforcer` habría que probar también la unión de dos líneas consecutivas en `parseCardText`/`matchCard`. Confirmar antes en dispositivo cómo lo devuelve ML Kit.
-4b. **Iconos en el texto de reglas:** Riftcodex usa marcadores como `:rb_exhaust:`, `:rb_energy_2:`. `CardDetails` los muestra tal cual; sustituirlos por iconos o texto («[Agotar]»).
-4c. **Arranque con 1320 cartas:** el primer seed hace ~1300 `runAsync` en una transacción. Medir en el móvil; si tarda, usar `prepareAsync` (sentencia preparada) en `seedCatalog`.
+4. ~~Nombres de campeón en dos líneas~~ ✅ `parseCardText` añade como candidato la unión de dos líneas consecutivas («VI» + «Piltover Enforcer»). Confirmar en dispositivo.
+4b. ~~Iconos en el texto de reglas~~ ✅ `utils/rulesText.ts` + `RulesText.tsx` (energía, runas por dominio, fuerza, agotar, `[Palabras clave]`). Queda: el texto de Riftcodex pierde saltos de línea (`…)As this…`).
+4c. ~~Arranque con 1320 cartas~~ ✅ el seed inserta en lotes de 50 filas por `INSERT` (27 llamadas en lugar de 1320). Medir el tiempo real en el móvil.
 4d. **Orientación de la foto en el pHash** (`hashPhoto.ts`, `needsRotation` + `rotate(90)`): verificar el sentido con EXIF real de Vision Camera v5; añadir test si se cambia la lógica.
 5. **OCR solo en el marco guía:** `react-native-vision-camera-mlkit` acepta `roi`; limitarlo al rectángulo de `guideFrame` reduce ruido y CPU. Requiere convertir coordenadas de vista a frame (similar a `viewRectToPhoto`).
 6. **Precios reales:** fuente de precios (Cardmarket/TCGplayer u otra) con actualización periódica; guardar en `price_*_cents` + `price_updated_at`. Valorar si requiere red (romper offline-first solo para refrescar precios).
@@ -121,6 +128,9 @@ Checklist (anotar resultados aquí o en issues):
 - **Migración 002 (reconstruir `cards`)**: SQLite no permite cambiar un `CHECK`. Con `foreign_keys = ON` dentro de la transacción, `DROP TABLE cards` hace un DELETE implícito con cascada: las tablas hijas nuevas deben apuntar a `cards_new` (el RENAME las reescribe). El primer intento, con las hijas apuntando a `cards`, **vaciaba la colección**; lo detectó el test de migración. Para futuras reconstrucciones, seguir el mismo patrón y el mismo test.
 - **Tests:** el seed demo vive en `__tests__/fixtures/demo.seed.json`; los tests de repos lo pasan explícitamente a `seedCatalog`. El seed real se valida en su propio `describe`.
 
+- **R8 rompe ML Kit en release (2026-12-08).** Expo SDK 58 activa `android.enableMinifyInReleaseBuilds=true` por defecto. Con R8, al abrir la cámara: `NullPointerException … HybridTextRecognizer.<init>` (ML Kit no encuentra su componente interno de texto). Se desactiva minify y shrink de recursos con `expo-build-properties` en `app.json`. Para diagnosticar otro crash ofuscado: `android/app/build/outputs/mapping/release/mapping.txt` traduce los nombres (`b17` → `com.google.mlkit…zzo`). Si algún día se quiere R8, añadir reglas `-keep` para ML Kit y probarlo en dispositivo.
+- **Rutas largas en Windows (build local).** ninja (CMake 3.22 del SDK) no crea carpetas de más de 248 caracteres; reanimated y gesture-handler las superan con codegen. `subst` no sirve (CMake resuelve la ruta real). Solución: compilar desde una ruta corta **y** el config plugin `plugins/withShortCmakeObjectPaths.js` (`-DCMAKE_OBJECT_PATH_MAX=240`, CMake acorta con hash). Ojo: con un valor menor que la longitud de la carpeta de objetos (p.ej. 128) CMake no acorta nada.
+- **El escáner tiene su propio error boundary**: si la cámara/OCR fallan al iniciar, se muestra el mensaje con «Reintentar» en la pestaña en lugar de tumbar la app. La cámara se pausa mientras la ficha está abierta.
 - **Límite de 45 min en EAS gratuito.** La compilación C++ es el cuello de botella. Las dos primeras builds se cortaron por tiempo. Lo que lo arregló:
   - Perfil `development` solo `arm64-v8a` (`ORG_GRADLE_PROJECT_reactNativeArchitectures` en `eas.json`).
   - Quitar `@shopify/react-native-skia`, `react-native-reanimated` y `@gorhom/bottom-sheet` (no se usaban aún). Bottom sheet propio con `Modal` + `Animated`; pHash con `expo-image-manipulator` + `jpeg-js` en vez de Skia.

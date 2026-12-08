@@ -1,6 +1,6 @@
 import type { CardMatchEntry, ScanMethod } from '@/types/domain';
 import { makeCardId, padCollectorNumber } from '@/utils/normalize';
-import { similarity } from '@/utils/levenshtein';
+import { maxSimilarity, similarity } from '@/utils/levenshtein';
 
 import type { ParsedCardText } from '../ocr/parseCardText';
 import { hammingDistance, isValidPHash } from '../phash/phash';
@@ -37,6 +37,7 @@ export function matchCard(parsed: ParsedCardText, index: readonly CardMatchEntry
   let tiedNames = 0;
   for (const candidate of parsed.nameCandidates) {
     for (const entry of index) {
+      if (maxSimilarity(candidate, entry.nameNormalized) < NAME_SIMILARITY_THRESHOLD) continue;
       const score = similarity(candidate, entry.nameNormalized);
       if (score < NAME_SIMILARITY_THRESHOLD) continue;
       if (!best || score > best.score) {
@@ -103,6 +104,7 @@ export function rankCandidates(
 
   for (const entry of index) {
     for (const name of parsed.nameCandidates) {
+      if (maxSimilarity(name, entry.nameNormalized) < CANDIDATE_MIN_SIMILARITY) continue;
       const s = similarity(name, entry.nameNormalized);
       if (s >= CANDIDATE_MIN_SIMILARITY) bump(entry.id, s);
     }

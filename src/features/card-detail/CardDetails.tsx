@@ -5,6 +5,8 @@ import { colors, domainColors, labels, radius, rarityColors, spacing, typography
 import type { Card } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
+import { RulesText } from './RulesText';
+
 interface Props {
   card: Card;
   /** Copias en la colección (null = no mostrar). */
@@ -54,14 +56,14 @@ export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
         </View>
       </View>
 
-      {card.rulesText ? <Text style={styles.rules}>{card.rulesText}</Text> : null}
+      {card.rulesText ? <RulesText text={card.rulesText} style={styles.rules} /> : null}
 
       <View style={styles.prices}>
         <Price label="Normal" cents={card.priceNormalCents} />
         <Price label="Foil" cents={card.priceFoilCents} />
       </View>
       <Text style={styles.footnote}>
-        Precio estimado{card.priceUpdatedAt ? ` · ${card.priceUpdatedAt.slice(0, 10)}` : ' (catálogo demo)'}
+        {card.priceUpdatedAt ? `Precio estimado · ${card.priceUpdatedAt.slice(0, 10)}` : 'Sin precio todavía'}
         {card.artist ? ` · Ilustración: ${card.artist}` : ''}
       </Text>
     </View>

@@ -23,6 +23,11 @@ function fixDigits(value: string): string {
 /** Palabras de tipo/rasgo frecuentes que nunca son el nombre de la carta. */
 const NOISE = new Set(['unit', 'spell', 'gear', 'rune', 'legend', 'battlefield', 'champion', 'signature']);
 
+const MAX_NAME_LENGTH = 40;
+/** Solo las primeras líneas de texto: el nombre va arriba; el resto es texto de reglas. */
+const MAX_TEXT_LINES = 4;
+const MAX_NAME_CANDIDATES = 6;
+
 export function parseCardText(raw: string): ParsedCardText {
   const lines = raw
     .split(/\r?\n/)
@@ -41,16 +46,26 @@ export function parseCardText(raw: string): ParsedCardText {
     }
   }
 
-  const nameCandidates: string[] = [];
+  // Líneas con letras que podrían formar parte del nombre (en orden de aparición).
+  const textLines: string[] = [];
   for (const line of lines) {
     if (CODE_RE.test(line)) continue;
     const norm = normalizeText(line);
-    // Un nombre tiene letras, 3–40 caracteres y no es solo un número/coste.
-    if (norm.length < 3 || norm.length > 40 || !/[a-z]{2}/.test(norm)) continue;
-    if (NOISE.has(norm)) continue;
-    if (!nameCandidates.includes(norm)) nameCandidates.push(norm);
-    if (nameCandidates.length >= 4) break;
+    if (norm.length < 2 || norm.length > MAX_NAME_LENGTH || !/[a-z]{2}/.test(norm) || NOISE.has(norm)) continue;
+    textLines.push(norm);
+    if (textLines.length >= MAX_TEXT_LINES) break;
   }
 
-  return { code, nameCandidates };
+  const nameCandidates: string[] = [];
+  const add = (name: string) => {
+    if (name.length >= 3 && name.length <= MAX_NAME_LENGTH && !nameCandidates.includes(name)) nameCandidates.push(name);
+  };
+  for (let i = 0; i < textLines.length; i++) {
+    add(textLines[i]);
+    // Campeones: «VI» en grande y «Piltover Enforcer» debajo → «vi piltover enforcer».
+    if (i + 1 < textLines.length) add(`${textLines[i]} ${textLines[i + 1]}`);
+    if (nameCandidates.length >= MAX_NAME_CANDIDATES) break;
+  }
+
+  return { code, nameCandidates: nameCandidates.slice(0, MAX_NAME_CANDIDATES) };
 }

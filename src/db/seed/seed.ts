@@ -1,7 +1,7 @@
 import { CARD_TYPES, DOMAINS, RARITIES, type CardSet, type CardType, type Domain, type Rarity } from '@/types/domain';
 import { makeCardId, normalizeText, padCollectorNumber } from '@/utils/normalize';
 
-import type { Db } from '../types';
+import type { Db, SqlParam } from '../types';
 import seedJson from './cards.seed.json';
 
 export interface SeedCard {
@@ -31,6 +31,61 @@ export interface SeedFile {
 }
 
 const CATALOG_VERSION_KEY = 'catalog_version';
+
+const CARD_INSERT_COLUMNS = [
+  'id',
+  'set_code',
+  'collector_number',
+  'name',
+  'name_normalized',
+  'type',
+  'domain',
+  'domain_secondary',
+  'rarity',
+  'energy_cost',
+  'power_cost',
+  'might',
+  'rules_text',
+  'artist',
+  'image_url',
+  'art_phash',
+  'price_normal_cents',
+  'price_foil_cents',
+  'price_updated_at',
+] as const;
+const CARD_ROW_PLACEHOLDERS = `(${CARD_INSERT_COLUMNS.map(() => '?').join(', ')})`;
+/**
+ * Filas por INSERT. Un INSERT multi-fila evita ~1300 viajes al hilo nativo en el primer arranque.
+ * 50 × 19 = 950 parámetros: por debajo del límite clásico de SQLite (999).
+ */
+const CARD_BATCH_SIZE = 50;
+
+/** Parámetros de una carta en el orden de `CARD_INSERT_COLUMNS`. */
+function cardParams(card: SeedCard, now: string): SqlParam[] {
+  const collectorNumber = padCollectorNumber(card.collectorNumber);
+  const hasPrice = card.priceNormalCents != null || card.priceFoilCents != null;
+  return [
+    makeCardId(card.setCode, collectorNumber),
+    card.setCode,
+    collectorNumber,
+    card.name,
+    normalizeText(card.name),
+    card.type,
+    card.domain,
+    card.domainSecondary ?? null,
+    card.rarity,
+    card.energyCost,
+    card.powerCost,
+    card.might,
+    card.rulesText,
+    card.artist,
+    card.imageUrl,
+    card.artPhash,
+    card.priceNormalCents,
+    card.priceFoilCents,
+    hasPrice ? now : null,
+  ];
+}
 
 function includes<T extends string>(list: readonly T[], value: string): value is T {
   return (list as readonly string[]).includes(value);
@@ -80,41 +135,20 @@ export async function seedCatalog(db: Db, raw: unknown = seedJson): Promise<bool
     }
 
     const now = new Date().toISOString();
-    for (const card of seed.cards) {
-      const collectorNumber = padCollectorNumber(card.collectorNumber);
+    for (let i = 0; i < seed.cards.length; i += CARD_BATCH_SIZE) {
+      const batch = seed.cards.slice(i, i + CARD_BATCH_SIZE);
+      const params = batch.flatMap((card) => cardParams(card, now));
       await db.runAsync(
-        `INSERT INTO cards (id, set_code, collector_number, name, name_normalized, type, domain, domain_secondary, rarity,
-           energy_cost, power_cost, might, rules_text, artist, image_url, art_phash,
-           price_normal_cents, price_foil_cents, price_updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO cards (${CARD_INSERT_COLUMNS.join(', ')})
+         VALUES ${batch.map(() => CARD_ROW_PLACEHOLDERS).join(', ')}
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, name_normalized = excluded.name_normalized, type = excluded.type,
-           domain = excluded.domain, domain_secondary = excluded.domain_secondary, rarity = excluded.rarity, energy_cost = excluded.energy_cost,
-           power_cost = excluded.power_cost, might = excluded.might, rules_text = excluded.rules_text,
-           artist = excluded.artist, image_url = excluded.image_url, art_phash = excluded.art_phash,
-           price_normal_cents = excluded.price_normal_cents, price_foil_cents = excluded.price_foil_cents,
-           price_updated_at = excluded.price_updated_at`,
-        [
-          makeCardId(card.setCode, collectorNumber),
-          card.setCode,
-          collectorNumber,
-          card.name,
-          normalizeText(card.name),
-          card.type,
-          card.domain,
-          card.domainSecondary ?? null,
-          card.rarity,
-          card.energyCost,
-          card.powerCost,
-          card.might,
-          card.rulesText,
-          card.artist,
-          card.imageUrl,
-          card.artPhash,
-          card.priceNormalCents,
-          card.priceFoilCents,
-          now,
-        ],
+           domain = excluded.domain, domain_secondary = excluded.domain_secondary, rarity = excluded.rarity,
+           energy_cost = excluded.energy_cost, power_cost = excluded.power_cost, might = excluded.might,
+           rules_text = excluded.rules_text, artist = excluded.artist, image_url = excluded.image_url,
+           art_phash = excluded.art_phash, price_normal_cents = excluded.price_normal_cents,
+           price_foil_cents = excluded.price_foil_cents, price_updated_at = excluded.price_updated_at`,
+        params,
       );
     }
 

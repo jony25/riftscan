@@ -15,6 +15,15 @@ export function levenshtein(a: string, b: string): number {
   return prev[b.length];
 }
 
+/**
+ * Cota superior barata de `similarity(a, b)`: la distancia es al menos la diferencia de longitudes.
+ * Sirve para descartar comparaciones sin calcular Levenshtein.
+ */
+export function maxSimilarity(a: string, b: string): number {
+  const max = Math.max(a.length, b.length);
+  return max === 0 ? 1 : 1 - Math.abs(a.length - b.length) / max;
+}
+
 /** Similitud 0..1 (1 = idénticos). */
 export function similarity(a: string, b: string): number {
   const max = Math.max(a.length, b.length);
