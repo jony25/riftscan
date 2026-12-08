@@ -10,7 +10,7 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Bloque gris que late mientras carga el contenido. */
+/** Grey block that pulses while content loads. */
 export function Skeleton({ width, height, borderRadius = radius.md, style }: Props) {
   const [opacity] = useState(() => new Animated.Value(0.5));
   useEffect(() => {

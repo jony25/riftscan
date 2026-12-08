@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DB_NAME, initDatabase } from '@/db/client';
+import { t } from '@/i18n';
 import { colors, navigationTheme } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -11,7 +12,7 @@ export { ErrorBoundary } from 'expo-router';
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      {/* useSuspense: no se pinta nada hasta que migraciones y seed han terminado. */}
+      {/* useSuspense: nothing renders until migrations and the seed have finished. */}
       <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase} useSuspense>
         <ThemeProvider value={navigationTheme}>
           <StatusBar style="light" />
@@ -24,7 +25,9 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: colors.background },
             }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="card/[id]" options={{ title: 'Carta', headerBackTitle: 'Atrás' }} />
+            <Stack.Screen name="card/[id]" options={{ title: t.card.title, headerBackTitle: t.common.back }} />
+            <Stack.Screen name="deck/[id]" options={{ title: t.decks.deckTitle, headerBackTitle: t.common.back }} />
+            <Stack.Screen name="deck-editor" options={{ title: t.decks.editorNew, headerBackTitle: t.common.back }} />
           </Stack>
         </ThemeProvider>
       </SQLiteProvider>

@@ -6,7 +6,8 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { CollectionFilters as Filters } from '@/db/repositories/collection.repo';
-import { colors, domainColors, labels, radius, rarityColors, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
+import { colors, domainColors, radius, rarityColors, spacing, typography } from '@/theme';
 import { DOMAINS, RARITIES, type CardSet } from '@/types/domain';
 
 export type ViewMode = 'grid' | 'list';
@@ -22,14 +23,14 @@ interface Props {
 type Sort = NonNullable<Filters['sort']>;
 
 const SORTS: readonly { value: Sort; label: string }[] = [
-  { value: 'recent', label: 'Recientes' },
-  { value: 'value', label: 'Valor' },
-  { value: 'name', label: 'Nombre' },
+  { value: 'recent', label: t.collection.sortRecent },
+  { value: 'value', label: t.collection.sortValue },
+  { value: 'name', label: t.collection.sortName },
 ];
 
 /**
- * Buscador + botón de filtros (set, rareza, dominio; plegables) + orden y vista.
- * Tocar un chip activo lo quita.
+ * Search + filters button (set, rarity, domain; collapsible) + sort and view mode.
+ * Tapping an active chip clears it.
  */
 export function CollectionFilters({ filters, onChange, sets, viewMode, onViewModeChange }: Props) {
   const [expanded, setExpanded] = useState(false);
@@ -42,7 +43,7 @@ export function CollectionFilters({ filters, onChange, sets, viewMode, onViewMod
         <SearchField
           value={filters.query ?? ''}
           onChangeText={(query) => set({ query })}
-          placeholder="Buscar en tu colección"
+          placeholder={t.collection.searchPlaceholder}
           style={styles.flex}
         />
         <Pressable
@@ -50,7 +51,7 @@ export function CollectionFilters({ filters, onChange, sets, viewMode, onViewMod
           style={({ pressed }) => [styles.filterButton, (expanded || activeCount > 0) && styles.filterButtonOn, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
-          accessibilityLabel={`Filtros${activeCount ? `, ${activeCount} activos` : ''}`}>
+          accessibilityLabel={t.collection.filtersLabel(activeCount)}>
           <Icon name="filter" size={22} color={activeCount > 0 ? colors.primary : colors.textSecondary} />
           {activeCount > 0 && (
             <View style={styles.badge}>
@@ -62,7 +63,7 @@ export function CollectionFilters({ filters, onChange, sets, viewMode, onViewMod
 
       {expanded && (
         <View style={styles.panel}>
-          <Row label="Set">
+          <Row label={t.collection.set}>
             {sets.map((s) => (
               <Chip
                 key={s.code}
@@ -72,22 +73,22 @@ export function CollectionFilters({ filters, onChange, sets, viewMode, onViewMod
               />
             ))}
           </Row>
-          <Row label="Rareza">
+          <Row label={t.collection.rarity}>
             {RARITIES.map((r) => (
               <Chip
                 key={r}
-                label={labels.rarity[r]}
+                label={t.labels.rarity[r]}
                 accent={rarityColors[r]}
                 selected={filters.rarity === r}
                 onPress={() => set({ rarity: filters.rarity === r ? undefined : r })}
               />
             ))}
           </Row>
-          <Row label="Dominio">
+          <Row label={t.collection.domain}>
             {DOMAINS.map((d) => (
               <Chip
                 key={d}
-                label={labels.domain[d]}
+                label={t.labels.domain[d]}
                 accent={domainColors[d]}
                 selected={filters.domain === d}
                 onPress={() => set({ domain: filters.domain === d ? undefined : d })}
@@ -100,7 +101,7 @@ export function CollectionFilters({ filters, onChange, sets, viewMode, onViewMod
               hitSlop={8}
               accessibilityRole="button"
               style={styles.clear}>
-              <Text style={styles.clearText}>Quitar filtros</Text>
+              <Text style={styles.clearText}>{t.collection.clearFilters}</Text>
             </Pressable>
           )}
         </View>
@@ -109,8 +110,8 @@ export function CollectionFilters({ filters, onChange, sets, viewMode, onViewMod
       <View style={styles.toolbar}>
         <SegmentedControl options={SORTS} value={filters.sort ?? 'recent'} onChange={(sort) => set({ sort })} />
         <View style={styles.viewToggle}>
-          <ViewButton icon="grid" label="Cuadrícula" selected={viewMode === 'grid'} onPress={() => onViewModeChange('grid')} />
-          <ViewButton icon="list" label="Lista" selected={viewMode === 'list'} onPress={() => onViewModeChange('list')} />
+          <ViewButton icon="grid" label={t.collection.grid} selected={viewMode === 'grid'} onPress={() => onViewModeChange('grid')} />
+          <ViewButton icon="list" label={t.collection.list} selected={viewMode === 'list'} onPress={() => onViewModeChange('list')} />
         </View>
       </View>
     </View>
@@ -134,7 +135,7 @@ function ViewButton({
       hitSlop={6}
       style={[styles.viewButton, selected && styles.viewButtonOn]}
       accessibilityRole="button"
-      accessibilityLabel={`Vista ${label}`}
+      accessibilityLabel={t.collection.viewLabel(label)}
       accessibilityState={{ selected }}>
       <Icon name={icon} size={18} color={selected ? colors.text : colors.textMuted} />
     </Pressable>

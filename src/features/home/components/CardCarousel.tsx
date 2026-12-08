@@ -20,7 +20,7 @@ interface Props {
 const TILE_WIDTH = 124;
 const SKELETON_COUNT = 4;
 
-/** Carrusel horizontal de cartas (tendencias, más valiosas). */
+/** Horizontal card carousel (trends, most valuable). */
 export function CardCarousel({ items, onPress, loading = false }: Props) {
   if (loading) {
     return (

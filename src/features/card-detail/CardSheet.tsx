@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardImage } from '@/components/CardImage';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
 
@@ -15,22 +16,15 @@ import { useOwnedCount } from './useOwnedCount';
 
 interface Props {
   hit: ScanHit | null;
-  /** El usuario confirma o corrige la carta en «¿Es esta carta?». */
+  /** The user confirms or corrects the card in “Is this the card?”. */
   onChoose: (card: Card) => void;
-  /** Cerrar la hoja y volver a escanear. */
+  /** Close the sheet and go back to scanning. */
   onClose: () => void;
 }
 
-const METHOD_LABEL: Record<ScanHit['match']['method'], string> = {
-  ocr_code: 'código',
-  ocr_name: 'nombre',
-  phash: 'ilustración',
-  manual: 'elegida por ti',
-};
-
-/** Resultado del escáner: ficha, precio y «+ Añadir a colección» en un bottom sheet. */
+/** Scanner result in a bottom sheet: card details, price and “+ Add to collection”. */
 export function CardSheet({ hit: liveHit, onChoose, onClose }: Props) {
-  // Conserva el último resultado mientras la hoja se anima al cerrarse.
+  // Keep the last result while the sheet animates closed.
   const [lastHit, setLastHit] = useState(liveHit);
   if (liveHit && liveHit !== lastHit) setLastHit(liveHit);
   const hit = liveHit ?? lastHit;
@@ -43,15 +37,15 @@ export function CardSheet({ hit: liveHit, onChoose, onClose }: Props) {
         <>
           {hit.lowConfidence && hit.candidates.length > 0 ? (
             <View style={styles.confirm}>
-              <Text style={styles.confirmTitle}>¿Es esta carta?</Text>
-              <Text style={styles.confirmText}>No estoy seguro. Toca la correcta:</Text>
+              <Text style={styles.confirmTitle}>{t.sheet.confirmTitle}</Text>
+              <Text style={styles.confirmText}>{t.sheet.confirmText}</Text>
               <View style={styles.candidates}>
                 {hit.candidates.map((c) => (
                   <Pressable
                     key={c.id}
                     onPress={() => onChoose(c)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Elegir ${c.name} ${c.id}`}
+                    accessibilityLabel={t.sheet.choose(c.name, c.id)}
                     style={({ pressed }) => [styles.candidate, pressed && { opacity: 0.7 }]}>
                     <CardImage card={c} width={84} style={c.id === card.id && styles.candidateSelected} />
                     <Text style={styles.candidateName} numberOfLines={2}>
@@ -64,7 +58,7 @@ export function CardSheet({ hit: liveHit, onChoose, onClose }: Props) {
             </View>
           ) : (
             <Text style={styles.method}>
-              Reconocida por {METHOD_LABEL[hit.match.method]} · {Math.round(hit.match.confidence * 100)} %
+              {t.sheet.recognizedBy(t.sheet.methods[hit.match.method], Math.round(hit.match.confidence * 100))}
             </Text>
           )}
 
@@ -73,7 +67,7 @@ export function CardSheet({ hit: liveHit, onChoose, onClose }: Props) {
 
           <View style={styles.actions}>
             <Button
-              label="Ficha completa"
+              label={t.sheet.fullDetails}
               variant="secondary"
               style={styles.action}
               onPress={() => {
@@ -81,7 +75,7 @@ export function CardSheet({ hit: liveHit, onChoose, onClose }: Props) {
                 router.push({ pathname: '/card/[id]', params: { id: card.id } });
               }}
             />
-            <Button label="Escanear otra" variant="secondary" style={styles.action} onPress={onClose} />
+            <Button label={t.sheet.scanAnother} variant="secondary" style={styles.action} onPress={onClose} />
           </View>
         </>
       )}

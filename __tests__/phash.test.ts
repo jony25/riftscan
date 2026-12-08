@@ -16,8 +16,8 @@ import { CARD_ASPECT_RATIO } from '@/theme/dimensions';
 import type { CardMatchEntry } from '@/types/domain';
 
 /**
- * «Ilustración» sintética: manchas gaussianas en posiciones pseudoaleatorias (semilla → imagen
- * distinta). `gain`/`offset` simulan cambios de exposición sin saturar.
+ * Synthetic 'artwork': gaussian blobs at pseudo-random positions (seed → different
+ * image). `gain`/`offset` simulate exposure changes without clipping.
  */
 function pattern(width: number, height: number, seed: number, gain = 1, offset = 0): Uint8Array {
   let state = seed * 9301 + 49297;
@@ -52,92 +52,92 @@ function pattern(width: number, height: number, seed: number, gain = 1, offset =
 }
 
 describe('pHash', () => {
-  it('produce 16 hex y es determinista', () => {
+  it('produces 16 hex and is deterministic', () => {
     const img = pattern(320, 440, 1);
     const a = hashCardArt(img, 320, 440);
     expect(isValidPHash(a)).toBe(true);
     expect(hashCardArt(img, 320, 440)).toBe(a);
   });
 
-  it('es robusto a cambios de brillo y de resolución', () => {
+  it('is robust to brightness and resolution changes', () => {
     const base = hashCardArt(pattern(320, 440, 1), 320, 440);
     expect(hammingDistance(base, hashCardArt(pattern(320, 440, 1, 0.85, 20), 320, 440))).toBeLessThanOrEqual(4);
     expect(hammingDistance(base, hashCardArt(pattern(192, 268, 1), 192, 268))).toBeLessThanOrEqual(6);
   });
 
-  it('distingue ilustraciones distintas', () => {
+  it('tells different artworks apart', () => {
     const a = hashCardArt(pattern(320, 440, 1), 320, 440);
     const b = hashCardArt(pattern(320, 440, 4), 320, 440);
     expect(hammingDistance(a, b)).toBeGreaterThan(10);
   });
 
-  it('valida el tamaño de entrada', () => {
+  it('validates the input size', () => {
     expect(() => computePHash(new Float64Array(10))).toThrow();
   });
 
-  it('hamming cuenta bits distintos', () => {
+  it('hamming counts differing bits', () => {
     expect(hammingDistance('0000000000000000', '0000000000000000')).toBe(0);
     expect(hammingDistance('0000000000000000', 'ffffffffffffffff')).toBe(64);
     expect(hammingDistance('000000000000000f', '0000000000000001')).toBe(3);
   });
 
-  it('resizeAreaAverage promedia bloques', () => {
+  it('resizeAreaAverage averages blocks', () => {
     const gray = [0, 0, 100, 100, 0, 0, 100, 100, 50, 50, 50, 50, 50, 50, 50, 50];
     expect(Array.from(resizeAreaAverage(gray, 4, 4, 2))).toEqual([0, 100, 50, 50]);
   });
 });
 
-describe('matching por pHash', () => {
+describe('pHash matching', () => {
   const index: CardMatchEntry[] = [
     { id: 'AWK-001', setCode: 'AWK', collectorNumber: '001', nameNormalized: 'ember vanguard', artPhash: 'ffff0000ffff0000' },
     { id: 'AWK-007', setCode: 'AWK', collectorNumber: '007', nameNormalized: 'cinderborn warlord', artPhash: '0f0f0f0f0f0f0f0f' },
     { id: 'SHF-007', setCode: 'SHF', collectorNumber: '007', nameNormalized: 'rift saboteur', artPhash: null },
   ];
 
-  it('elige la más cercana dentro del umbral', () => {
+  it('picks the closest within the threshold', () => {
     const m = matchByPHash('0f0f0f0f0f0f0f0e', index);
     expect(m).toEqual({ cardId: 'AWK-007', method: 'phash', confidence: 1 - 1 / 64 });
   });
 
-  it('descarta si la distancia supera 10 y tolera art_phash nulo', () => {
+  it('rejects distances above 10 and tolerates a null art_phash', () => {
     expect(matchByPHash('aaaaaaaaaaaaaaaa', index)).toBeNull();
     expect(indexHasArtHashes(index)).toBe(true);
     expect(indexHasArtHashes([index[2]])).toBe(false);
   });
 
-  it('combineMatches se queda con la mayor confianza', () => {
+  it('combineMatches keeps the highest confidence', () => {
     const ocr = { cardId: 'AWK-001', method: 'ocr_name' as const, confidence: 0.5 };
     const ph = { cardId: 'AWK-007', method: 'phash' as const, confidence: 0.9 };
     expect(combineMatches(ocr, null, ph)).toBe(ph);
     expect(combineMatches(null, null)).toBeNull();
   });
 
-  it('rankCandidates pone primero el match y añade alternativas sin repetir', () => {
+  it('rankCandidates puts the match first and adds alternatives without repeats', () => {
     const parsed = { code: { setCode: 'AWX', number: '7' }, nameCandidates: ['cinderborn warlor'] };
     const ids = rankCandidates(parsed, index, 'AWK-007');
     expect(ids[0]).toBe('AWK-007');
-    expect(ids).toContain('SHF-007'); // mismo número, otro set
+    expect(ids).toContain('SHF-007'); // same number, another set
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.length).toBeLessThanOrEqual(3);
   });
 });
 
-describe('geometría del marco guía', () => {
-  it('marco centrado al 80 % del ancho con proporción de carta', () => {
+describe('guide frame geometry', () => {
+  it('centered frame at 80% width with card proportions', () => {
     const f = guideFrame(400, 800);
     expect(f.width).toBeCloseTo(320);
     expect(f.height).toBeCloseTo(320 / CARD_ASPECT_RATIO);
     expect(f.x).toBeCloseTo(40);
   });
 
-  it('en vistas bajas el marco se ajusta al alto', () => {
+  it('in short views the frame fits the height', () => {
     const f = guideFrame(800, 400);
     expect(f.height).toBeLessThanOrEqual(400);
     expect(f.width / f.height).toBeCloseTo(CARD_ASPECT_RATIO);
   });
 
-  it('convierte de vista a foto con resizeMode cover', () => {
-    // Vista 400×800 (1:2), foto 1080×1920 (9:16) → escala por alto, sobra ancho.
+  it('converts view to photo with resizeMode cover', () => {
+    // View 400×800 (1:2), photo 1080×1920 (9:16) → scales by height, extra width.
     const view = { width: 400, height: 800 };
     const photo = { width: 1080, height: 1920 };
     const r = viewRectToPhoto({ x: 0, y: 0, width: 400, height: 800 }, view, photo);
@@ -147,7 +147,7 @@ describe('geometría del marco guía', () => {
     expect(r.x).toBe(60); // (1080 - 960) / 2
   });
 
-  it('detecta foto girada respecto a la vista', () => {
+  it('detects a photo rotated relative to the view', () => {
     expect(needsRotation({ width: 400, height: 800 }, { width: 1920, height: 1080 })).toBe(true);
     expect(needsRotation({ width: 400, height: 800 }, { width: 1080, height: 1920 })).toBe(false);
   });

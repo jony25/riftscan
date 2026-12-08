@@ -27,13 +27,13 @@ export interface CollectionFilters {
   sort?: 'recent' | 'name' | 'value';
 }
 
-/** Precio unitario efectivo: foil usa precio foil y, si falta, el normal. */
+/** Effective unit price: foil uses the foil price and falls back to normal. */
 const UNIT_PRICE_SQL = `CASE ci.is_foil WHEN 1 THEN COALESCE(c.price_foil_cents, c.price_normal_cents)
   ELSE c.price_normal_cents END`;
 
 /**
- * Añade copias. Si ya existe la misma (carta, estado, foil, idioma) suma la cantidad.
- * Devuelve el id de la fila resultante.
+ * Adds copies. If the same (card, condition, foil, language) exists, adds to its quantity.
+ * Returns the id of the resulting row.
  */
 export async function addToCollection(db: Db, input: AddToCollectionInput): Promise<number> {
   if (!Number.isInteger(input.quantity) || input.quantity < 1) {
@@ -48,18 +48,18 @@ export async function addToCollection(db: Db, input: AddToCollectionInput): Prom
        updated_at = datetime('now')`,
     [input.cardId, input.quantity, input.condition, input.isFoil ? 1 : 0, language],
   );
-  // lastInsertRowId no es fiable en la rama UPDATE del upsert: se resuelve por la clave única.
+  // lastInsertRowId isn't reliable on the upsert's UPDATE branch: resolve it by the unique key.
   const row = await db.getFirstAsync<{ id: number }>(
     `SELECT id FROM collection_items WHERE card_id = ? AND condition = ? AND is_foil = ? AND language = ?`,
     [input.cardId, input.condition, input.isFoil ? 1 : 0, language],
   );
-  if (!row) throw new Error('No se pudo guardar la carta en la colección');
+  if (!row) throw new Error('Could not save the card to the collection');
   return row.id;
 }
 
-/** Fija la cantidad; 0 elimina la fila. */
+/** Sets the quantity; 0 deletes the row. */
 export async function setQuantity(db: Db, itemId: number, quantity: number): Promise<void> {
-  if (!Number.isInteger(quantity) || quantity < 0) throw new Error('Cantidad inválida');
+  if (!Number.isInteger(quantity) || quantity < 0) throw new Error('Invalid quantity');
   if (quantity === 0) {
     await removeFromCollection(db, itemId);
     return;
@@ -146,7 +146,7 @@ export async function listCollection(db: Db, filters: CollectionFilters = {}): P
   });
 }
 
-/** Totales de la colección (respetando filtros, para que la cabecera cuadre con la lista). */
+/** Collection totals (honoring filters, so the header matches the list). */
 export async function getCollectionSummary(db: Db, filters: CollectionFilters = {}): Promise<CollectionSummary> {
   const { where, params } = buildWhere(filters);
   const row = await db.getFirstAsync<{ total_cards: number | null; unique_cards: number; total_value: number | null }>(
@@ -165,7 +165,7 @@ export async function getCollectionSummary(db: Db, filters: CollectionFilters = 
   };
 }
 
-/** Copias que el usuario ya tiene de una carta (para mostrar "Tienes 3" en la ficha). */
+/** Copies of a card the user already owns (for "You own 3" in the card details). */
 export async function getOwnedCount(db: Db, cardId: string): Promise<number> {
   const row = await db.getFirstAsync<{ n: number | null }>(
     'SELECT SUM(quantity) AS n FROM collection_items WHERE card_id = ?',

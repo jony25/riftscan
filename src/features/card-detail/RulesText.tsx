@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, type TextStyle } from 'react-native';
 
+import { t } from '@/i18n';
 import { colors, domainColors } from '@/theme';
 import { parseRulesText, type RulesSegment } from '@/utils/rulesText';
 
@@ -9,7 +10,7 @@ interface Props {
   style?: TextStyle;
 }
 
-/** Texto de reglas con los iconos de Riftbound (energía, runas, fuerza, agotar) y palabras clave. */
+/** Rules text with Riftbound icons (energy, runes, might, exhaust) and keywords. */
 export function RulesText({ text, style }: Props) {
   const segments = useMemo(() => parseRulesText(text), [text]);
   return <Text style={style}>{segments.map(renderSegment)}</Text>;
@@ -27,7 +28,7 @@ function renderSegment(seg: RulesSegment, i: number) {
       );
     case 'energy':
       return (
-        <Text key={i} style={styles.energy} accessibilityLabel={`${seg.value} de energía`}>
+        <Text key={i} style={styles.energy} accessibilityLabel={t.card.rules.energy(seg.value)}>
           {` ${seg.value} `}
         </Text>
       );
@@ -36,19 +37,19 @@ function renderSegment(seg: RulesSegment, i: number) {
         <Text
           key={i}
           style={[styles.rune, { color: seg.domain ? domainColors[seg.domain] : colors.primary }]}
-          accessibilityLabel={seg.domain ? `runa ${seg.domain}` : 'runa de cualquier dominio'}>
+          accessibilityLabel={seg.domain ? t.card.rules.rune(t.labels.domain[seg.domain]) : t.card.rules.anyRune}>
           {seg.domain ? '◆' : '✦'}
         </Text>
       );
     case 'might':
       return (
-        <Text key={i} style={styles.icon} accessibilityLabel="fuerza">
+        <Text key={i} style={styles.icon} accessibilityLabel={t.card.rules.might}>
           ⚔
         </Text>
       );
     case 'exhaust':
       return (
-        <Text key={i} style={styles.icon} accessibilityLabel="agotar">
+        <Text key={i} style={styles.icon} accessibilityLabel={t.card.rules.exhaust}>
           ⟳
         </Text>
       );

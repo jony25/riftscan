@@ -1,6 +1,6 @@
 /**
- * Normaliza texto para búsqueda y fuzzy matching:
- * minúsculas, sin tildes/diacríticos, solo [a-z0-9] y espacios simples.
+ * Normalizes text for search and fuzzy matching:
+ * lowercase, no accents/diacritics, only [a-z0-9] and single spaces.
  */
 export function normalizeText(input: string): string {
   return input
@@ -12,8 +12,8 @@ export function normalizeText(input: string): string {
 }
 
 /**
- * Rellena el número de coleccionista a 3 dígitos conservando sufijos:
- * '7a' → '007a' (arte alternativo), '229*' → '229*' (firmada).
+ * Pads the collector number to 3 digits, keeping suffixes:
+ * '7a' → '007a' (alternate art), '229*' → '229*' (signed).
  */
 export function padCollectorNumber(raw: string): string {
   const match = /^(\d+)([a-z]?)(\*?)$/i.exec(raw.trim());

@@ -3,15 +3,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { PriceChangeBadge } from '@/components/ui/PriceChangeBadge';
 import type { PricePoint } from '@/db/repositories/prices.repo';
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCents } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
 
 const CHART_HEIGHT = 88;
-/** Altura mínima de una barra para que se vea aunque el precio sea el mínimo. */
+/** Minimum bar height so a bar is visible even at the lowest price. */
 const MIN_BAR = 0.12;
 
-/** Evolución del precio de referencia (barras por día) con variación total, mínimo y máximo. */
+/** Reference price history (one bar per day) with total change, low and high. */
 export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
   if (points.length < 2) {
     return (
@@ -21,8 +22,8 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
           <Icon name="history" size={20} color={colors.textMuted} />
           <Text style={styles.pendingText}>
             {points.length === 1
-              ? `Un solo precio (${formatShortDate(points[0].date)}). El histórico crece cada día que la app descarga precios.`
-              : 'Esta carta aún no tiene precios registrados.'}
+              ? t.priceHistory.onePrice(formatShortDate(points[0].date))
+              : t.priceHistory.noPrices}
           </Text>
         </View>
       </View>
@@ -40,7 +41,7 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
   return (
     <View style={styles.section}>
       <Header right={<PriceChangeBadge change={change} />} />
-      <View style={styles.chart} accessible accessibilityLabel={`De ${formatCents(first.cents)} a ${formatCents(last.cents)}`}>
+      <View style={styles.chart} accessible accessibilityLabel={t.priceHistory.range(formatCents(first.cents), formatCents(last.cents))}>
         {points.map((p, i) => {
           const ratio = span === 0 ? 1 : MIN_BAR + (1 - MIN_BAR) * ((p.cents - min) / span);
           const isLast = i === points.length - 1;
@@ -60,9 +61,9 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
         <Text style={styles.axisText}>{formatShortDate(last.date, false)}</Text>
       </View>
       <View style={styles.stats}>
-        <Stat label="Mínimo" value={formatCents(min)} />
-        <Stat label="Máximo" value={formatCents(max)} />
-        <Stat label="Actual" value={formatCents(last.cents)} highlight />
+        <Stat label={t.priceHistory.low} value={formatCents(min)} />
+        <Stat label={t.priceHistory.high} value={formatCents(max)} />
+        <Stat label={t.priceHistory.current} value={formatCents(last.cents)} highlight />
       </View>
     </View>
   );
@@ -73,7 +74,7 @@ function Header({ right }: { right?: React.ReactNode }) {
     <View style={styles.header}>
       <View style={styles.headerTitle}>
         <Icon name="chart" size={18} color={colors.primary} />
-        <Text style={styles.title}>Evolución del precio</Text>
+        <Text style={styles.title}>{t.priceHistory.title}</Text>
       </View>
       {right}
     </View>

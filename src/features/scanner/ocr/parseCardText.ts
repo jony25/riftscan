@@ -1,16 +1,16 @@
 import { normalizeText, padCollectorNumber } from '@/utils/normalize';
 
 export interface ParsedCardText {
-  /** Código de coleccionista detectado, p.ej. { setCode: 'AWK', number: '007' }. */
+  /** Detected collector code, e.g. { setCode: 'AWK', number: '007' }. */
   code: { setCode: string; number: string } | null;
-  /** Líneas candidatas a nombre, normalizadas, en orden de aparición. */
+  /** Candidate name lines, normalized, in reading order. */
   nameCandidates: string[];
 }
 
 /**
- * Formato impreso: "OGN · 007/298", "OGN-7/298", "sfd 089a / 221", "UNL 229* / 219" (firmada).
- * El asterisco de las firmadas puede leerse como ★/☆ y se normaliza a '*'.
- * ML Kit confunde a menudo O↔0, I/l↔1 y S↔5 en la parte numérica: se corrige antes de validar.
+ * Printed format: "OGN · 007/298", "OGN-7/298", "sfd 089a / 221", "UNL 229* / 219" (signed).
+ * The asterisk on signed cards may be read as ★/☆ and is normalized to '*'.
+ * ML Kit often confuses O↔0, I/l↔1 and S↔5 in the numeric part: fixed before validating.
  */
 const CODE_RE = /\b([a-z]{3})\s*[-·•.:]?\s*([0-9oils]{1,3})([a-z]?[*★☆]?)\s*\/\s*([0-9oils]{1,3})\b/i;
 
@@ -20,11 +20,11 @@ function fixDigits(value: string): string {
   return value.toLowerCase().replace(/[oils]/g, (ch) => DIGIT_FIXES[ch] ?? ch);
 }
 
-/** Palabras de tipo/rasgo frecuentes que nunca son el nombre de la carta. */
+/** Common type/trait words that are never the card name. */
 const NOISE = new Set(['unit', 'spell', 'gear', 'rune', 'legend', 'battlefield', 'champion', 'signature']);
 
 const MAX_NAME_LENGTH = 40;
-/** Solo las primeras líneas de texto: el nombre va arriba; el resto es texto de reglas. */
+/** Only the first text lines: the name is at the top; the rest is rules text. */
 const MAX_TEXT_LINES = 4;
 const MAX_NAME_CANDIDATES = 6;
 
@@ -46,7 +46,7 @@ export function parseCardText(raw: string): ParsedCardText {
     }
   }
 
-  // Líneas con letras que podrían formar parte del nombre (en orden de aparición).
+  // Lines with letters that could be part of the name (in reading order).
   const textLines: string[] = [];
   for (const line of lines) {
     if (CODE_RE.test(line)) continue;
@@ -62,7 +62,7 @@ export function parseCardText(raw: string): ParsedCardText {
   };
   for (let i = 0; i < textLines.length; i++) {
     add(textLines[i]);
-    // Campeones: «VI» en grande y «Piltover Enforcer» debajo → «vi piltover enforcer».
+    // Champions: big "VI" with "Piltover Enforcer" below → "vi piltover enforcer".
     if (i + 1 < textLines.length) add(`${textLines[i]} ${textLines[i + 1]}`);
     if (nameCandidates.length >= MAX_NAME_CANDIDATES) break;
   }

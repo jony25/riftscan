@@ -8,7 +8,7 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Selector de 2–3 opciones en una píldora. */
+/** Pill-shaped picker for 2–3 options. */
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
   return (
     <View style={styles.container} accessibilityRole="tablist">

@@ -11,7 +11,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.riftscan.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "RiftScan usa la cámara para escanear tus cartas de Riftbound."
+        "NSCameraUsageDescription": "RiftScan uses the camera to scan your Riftbound cards."
       }
     },
     "android": {

@@ -4,7 +4,7 @@ import { decode } from 'jpeg-js';
 import { needsRotation, viewRectToPhoto } from '../geometry';
 import { hashCardArt, type Region } from './phash';
 
-/** Ancho al que se reduce el recorte de la carta antes de decodificarlo en JS. */
+/** Width the card crop is scaled down to before decoding it in JS. */
 const CARD_DECODE_WIDTH = 192;
 
 interface Size {
@@ -13,11 +13,11 @@ interface Size {
 }
 
 /**
- * Foto de cámara → pHash de la ilustración.
- * 1. Recorta la zona del marco guía (convertida de coordenadas de vista a píxeles de foto).
- * 2. La reduce a ~192 px de ancho en nativo (expo-image-manipulator) y la exporta a JPEG.
- * 3. Decodifica en JS (jpeg-js) y calcula el pHash de la ilustración con `hashCardArt`,
- *    la misma función que usa `scripts/compute-art-phash.mjs` para el catálogo.
+ * Camera photo → artwork pHash.
+ * 1. Crops the guide frame area (converted from view coordinates to photo pixels).
+ * 2. Scales it down to ~192 px wide natively (expo-image-manipulator) and exports a JPEG.
+ * 3. Decodes it in JS (jpeg-js) and computes the artwork pHash with `hashCardArt`,
+ *    the same function `scripts/compute-art-phash.mjs` uses for the catalog.
  */
 export async function hashPhotoArt(photoUri: string, view: Size, guide: Region): Promise<string> {
   const original = await ImageManipulator.manipulate(photoUri).renderAsync();
@@ -25,7 +25,7 @@ export async function hashPhotoArt(photoUri: string, view: Size, guide: Region):
 
   const context = ImageManipulator.manipulate(photoUri);
   if (needsRotation(view, photo)) {
-    // TODO(dispositivo): comprobar el sentido según la orientación EXIF de Vision Camera.
+    // TODO(device): check the direction against Vision Camera's EXIF orientation.
     context.rotate(90);
     photo = { width: photo.height, height: photo.width };
   }
@@ -35,7 +35,7 @@ export async function hashPhotoArt(photoUri: string, view: Size, guide: Region):
     .resize({ width: CARD_DECODE_WIDTH });
   const rendered = await context.renderAsync();
   const saved = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.95, base64: true });
-  if (!saved.base64) throw new Error('No se pudo leer la imagen recortada');
+  if (!saved.base64) throw new Error('Could not read the cropped image');
 
   const jpeg = decode(base64ToBytes(saved.base64), { useTArray: true, formatAsRGBA: true });
   return hashCardArt(jpeg.data, jpeg.width, jpeg.height);

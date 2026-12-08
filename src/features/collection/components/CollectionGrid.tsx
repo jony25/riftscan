@@ -2,7 +2,8 @@ import type { ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
-import { colors, labels, radius, rarityColors, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
+import { colors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { CollectionEntry } from '@/types/domain';
 import { formatCents, formatCentsShort } from '@/utils/currency';
 
@@ -19,14 +20,14 @@ interface Props {
 
 const COLUMNS = 3;
 
-/** Colección en cuadrícula (imágenes) o lista (filas compactas). */
+/** Collection as a grid (images) or a list (compact rows). */
 export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty, footer }: Props) {
   const { width } = useWindowDimensions();
   const tileWidth = (width - spacing.lg * 2 - spacing.md * (COLUMNS - 1)) / COLUMNS;
 
   return (
     <FlatList
-      key={viewMode} // numColumns no puede cambiar en caliente
+      key={viewMode} // numColumns can't change on the fly
       data={entries}
       numColumns={viewMode === 'grid' ? COLUMNS : 1}
       keyExtractor={(e) => String(e.id)}
@@ -43,7 +44,7 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
             onPress={() => onPressEntry(item)}
             style={({ pressed }) => [{ width: tileWidth }, pressed && { opacity: 0.7 }]}
             accessibilityRole="button"
-            accessibilityLabel={`${item.card.name}, ${item.quantity} copias${item.isFoil ? ', foil' : ''}`}>
+            accessibilityLabel={t.collection.entryLabel(item.card.name, item.quantity, item.isFoil)}>
             <View>
               <CardImage card={item.card} width={tileWidth} />
               <View style={styles.qtyBadge}>
@@ -77,7 +78,7 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
                 {item.isFoil ? <Text style={styles.foilInline}> ✦</Text> : null}
               </Text>
               <Text style={styles.rowMeta}>
-                {item.card.id} · <Text style={{ color: rarityColors[item.card.rarity] }}>{labels.rarity[item.card.rarity]}</Text> ·{' '}
+                {item.card.id} · <Text style={{ color: rarityColors[item.card.rarity] }}>{t.labels.rarity[item.card.rarity]}</Text> ·{' '}
                 {item.condition}
               </Text>
             </View>

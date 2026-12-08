@@ -17,14 +17,14 @@ import {
   TCGCSV_HEADERS,
 } from './tcgcsv';
 
-/** TCGCSV publica una vez al día; no tiene sentido mirar más a menudo. */
+/** TCGCSV publishes once a day; no point in checking more often. */
 export const REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 15_000;
 const PARALLEL_REQUESTS = 4;
 
 export type RefreshOutcome =
   | { kind: 'fresh' } // comprobado hace poco
-  | { kind: 'up-to-date'; date: string | null } // TCGCSV no tiene nada más nuevo
+  | { kind: 'up-to-date'; date: string | null } // TCGCSV has nothing newer
   | { kind: 'updated'; date: string; cards: number };
 
 type FetchFn = (
@@ -50,7 +50,7 @@ async function request(fetchFn: FetchFn, url: string): Promise<Pick<Response, 'j
   }
 }
 
-/** Ejecuta `task` sobre `items` con como mucho `limit` a la vez. */
+/** Runs `task` over `items` with at most `limit` at a time. */
 async function mapLimit<T, R>(items: readonly T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
@@ -65,9 +65,9 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, task: (item: T
 }
 
 /**
- * Descarga los precios del día de TCGCSV y los guarda (precio actual + historial).
- * Sin `force`, no hace nada si ya se comprobó en las últimas 12 h. Lanza si falla la red:
- * la app sigue funcionando con los precios guardados.
+ * Downloads today's prices from TCGCSV and stores them (current price + history).
+ * Without `force`, does nothing if it already checked in the last 12 h. Throws on network errors:
+ * the app keeps working with the stored prices.
  */
 export async function refreshPrices(db: Db, { force = false, now = Date.now(), fetchFn = fetch }: Options = {}): Promise<RefreshOutcome> {
   if (!force) {
@@ -77,7 +77,7 @@ export async function refreshPrices(db: Db, { force = false, now = Date.now(), f
 
   const remoteDate = (await (await request(fetchFn, lastUpdatedUrl())).text()).trim().slice(0, 10);
   const localDate = await getLatestPriceDate(db);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(remoteDate)) throw new Error(`Fecha de TCGCSV inesperada: ${remoteDate}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(remoteDate)) throw new Error(`Unexpected TCGCSV date: ${remoteDate}`);
   if (localDate && remoteDate <= localDate) {
     await setPricesCheckedAt(db, new Date(now).toISOString());
     return { kind: 'up-to-date', date: localDate };

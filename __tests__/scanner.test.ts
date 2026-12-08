@@ -22,11 +22,11 @@ describe('parseCardText', () => {
     ['UNL · 229*/219', { setCode: 'UNL', number: '229*' }],
     ['UNL 229★ / 219', { setCode: 'UNL', number: '229*' }],
     ['OGN · 042a/298', { setCode: 'OGN', number: '042a' }],
-  ])('lee el código en %p', (text, expected) => {
+  ])('reads the code in %p', (text, expected) => {
     expect(parseCardText(text).code).toEqual(expected);
   });
 
-  it('extrae candidatos a nombre ignorando ruido', () => {
+  it('extracts name candidates ignoring noise', () => {
     const parsed = parseCardText('6\nCinderborn Warlord\nUNIT\nWhen I conquer, ready all\n7');
     expect(parsed.code).toBeNull();
     expect(parsed.nameCandidates[0]).toBe('cinderborn warlord');
@@ -35,7 +35,7 @@ describe('parseCardText', () => {
 });
 
 describe('matchCard', () => {
-  it('prioriza el código exacto', () => {
+  it('prefers the exact code', () => {
     expect(matchCard(parseCardText('Ember Vanguard\nSHF 027/110'), index)).toEqual({
       cardId: 'SHF-027',
       method: 'ocr_code',
@@ -43,19 +43,19 @@ describe('matchCard', () => {
     });
   });
 
-  it('cae al nombre con OCR imperfecto', () => {
+  it('falls back to the name with imperfect OCR', () => {
     const res = matchCard(parseCardText('Ember Vanguanl'), index);
     expect(res?.cardId).toBe('AWK-001');
     expect(res?.method).toBe('ocr_name');
   });
 
-  it('baja la confianza si el nombre es ambiguo', () => {
+  it('lowers confidence when the name is ambiguous', () => {
     const res = matchCard(parseCardText('Cinderborn Warlord'), index);
     expect(res?.cardId).toBe('AWK-007');
     expect(res!.confidence).toBeLessThan(0.7);
   });
 
-  it('une el nombre de campeón partido en dos líneas', () => {
+  it('joins a champion name split over two lines', () => {
     const champions: CardMatchEntry[] = [
       ...index,
       { id: 'OGN-040', setCode: 'OGN', collectorNumber: '040', nameNormalized: normalizeText('Vi - Piltover Enforcer'), artPhash: null },
@@ -66,13 +66,13 @@ describe('matchCard', () => {
     expect(matchCard(parsed, champions)).toEqual({ cardId: 'OGN-040', method: 'ocr_name', confidence: 0.9 });
   });
 
-  it('devuelve null sin coincidencias', () => {
+  it('returns null with no match', () => {
     expect(matchCard(parseCardText('Lorem ipsum dolor'), index)).toBeNull();
   });
 });
 
 describe('Stabilizer', () => {
-  it('confirma con 3 de 5 lecturas y tolera fallos', () => {
+  it('confirms with 3 of 5 readings and tolerates misses', () => {
     const s = new Stabilizer();
     expect(s.push('A')).toBeNull();
     expect(s.push(null)).toBeNull();

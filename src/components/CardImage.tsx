@@ -11,8 +11,8 @@ interface Props {
 }
 
 /**
- * Imagen de la carta en proporción 63×88. Sin `imageUrl` (catálogo demo) pinta un
- * marcador con el color del dominio, el borde de la rareza y el nombre.
+ * Card image in 63×88 proportion. Without `imageUrl` (demo catalog) it draws a placeholder
+ * with the domain color, the rarity border and the name.
  */
 export function CardImage({ card, width, style }: Props) {
   const height = width / CARD_ASPECT_RATIO;

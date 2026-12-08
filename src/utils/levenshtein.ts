@@ -1,4 +1,4 @@
-/** Distancia de edición clásica (inserción, borrado, sustitución), O(n·m) con una fila. */
+/** Classic edit distance (insertion, deletion, substitution), O(n·m) with a single row. */
 export function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
   if (!a.length) return b.length;
@@ -16,15 +16,15 @@ export function levenshtein(a: string, b: string): number {
 }
 
 /**
- * Cota superior barata de `similarity(a, b)`: la distancia es al menos la diferencia de longitudes.
- * Sirve para descartar comparaciones sin calcular Levenshtein.
+ * Cheap upper bound of `similarity(a, b)`: the distance is at least the length difference.
+ * Used to skip comparisons without computing Levenshtein.
  */
 export function maxSimilarity(a: string, b: string): number {
   const max = Math.max(a.length, b.length);
   return max === 0 ? 1 : 1 - Math.abs(a.length - b.length) / max;
 }
 
-/** Similitud 0..1 (1 = idénticos). */
+/** Similarity 0..1 (1 = identical). */
 export function similarity(a: string, b: string): number {
   const max = Math.max(a.length, b.length);
   return max === 0 ? 1 : 1 - levenshtein(a, b) / max;

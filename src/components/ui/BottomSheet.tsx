@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 interface Props {
@@ -20,23 +21,22 @@ interface Props {
   children: ReactNode;
 }
 
-/** Arrastre (px) a partir del cual soltar el asa cierra la hoja. */
+/** Drag distance (px) beyond which releasing the handle closes the sheet. */
 const DISMISS_DRAG = 120;
 
 /**
- * Bottom sheet propio (Modal + Animated de RN, sin Reanimated: ver CLAUDE.md
- * «Presupuesto de build nativo»). Se cierra con el fondo, el botón atrás de Android
- * o arrastrando el asa hacia abajo.
+ * Home-made bottom sheet (RN Modal + Animated, no Reanimated: see CLAUDE.md, “Native build
+ * budget”). Closes on backdrop tap, the Android back button, or by dragging the handle down.
  */
 export function BottomSheet({ visible, onClose, children }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // Valores animados estables (useState perezoso: se crean una vez y no se leen en render).
+  // Stable animated values (lazy useState: created once and never read during render).
   const [translateY] = useState(() => new Animated.Value(height));
   const [backdrop] = useState(() => new Animated.Value(0));
   const [mounted, setMounted] = useState(visible);
 
-  // Montar en cuanto pase a visible (estado derivado durante el render, sin efecto).
+  // Mount as soon as it becomes visible (state derived during render, no effect).
   if (visible && !mounted) setMounted(true);
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function BottomSheet({ visible, onClose, children }: Props) {
     ]).start(({ finished }) => finished && setMounted(false));
   }, [visible, height, translateY, backdrop]);
 
-  // Se recrea solo si cambia onClose (pasar un callback estable).
+  // Recreated only when onClose changes (pass a stable callback).
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -73,7 +73,7 @@ export function BottomSheet({ visible, onClose, children }: Props) {
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: backdrop }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cerrar" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.common.close} />
       </Animated.View>
       <Animated.View
         style={[

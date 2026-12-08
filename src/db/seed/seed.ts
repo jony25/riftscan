@@ -10,7 +10,7 @@ export interface SeedCard {
   name: string;
   type: CardType;
   domain: Domain;
-  /** Opcional en el JSON: ausente = una sola facción. */
+  /** Optional in the JSON: missing = single domain. */
   domainSecondary?: Domain | null;
   rarity: Rarity;
   energyCost: number | null;
@@ -19,13 +19,13 @@ export interface SeedCard {
   rulesText: string | null;
   artist: string | null;
   imageUrl: string | null;
-  /** Opcional en el JSON. */
+  /** Optional in the JSON. */
   tcgplayerId?: number | null;
   artPhash: string | null;
-  /** Céntimos de USD (TCGplayer). */
+  /** USD cents (TCGplayer). */
   priceNormalCents: number | null;
   priceFoilCents: number | null;
-  /** YYYY-MM-DD de los datos de precio; null sin precio. */
+  /** YYYY-MM-DD of the price data; null without a price. */
   priceUpdatedAt?: string | null;
 }
 
@@ -61,21 +61,21 @@ const CARD_INSERT_COLUMNS = [
 ] as const;
 const CARD_ROW_PLACEHOLDERS = `(${CARD_INSERT_COLUMNS.map(() => '?').join(', ')})`;
 /**
- * Filas por INSERT. Un INSERT multi-fila evita ~1300 viajes al hilo nativo en el primer arranque.
- * 40 × 20 = 800 parámetros: por debajo del límite clásico de SQLite (999).
+ * Rows per INSERT. A multi-row INSERT avoids ~1300 trips to the native thread on first launch.
+ * 40 × 20 = 800 parameters: below the classic SQLite limit (999).
  */
 const CARD_BATCH_SIZE = 40;
 
 /**
- * El precio del seed solo sustituye al guardado si es igual de reciente o más: así una
- * actualización del catálogo no pisa precios más nuevos descargados por la app.
+ * The seed's price only replaces the stored one if it is as recent or newer, so a
+ * catalog update doesn't overwrite newer prices downloaded by the app.
  */
 const SEED_PRICE_WINS = `excluded.price_updated_at IS NOT NULL AND (
   cards.price_updated_at IS NULL
   OR (cards.price_normal_cents IS NULL AND cards.price_foil_cents IS NULL)
   OR excluded.price_updated_at >= substr(cards.price_updated_at, 1, 10))`;
 
-/** Parámetros de una carta en el orden de `CARD_INSERT_COLUMNS`. */
+/** Parameters of a card in `CARD_INSERT_COLUMNS` order. */
 function cardParams(card: SeedCard): SqlParam[] {
   const collectorNumber = padCollectorNumber(card.collectorNumber);
   const hasPrice = card.priceNormalCents != null || card.priceFoilCents != null;
@@ -107,30 +107,30 @@ function includes<T extends string>(list: readonly T[], value: string): value is
   return (list as readonly string[]).includes(value);
 }
 
-/** Valida el JSON en tiempo de ejecución para fallar con un mensaje claro y no a mitad de inserción. */
+/** Validates the JSON at runtime to fail with a clear message instead of halfway through inserting. */
 export function parseSeedFile(raw: unknown): SeedFile {
   const file = raw as SeedFile;
   if (!file || typeof file.catalogVersion !== 'number' || !Array.isArray(file.sets) || !Array.isArray(file.cards)) {
-    throw new Error('Seed inválido: faltan catalogVersion, sets o cards');
+    throw new Error('Invalid seed: missing catalogVersion, sets or cards');
   }
   const setCodes = new Set(file.sets.map((s) => s.code));
   for (const card of file.cards) {
     const ref = `${card.setCode}-${card.collectorNumber}`;
     if (!setCodes.has(card.setCode)) throw new Error(`Seed: ${ref} usa un set inexistente`);
-    if (!includes(CARD_TYPES, card.type)) throw new Error(`Seed: ${ref} tipo inválido '${card.type}'`);
-    if (!includes(DOMAINS, card.domain)) throw new Error(`Seed: ${ref} dominio inválido '${card.domain}'`);
+    if (!includes(CARD_TYPES, card.type)) throw new Error(`Seed: ${ref} invalid type '${card.type}'`);
+    if (!includes(DOMAINS, card.domain)) throw new Error(`Seed: ${ref} invalid domain '${card.domain}'`);
     if (card.domainSecondary != null && !includes(DOMAINS, card.domainSecondary)) {
-      throw new Error(`Seed: ${ref} dominio secundario inválido '${card.domainSecondary}'`);
+      throw new Error(`Seed: ${ref} invalid secondary domain '${card.domainSecondary}'`);
     }
-    if (!includes(RARITIES, card.rarity)) throw new Error(`Seed: ${ref} rareza inválida '${card.rarity}'`);
+    if (!includes(RARITIES, card.rarity)) throw new Error(`Seed: ${ref} invalid rarity '${card.rarity}'`);
   }
   return file;
 }
 
 /**
- * Inserta/actualiza sets y cartas si la versión del catálogo guardada es menor que la del seed.
- * Es idempotente: no toca `collection_items` y re-ejecutarlo con la misma versión no hace nada.
- * Devuelve `true` si ha aplicado cambios.
+ * Inserts/updates sets and cards if the stored catalog version is lower than the seed's.
+ * Idempotent: never touches `collection_items`, and re-running it with the same version does nothing.
+ * Returns `true` if it applied changes.
  */
 export async function seedCatalog(db: Db, raw: unknown = seedJson): Promise<boolean> {
   const seed = parseSeedFile(raw);
@@ -169,7 +169,7 @@ export async function seedCatalog(db: Db, raw: unknown = seedJson): Promise<bool
       );
     }
 
-    // Precio de partida del historial (las tendencias comparan contra él).
+    // Starting price for the history (trends compare against it).
     await db.runAsync(
       `INSERT OR IGNORE INTO price_history (card_id, date, normal_cents, foil_cents)
        SELECT id, substr(price_updated_at, 1, 10), price_normal_cents, price_foil_cents

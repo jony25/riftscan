@@ -22,27 +22,27 @@ export type ScanStatus = 'loading' | 'searching' | 'detecting' | 'locked';
 export interface ScanHit {
   card: Card;
   match: MatchResult | { cardId: string; method: 'manual'; confidence: number };
-  /** < 0.6: la UI pregunta «¿Es esta carta?» con `candidates`. */
+  /** < 0.6: the UI asks "Is this the card?" with `candidates`. */
   lowConfidence: boolean;
-  /** Hasta 3 cartas probables (la primera es `card`). Vacío si la confianza es alta. */
+  /** Up to 3 likely cards (the first one is `card`). Empty when confidence is high. */
   candidates: Card[];
 }
 
 export interface CaptureInput {
-  /** Texto OCR de la foto ('' si no hubo). */
+  /** OCR text of the photo ('' if none). */
   text: string;
-  /** pHash de la ilustración, o null si no se calculó. */
+  /** pHash of the artwork, or null if it wasn't computed. */
   artHash: string | null;
 }
 
-/** Intervalo mínimo entre lecturas procesadas en el hilo JS (≈ 5 por segundo). */
+/** Minimum interval between readings processed on the JS thread (≈ 5 per second). */
 const MIN_INTERVAL_MS = 200;
 export const LOW_CONFIDENCE = 0.6;
 
 /**
- * Orquesta el reconocimiento en el hilo JS:
- * texto OCR → parseCardText → matchCard → Stabilizer → bloqueo + háptica + historial.
- * La captura (manual o automática por pHash) combina OCR + pHash y gana la mayor confianza.
+ * Orchestrates recognition on the JS thread:
+ * OCR text → parseCardText → matchCard → Stabilizer → lock + haptics + history.
+ * A capture (manual, or automatic for pHash) combines OCR + pHash and the higher confidence wins.
  */
 export function useCardScanner() {
   const db = useSQLiteContext();
@@ -96,7 +96,7 @@ export function useCardScanner() {
     [db],
   );
 
-  /** Lecturas continuas del frame output. Debe ser estable: la usa un worklet. */
+  /** Continuous readings from the frame output. Must be stable: a worklet uses it. */
   const onLiveText = useCallback(
     (text: string) => {
       const index = indexRef.current;
@@ -116,7 +116,7 @@ export function useCardScanner() {
     [lock],
   );
 
-  /** Captura (foto): una sola lectura OCR + pHash, sin estabilizador. Devuelve si hubo match. */
+  /** Capture (photo): a single OCR + pHash reading, no stabilizer. Returns whether it matched. */
   const onCapture = useCallback(
     async ({ text, artHash }: CaptureInput): Promise<boolean> => {
       const index = indexRef.current;
@@ -130,7 +130,7 @@ export function useCardScanner() {
     [lock],
   );
 
-  /** El usuario elige otra carta en «¿Es esta carta?». */
+  /** The user picks another card in "Is this the card?". */
   const chooseCard = useCallback(
     (card: Card) => {
       setHit({ card, match: { cardId: card.id, method: 'manual', confidence: 1 }, lowConfidence: false, candidates: [] });
@@ -147,7 +147,7 @@ export function useCardScanner() {
     setStatus(indexRef.current ? 'searching' : 'loading');
   }, []);
 
-  /** ¿Está el escáner bloqueado en un resultado? (lectura síncrona para callbacks). */
+  /** Is the scanner locked on a result? (synchronous read for callbacks). */
   const isLocked = useCallback(() => locked.current, []);
 
   return { status, progress, hit, hasArtHashes, onLiveText, onCapture, chooseCard, reset, isLocked };

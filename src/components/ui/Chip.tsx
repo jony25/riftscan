@@ -6,7 +6,7 @@ interface Props {
   label: string;
   selected?: boolean;
   onPress?: () => void;
-  /** Color de acento (p.ej. rareza o dominio) para el estado seleccionado. */
+  /** Accent color (e.g. rarity or domain) for the selected state. */
   accent?: string;
 }
 

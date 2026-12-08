@@ -7,11 +7,11 @@ export type PriceRefreshStatus = 'idle' | 'refreshing' | 'error';
 
 interface PriceRefreshState {
   status: PriceRefreshStatus;
-  /** Sube cada vez que llegan precios nuevos: las pantallas recargan al cambiar. */
+  /** Bumps whenever new prices arrive: screens reload when it changes. */
   version: number;
 }
 
-// Estado global mínimo (una sola descarga a la vez, compartida por todas las pantallas).
+// Minimal global state (one download at a time, shared by every screen).
 let state: PriceRefreshState = { status: 'idle', version: 0 };
 const listeners = new Set<() => void>();
 let inFlight: Promise<void> | null = null;
@@ -29,8 +29,8 @@ function subscribe(listener: () => void) {
 const getSnapshot = () => state;
 
 /**
- * Precios en línea (TCGCSV): al montarse comprueba si hay precios nuevos (como mucho cada 12 h)
- * y expone `refresh()` para forzarlo (tirar para refrescar). Sin red, falla en silencio.
+ * Online prices (TCGCSV): on mount, checks for new prices (at most every 12 h)
+ * and exposes `refresh()` to force it (pull to refresh). Fails silently offline.
  */
 export function usePriceRefresh({ auto = true }: { auto?: boolean } = {}) {
   const db = useSQLiteContext();

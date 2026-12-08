@@ -5,7 +5,7 @@ import { seedCatalog } from './seed/seed';
 
 export const DB_NAME = 'riftscan.db';
 
-/** `onInit` de `<SQLiteProvider>`: migraciones + seed del catálogo de prueba. */
+/** `onInit` for `<SQLiteProvider>`: migrations + catalog seed. */
 export async function initDatabase(db: SQLiteDatabase): Promise<void> {
   await runMigrations(db);
   await seedCatalog(db);

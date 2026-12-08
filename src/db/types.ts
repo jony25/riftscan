@@ -6,9 +6,9 @@ export interface RunResult {
 }
 
 /**
- * Subconjunto de `SQLiteDatabase` (expo-sqlite) que usa la capa de datos.
- * Los repositorios dependen de esta interfaz, no de expo-sqlite, para poder
- * testearlos en Node con un adaptador sobre `node:sqlite`.
+ * Subset of `SQLiteDatabase` (expo-sqlite) used by the data layer.
+ * Repositories depend on this interface, not on expo-sqlite, so they can
+ * be tested in Node with an adapter over `node:sqlite`.
  */
 export interface Db {
   execAsync(source: string): Promise<void>;

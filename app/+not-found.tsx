@@ -1,16 +1,17 @@
 import { Link, Stack } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { colors, spacing, typography } from '@/theme';
 
 export default function NotFoundScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'No encontrado' }} />
+      <Stack.Screen options={{ title: t.notFound.title }} />
       <View style={styles.container}>
-        <Text style={styles.title}>Esta pantalla no existe.</Text>
+        <Text style={styles.title}>{t.notFound.text}</Text>
         <Link href="/" style={styles.link}>
-          Volver al escáner
+          {t.notFound.back}
         </Link>
       </View>
     </>

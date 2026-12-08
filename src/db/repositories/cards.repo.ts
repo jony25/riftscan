@@ -9,17 +9,17 @@ export async function getCardById(db: Db, id: string): Promise<Card | null> {
   return row ? mapCard(row) : null;
 }
 
-/** Lookup exacto a partir del código leído por OCR (p.ej. 'AWK', '7' → 'AWK-007'). */
+/** Exact lookup from the code read by OCR (e.g. 'AWK', '7' → 'AWK-007'). */
 export async function getCardByCode(db: Db, setCode: string, collectorNumber: string): Promise<Card | null> {
   return getCardById(db, makeCardId(setCode, collectorNumber));
 }
 
-/** «ogn 12», «OGN-012», «ogn012» → código de coleccionista. */
+/** 'ogn 12', 'OGN-012', 'ogn012' → collector code. */
 const CODE_QUERY_RE = /^([a-z]{3})\s*[-·#]?\s*(\d{1,3}[a-z]?)$/i;
 
 /**
- * Buscador manual: todas las palabras deben aparecer en el nombre normalizado (en cualquier
- * orden); primero los nombres que empiezan por la consulta. «OGN-12» busca por código.
+ * Manual search: every word must appear in the normalized name (in any
+ * order); names starting with the query come first. 'OGN-12' searches by code.
  */
 export async function searchCardsByName(db: Db, query: string, limit = 20): Promise<Card[]> {
   const code = CODE_QUERY_RE.exec(query.trim());
@@ -41,7 +41,7 @@ export async function searchCardsByName(db: Db, query: string, limit = 20): Prom
   return rows.map(mapCard);
 }
 
-/** Índice compacto del catálogo para el matcher del escáner (se carga una vez en memoria). */
+/** Compact catalog index for the scanner matcher (loaded into memory once). */
 export async function getMatchIndex(db: Db): Promise<CardMatchEntry[]> {
   const rows = await db.getAllAsync<{
     id: string;
@@ -71,7 +71,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
-/** Varias cartas por id, conservando el orden pedido (las inexistentes se omiten). */
+/** Several cards by id, keeping the requested order (missing ones are skipped). */
 export async function getCardsByIds(db: Db, ids: readonly string[]): Promise<Card[]> {
   if (ids.length === 0) return [];
   const placeholders = ids.map(() => '?').join(', ');

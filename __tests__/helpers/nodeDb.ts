@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import type { Db, RunResult, SqlParam } from '@/db/types';
 
-/** Adaptador en memoria de `Db` sobre `node:sqlite` para testear repositorios sin dispositivo. */
+/** In-memory `Db` adapter over `node:sqlite` to test repositories without a device. */
 export function createTestDb(): Db & { close(): void } {
   const raw = new DatabaseSync(':memory:');
   let depth = 0;

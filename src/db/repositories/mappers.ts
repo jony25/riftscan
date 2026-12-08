@@ -40,12 +40,12 @@ export interface CollectionItemRow {
   updated_at: string;
 }
 
-/** Columnas de `cards` con alias `c.` para JOINs. Mantener en sincronía con CardRow. */
+/** `cards` columns aliased with `c.` for JOINs. Keep in sync with CardRow. */
 export const CARD_COLUMNS = `c.id, c.set_code, c.collector_number, c.name, c.type, c.domain, c.domain_secondary, c.rarity,
   c.energy_cost, c.power_cost, c.might, c.rules_text, c.artist, c.image_url, c.tcgplayer_id, c.art_phash,
   c.price_normal_cents, c.price_foil_cents, c.price_updated_at`;
 
-// Los CHECK de SQLite garantizan los valores de los enums, por eso los casts son seguros.
+// SQLite CHECKs guarantee the enum values, so the casts are safe.
 export function mapCard(row: CardRow): Card {
   return {
     id: row.id,

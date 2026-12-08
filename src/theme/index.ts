@@ -12,7 +12,7 @@ export const colors = {
   text: '#F3F5F8',
   textSecondary: '#B5BDC9',
   textMuted: '#7B8594',
-  primary: '#D6B46C', // dorado Riftbound
+  primary: '#D6B46C', // Riftbound gold
   primaryMuted: 'rgba(214, 180, 108, 0.14)',
   onPrimary: '#14110A',
   success: '#34D399',
@@ -36,11 +36,11 @@ export const typography = {
   callout: { fontSize: 14, fontWeight: '500' },
   caption: { fontSize: 12, fontWeight: '500' },
   overline: { fontSize: 11, fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase' },
-  /** Cifras alineadas (precios). */
+  /** Aligned digits (prices). */
   numeric: { fontVariant: ['tabular-nums'] },
 } as const;
 
-/** Sombra suave para tarjetas elevadas (Android usa elevation). */
+/** Soft shadow for raised cards (Android uses elevation). */
 export const shadow = {
   card: {
     shadowColor: '#000',
@@ -71,22 +71,6 @@ export const domainColors: Record<Domain, string> = {
   Order: '#D9B44A',
   Colorless: '#8B95A5',
 };
-
-/** Textos de UI en español para los enums del dominio (los valores en BD siguen en inglés). */
-export const labels = {
-  rarity: { Common: 'Común', Uncommon: 'Infrecuente', Rare: 'Rara', Epic: 'Épica', Showcase: 'Showcase', Promo: 'Promo' },
-  domain: {
-    Fury: 'Furia',
-    Calm: 'Calma',
-    Mind: 'Mente',
-    Body: 'Cuerpo',
-    Chaos: 'Caos',
-    Order: 'Orden',
-    Colorless: 'Incoloro',
-  },
-  type: { Unit: 'Unidad', Spell: 'Hechizo', Gear: 'Equipo', Rune: 'Runa', Legend: 'Leyenda', Battlefield: 'Campo de batalla' },
-  condition: { NM: 'Near Mint', LP: 'Ligeramente jugada', MP: 'Moderadamente jugada', HP: 'Muy jugada', DMG: 'Dañada' },
-} as const;
 
 export const navigationTheme: Theme = {
   ...DarkTheme,

@@ -11,12 +11,12 @@ import {
 import type { CardSet, CollectionEntry, CollectionSummary } from '@/types/domain';
 
 const EMPTY_SUMMARY: CollectionSummary = { totalCards: 0, uniqueCards: 0, totalValueCents: 0 };
-/** Espera tras teclear en el buscador antes de consultar. */
+/** Delay after typing in the search box before querying. */
 const QUERY_DEBOUNCE_MS = 200;
 
 /**
- * Colección filtrada + totales (que respetan los mismos filtros) + sets para los chips.
- * Recarga al volver a la pestaña, para recoger lo añadido desde el escáner.
+ * Filtered collection + totals (honoring the same filters) + sets for the chips.
+ * Reloads when the tab regains focus, to pick up cards added from the scanner.
  */
 export function useCollection(filters: CollectionFilters) {
   const db = useSQLiteContext();
@@ -32,7 +32,7 @@ export function useCollection(filters: CollectionFilters) {
     }, []),
   );
 
-  // `filters` es un objeto nuevo en cada render: se compara por valor.
+  // `filters` is a new object on every render: compare by value.
   const filtersKey = JSON.stringify(filters);
   useEffect(() => {
     let cancelled = false;

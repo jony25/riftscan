@@ -33,11 +33,11 @@ async function setup() {
 }
 
 describe('normalize', () => {
-  it('quita tildes, signos y mayúsculas', () => {
+  it('strips accents, punctuation and case', () => {
     expect(normalizeText('  Veyra, the Shardcaller! ')).toBe('veyra the shardcaller');
     expect(normalizeText('Ángel Ñandú')).toBe('angel nandu');
   });
-  it('rellena números de coleccionista', () => {
+  it('pads collector numbers', () => {
     expect(padCollectorNumber('7')).toBe('007');
     expect(padCollectorNumber('100A')).toBe('100a');
     expect(makeCardId('awk', '7')).toBe('AWK-007');
@@ -46,18 +46,18 @@ describe('normalize', () => {
   });
 });
 
-describe('migraciones', () => {
-  it('llegan a la última versión y son idempotentes', async () => {
+describe('migrations', () => {
+  it('reach the latest version and are idempotent', async () => {
     const db = createTestDb();
     expect(await runMigrations(db)).toBe(MIGRATIONS.length);
     expect(await runMigrations(db)).toBe(MIGRATIONS.length);
     db.close();
   });
 
-  it('002 conserva colección e historial al reconstruir cards', async () => {
+  it('002 keeps the collection and history when rebuilding cards', async () => {
     const db = createTestDb();
     await runMigrations(db, MIGRATIONS.slice(0, 1));
-    // Estado de una instalación con el esquema v1 (el seed actual ya escribe columnas de la v2).
+    // State of an install on schema v1 (the current seed already writes v2 columns).
     await db.execAsync(`
       INSERT INTO sets (code, name, total_cards) VALUES ('AWK', 'Awakening', 120);
       INSERT INTO cards (id, set_code, collector_number, name, name_normalized, type, domain, rarity)
@@ -71,7 +71,7 @@ describe('migraciones', () => {
     expect((await getCardById(db, 'AWK-007'))?.domainSecondary).toBeNull();
     const scans = await db.getAllAsync<{ card_id: string }>('SELECT card_id FROM scan_history', []);
     expect(scans).toEqual([{ card_id: 'AWK-007' }]);
-    // Las FK siguen apuntando a la tabla reconstruida.
+    // FKs still point to the rebuilt table.
     await db.runAsync('DELETE FROM cards WHERE id = ?', ['AWK-007']);
     expect(await getOwnedCount(db, 'AWK-007')).toBe(0);
     expect(await db.getAllAsync('SELECT card_id FROM scan_history', [])).toEqual([{ card_id: null }]);
@@ -81,7 +81,7 @@ describe('migraciones', () => {
   });
 });
 
-describe('catálogo real (Riftcodex)', () => {
+describe('real catalog (Riftcodex)', () => {
   let db: Db & { close(): void };
   beforeAll(async () => {
     db = createTestDb();
@@ -90,13 +90,13 @@ describe('catálogo real (Riftcodex)', () => {
   });
   afterAll(() => db.close());
 
-  it('valida y se carga entero, con ids únicos', async () => {
+  it('validates and loads fully, with unique ids', async () => {
     const seed = parseSeedFile(realSeed);
     expect(seed.cards.length).toBeGreaterThan(1000);
     expect(await getMatchIndex(db)).toHaveLength(seed.cards.length);
   });
 
-  it('incluye promos, cartas bicolor y firmadas', async () => {
+  it('includes promos, dual-domain and signed cards', async () => {
     const promo = await db.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM cards WHERE rarity = 'Promo'", []);
     expect(promo?.n).toBeGreaterThan(0);
     const legend = await getCardById(db, 'UNL-229*');
@@ -105,7 +105,7 @@ describe('catálogo real (Riftcodex)', () => {
     expect(legend?.domainSecondary).toBe('Order');
   });
 
-  it('el filtro de dominio incluye el dominio secundario', async () => {
+  it('the domain filter includes the secondary domain', async () => {
     await addToCollection(db, { cardId: 'UNL-229*', quantity: 1, condition: 'NM', isFoil: false });
     expect((await listCollection(db, { domain: 'Order' })).map((e) => e.cardId)).toEqual(['UNL-229*']);
     expect((await listCollection(db, { domain: 'Fury' })).map((e) => e.cardId)).toEqual(['UNL-229*']);
@@ -114,7 +114,7 @@ describe('catálogo real (Riftcodex)', () => {
 });
 
 describe('seed', () => {
-  it('carga el catálogo de prueba una sola vez', async () => {
+  it('loads the test catalog only once', async () => {
     const db = createTestDb();
     await runMigrations(db);
     expect(await seedCatalog(db, seedJson)).toBe(true);
@@ -126,14 +126,14 @@ describe('seed', () => {
     db.close();
   });
 
-  it('rechaza enums inválidos', () => {
+  it('rejects invalid enums', () => {
     const bad = { ...seedJson, cards: [{ ...seedJson.cards[0], rarity: 'Mythic' }] };
-    expect(() => parseSeedFile(bad)).toThrow(/rareza/);
+    expect(() => parseSeedFile(bad)).toThrow(/rarity/);
   });
 });
 
 describe('cards.repo', () => {
-  it('busca por código OCR y por nombre', async () => {
+  it('finds by OCR code and by name', async () => {
     const db = await setup();
     const card = await getCardByCode(db, 'awk', '7');
     expect(card?.name).toBe('Cinderborn Warlord');
@@ -143,12 +143,12 @@ describe('cards.repo', () => {
     const results = await searchCardsByName(db, 'cinderborn');
     expect(results.map((c) => c.id)).toEqual(expect.arrayContaining(['AWK-007', 'SHF-100a']));
     expect(await searchCardsByName(db, '%')).toEqual([]);
-    // palabras en cualquier orden y búsqueda por código
+    // words in any order and search by code
     expect((await searchCardsByName(db, 'warlord cinder')).map((c) => c.id)).toContain('AWK-007');
     expect((await searchCardsByName(db, 'awk 7')).map((c) => c.id)).toEqual(['AWK-007']);
     expect((await searchCardsByName(db, 'AWK-007')).map((c) => c.id)).toEqual(['AWK-007']);
 
-    // getCardsByIds conserva el orden pedido y omite los que no existen
+    // getCardsByIds keeps the requested order and skips missing ids
     const many = await getCardsByIds(db, ['SHF-033', 'NOPE-001', 'AWK-001']);
     expect(many.map((c) => c.id)).toEqual(['SHF-033', 'AWK-001']);
     expect(await getCardsByIds(db, [])).toEqual([]);
@@ -157,7 +157,7 @@ describe('cards.repo', () => {
 });
 
 describe('collection.repo', () => {
-  it('suma cantidades en el upsert y calcula el valor con precio foil', async () => {
+  it('adds quantities on upsert and values foils at the foil price', async () => {
     const db = await setup();
     const a = await addToCollection(db, { cardId: 'AWK-001', quantity: 2, condition: 'NM', isFoil: false });
     const b = await addToCollection(db, { cardId: 'AWK-001', quantity: 1, condition: 'NM', isFoil: false });
@@ -176,7 +176,7 @@ describe('collection.repo', () => {
     db.close();
   });
 
-  it('filtra por set, rareza, dominio y texto', async () => {
+  it('filters by set, rarity, domain and text', async () => {
     const db = await setup();
     await addToCollection(db, { cardId: 'AWK-001', quantity: 1, condition: 'NM', isFoil: false });
     await addToCollection(db, { cardId: 'SHF-027', quantity: 1, condition: 'NM', isFoil: false });
@@ -191,7 +191,7 @@ describe('collection.repo', () => {
     db.close();
   });
 
-  it('setQuantity a 0 elimina y valida la entrada', async () => {
+  it('setQuantity to 0 deletes and validates input', async () => {
     const db = await setup();
     const id = await addToCollection(db, { cardId: 'AWK-045', quantity: 1, condition: 'NM', isFoil: false });
     await setQuantity(db, id, 0);
@@ -205,7 +205,7 @@ describe('collection.repo', () => {
 });
 
 describe('scans.repo', () => {
-  it('registra escaneos acotando la confianza', async () => {
+  it('records scans clamping the confidence', async () => {
     const db = await setup();
     await recordScan(db, { cardId: 'AWK-001', method: 'ocr_code', confidence: 1.4, rawText: 'AWK-001/120' });
     const row = await db.getFirstAsync<{ confidence: number }>('SELECT confidence FROM scan_history', []);

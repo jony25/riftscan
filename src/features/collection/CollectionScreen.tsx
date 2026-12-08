@@ -7,6 +7,7 @@ import { LegalNotice } from '@/components/LegalNotice';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import type { CollectionFilters as Filters } from '@/db/repositories/collection.repo';
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 
 import { CollectionFilters, type ViewMode } from './components/CollectionFilters';
@@ -26,20 +27,20 @@ export function CollectionScreen() {
   ) : filtered ? (
     <View style={styles.empty}>
       <Icon name="search" size={36} color={colors.textMuted} />
-      <Text style={styles.emptyTitle}>Sin coincidencias</Text>
-      <Text style={styles.muted}>Ninguna carta de tu colección coincide con la búsqueda o los filtros.</Text>
-      <Button label="Quitar filtros" variant="secondary" onPress={() => setFilters({ sort: filters.sort })} />
+      <Text style={styles.emptyTitle}>{t.collection.noMatchesTitle}</Text>
+      <Text style={styles.muted}>{t.collection.noMatchesText}</Text>
+      <Button label={t.collection.clearFilters} variant="secondary" onPress={() => setFilters({ sort: filters.sort })} />
     </View>
   ) : (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
         <Icon name="collection" size={32} color={colors.primary} />
       </View>
-      <Text style={styles.emptyTitle}>Tu colección está vacía</Text>
-      <Text style={styles.muted}>Escanea tus cartas o búscalas en Inicio y pulsa «+» para añadirlas.</Text>
+      <Text style={styles.emptyTitle}>{t.collection.emptyTitle}</Text>
+      <Text style={styles.muted}>{t.collection.emptyText}</Text>
       <View style={styles.emptyActions}>
-        <Button label="Escanear" onPress={() => router.navigate('/scan')} style={styles.flex} />
-        <Button label="Buscar" variant="secondary" onPress={() => router.navigate('/')} style={styles.flex} />
+        <Button label={t.collection.scan} onPress={() => router.navigate('/scan')} style={styles.flex} />
+        <Button label={t.collection.search} variant="secondary" onPress={() => router.navigate('/')} style={styles.flex} />
       </View>
     </View>
   );
@@ -55,7 +56,7 @@ export function CollectionScreen() {
             <View style={styles.titleBlock}>
               <Text style={styles.overline}>RiftScan</Text>
               <Text style={styles.title} accessibilityRole="header">
-                Colección
+                {t.collection.title}
               </Text>
             </View>
             <TotalValueHeader summary={summary} filtered={filtered} loading={loading} />

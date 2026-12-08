@@ -1,7 +1,7 @@
 import { MIGRATIONS, type Migration } from './migrations';
 import type { Db } from './types';
 
-/** Aplica PRAGMAs de conexión y las migraciones pendientes. Devuelve la versión final. */
+/** Applies connection PRAGMAs and pending migrations. Returns the final version. */
 export async function runMigrations(db: Db, migrations: readonly Migration[] = MIGRATIONS): Promise<number> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
@@ -11,11 +11,11 @@ export async function runMigrations(db: Db, migrations: readonly Migration[] = M
   for (const migration of migrations) {
     if (migration.version <= current) continue;
     if (migration.version !== current + 1) {
-      throw new Error(`Migración ${migration.version} fuera de orden (versión actual ${current})`);
+      throw new Error(`Migration ${migration.version} out of order (current version ${current})`);
     }
     await db.withTransactionAsync(async () => {
       await db.execAsync(migration.sql);
-      // PRAGMA no admite parámetros; version es un entero controlado por nosotros.
+      // PRAGMA takes no parameters; version is an integer we control.
       await db.execAsync(`PRAGMA user_version = ${Math.trunc(migration.version)}`);
     });
     current = migration.version;

@@ -1,18 +1,19 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { colors, radius, typography } from '@/theme';
 import { formatChange } from '@/utils/currency';
 
 import { Icon } from './Icon';
 
-/** Variación de precio en verde (sube) o rojo (baja). */
+/** Price change in green (up) or red (down). */
 export function PriceChangeBadge({ change, compact = false }: { change: number; compact?: boolean }) {
   const up = change >= 0;
   const color = up ? colors.success : colors.danger;
   return (
     <View
       style={[styles.badge, { backgroundColor: up ? colors.successMuted : colors.dangerMuted }]}
-      accessibilityLabel={`${up ? 'Sube' : 'Baja'} ${formatChange(change)}`}>
+      accessibilityLabel={up ? t.common.priceUp(formatChange(change)) : t.common.priceDown(formatChange(change))}>
       {!compact && <Icon name={up ? 'up' : 'down'} size={13} color={color} />}
       <Text style={[styles.text, { color }]}>{formatChange(change)}</Text>
     </View>

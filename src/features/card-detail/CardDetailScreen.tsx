@@ -8,7 +8,8 @@ import { getCardById } from '@/db/repositories/cards.repo';
 import { listCollection, setQuantity } from '@/db/repositories/collection.repo';
 import { getPriceHistory, type PricePoint } from '@/db/repositories/prices.repo';
 import { usePriceRefresh } from '@/features/prices/usePriceRefresh';
-import { colors, labels, radius, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
+import { colors, radius, spacing, typography } from '@/theme';
 import type { Card, CollectionEntry } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
@@ -16,7 +17,7 @@ import { AddToCollectionForm } from './AddToCollectionForm';
 import { CardDetails } from './CardDetails';
 import { PriceHistoryChart } from './PriceHistoryChart';
 
-/** Ficha completa (desde la colección o desde el escáner): datos, copias que tienes y añadir más. */
+/** Full card page (from the collection or the scanner): data, the copies you own, and adding more. */
 export function CardDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
@@ -51,9 +52,9 @@ export function CardDetailScreen() {
   const changeQuantity = (entry: CollectionEntry, quantity: number) => {
     const apply = () => setQuantity(db, entry.id, quantity).then(reload);
     if (quantity === 0) {
-      Alert.alert('Quitar de la colección', `¿Quitar ${entry.card.name} (${entry.condition}${entry.isFoil ? ', foil' : ''})?`, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Quitar', style: 'destructive', onPress: () => void apply() },
+      Alert.alert(t.card.removeTitle, t.card.removeConfirm(entry.card.name, entry.condition, entry.isFoil), [
+        { text: t.common.cancel, style: 'cancel' },
+        { text: t.common.remove, style: 'destructive', onPress: () => void apply() },
       ]);
     } else {
       void apply();
@@ -70,8 +71,8 @@ export function CardDetailScreen() {
   if (card === null) {
     return (
       <View style={styles.centered}>
-        <Stack.Screen options={{ title: 'Carta' }} />
-        <Text style={styles.muted}>No encuentro la carta «{id}» en el catálogo.</Text>
+        <Stack.Screen options={{ title: t.card.title }} />
+        <Text style={styles.muted}>{t.card.notFound(id)}</Text>
       </View>
     );
   }
@@ -86,16 +87,16 @@ export function CardDetailScreen() {
 
       {owned.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>En tu colección</Text>
+          <Text style={styles.sectionTitle}>{t.card.inYourCollection}</Text>
           {owned.map((e) => (
             <View key={e.id} style={styles.ownedRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.ownedName}>
-                  {labels.condition[e.condition]}
-                  {e.isFoil ? ' · Foil ✦' : ''}
+                  {t.labels.condition[e.condition]}
+                  {e.isFoil ? t.card.foilSuffix : ''}
                 </Text>
                 <Text style={styles.muted}>
-                  {e.language} · {e.unitPriceCents != null ? `${formatCents(e.unitPriceCents)} c/u` : 'sin precio'}
+                  {e.language} · {e.unitPriceCents != null ? t.card.each(formatCents(e.unitPriceCents)) : t.card.noPrice}
                 </Text>
               </View>
               <Stepper value={e.quantity} min={0} onChange={(q) => changeQuantity(e, q)} />

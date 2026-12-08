@@ -2,7 +2,7 @@
 import { parseRulesText } from '@/utils/rulesText';
 
 describe('parseRulesText', () => {
-  it('convierte iconos y palabras clave en trozos', () => {
+  it('turns icons and keywords into chunks', () => {
     expect(parseRulesText('[Accelerate] (pay :rb_energy_1::rb_rune_fury: to ready.)')).toEqual([
       { kind: 'keyword', text: 'Accelerate' },
       { kind: 'text', text: ' (pay ' },
@@ -12,7 +12,7 @@ describe('parseRulesText', () => {
     ]);
   });
 
-  it('reconoce fuerza, agotar y runa de cualquier dominio', () => {
+  it('recognizes might, exhaust and any-domain rune', () => {
     expect(parseRulesText(':rb_exhaust: +2 :rb_might: :rb_rune_rainbow:')).toEqual([
       { kind: 'exhaust' },
       { kind: 'text', text: ' +2 ' },
@@ -22,11 +22,11 @@ describe('parseRulesText', () => {
     ]);
   });
 
-  it('deja como texto los iconos desconocidos', () => {
+  it('leaves unknown icons as text', () => {
     expect(parseRulesText('Gain :rb_foo: now')).toEqual([{ kind: 'text', text: 'Gain :rb_foo: now' }]);
   });
 
-  it('texto sin marcas queda igual', () => {
+  it('plain text stays the same', () => {
     expect(parseRulesText('Draw a card.')).toEqual([{ kind: 'text', text: 'Draw a card.' }]);
   });
 });

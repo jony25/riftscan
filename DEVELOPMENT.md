@@ -1,0 +1,163 @@
+# Development status and next steps
+
+Hand-off document for picking the project back up (on another PC, by another person or in another Claude Code session).
+Architecture rules and conventions live in [CLAUDE.md](CLAUDE.md); setup and builds in [README.md](README.md).
+This file says **where we are, what's missing and what we've learned**. Keep it up to date when you finish a block of work.
+
+_Last updated: 2026-12-09._
+
+---
+
+## 1. Where we are
+
+MVP complete in code. **First release APK installed on a real phone (2026-12-08)**: it started, but the camera crashed because of R8 (see lessons); fixed and rebuilt. Prices from TCGplayer verified on the device (2026-12-09). The checklist in section 3 is still pending.
+
+| Area | Status |
+|---|---|
+| Expo SDK 58 / RN 0.88 / strict TS project, expo-router routes | ✅ |
+| SQLite: migrations `001_init` … `004_decks`, repositories | ✅ with tests |
+| **Real catalog**: 1320 cards, 8 sets (OGN, OGS, SFD, UNL, VEN + promos OPP, PR, JDG) imported from Riftcodex | ✅ with tests |
+| OCR parser, matcher (code/name), 3-of-5 stabilizer | ✅ with tests |
+| pHash (DCT, Hamming, artwork crop), guide frame geometry | ✅ with tests |
+| Scanner screen: live OCR (frame output), manual capture, automatic pHash fallback | ✅ partly tested on device |
+| Card bottom sheet + "+ Add to collection" + "Is this the card?" | ✅ |
+| Collection: grid/list, search, set/rarity/domain filters, sorting, total value | ✅ |
+| Full card page `card/[id]` (edit/remove copies) | ✅ |
+| Images | ✅ remote Riot URLs (never copied into the repo) |
+| **TCGplayer prices (USD)** via TCGCSV: baseline in the seed (1197 cards) + daily in-app download + history | ✅ with tests, verified on device |
+| **Home**: search by name/code with quick add, collection value, trends (rising/falling), most valuable | ✅ with repo tests |
+| UI redesign: theme tokens, `expo-symbols` icons, Home/Scan/Collection tabs, collapsible filters, price chart | ✅ |
+| **Bilingual UI** (English, or Spanish when the device language is Spanish) via `src/i18n` | ✅ with tests |
+| **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing | ✅ with tests, not yet tested on device |
+| Catalog `art_phash` | ❌ (all `null`) |
+| iOS | ❌ never built |
+
+Current checks: `npm test` (8 suites, 78 tests), `npm run typecheck` and `npm run lint` pass cleanly.
+
+### Resources
+
+- **Repository:** https://github.com/jony25/riftscan (public, `main` branch).
+- **Expo / EAS:** project `@withjony/riftscan` (projectId in `app.json`). Android development keystore stored in EAS ("Build Credentials … (default)").
+
+### Key versions
+
+`expo ~58.1.1` · `react-native 0.88.1` · `react 19.3.0` · `typescript ~6.0.3` · `react-native-vision-camera ^5.2.5` · `react-native-vision-camera-mlkit ^2.0.1` · `react-native-worklets 0.13.0` · `react-native-nitro-modules ^0.37.2` · `expo-sqlite ~58.0.18` · `jpeg-js ^0.4.4`.
+
+---
+
+## 2. How to resume
+
+```powershell
+git clone https://github.com/jony25/riftscan
+cd riftscan
+npm install
+npm test
+```
+
+Then **one** of these:
+
+- `npx expo run:android` with the phone on USB (needs Android Studio + NDK + CMake; see README), then `npm start`.
+- `npx eas-cli build --profile development --platform android` (cloud; ~12 min build + queue).
+- **Local release APK on Windows** (no Metro, installs and runs standalone). Build from a short path (e.g. `C:\rs`, a clone of the repo):
+  ```powershell
+  npx expo prebuild --platform android --no-install
+  cd android; .\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+  adb install -r app\build\outputs\apk\release\app-release.apk
+  ```
+  `android/local.properties` with `sdk.dir=C:/Users/<user>/AppData/Local/Android/sdk` (forward slashes: with unescaped `\` Gradle misreads the path). Signed with the debug keystore (testing only). ~15 min the first time, ~3 min afterwards.
+
+With Claude Code: open the cloned folder; `CLAUDE.md` loads automatically. Ask it to read this file to catch up.
+
+---
+
+## 3. Immediate next step: device testing
+
+Checklist (write results here or in issues):
+
+- [ ] The app starts, asks for camera permission and shows the preview.
+- [ ] The guide frame is centered and proportioned (63×88) inside the tab area.
+> The catalog is the real one: test with **physical** Riftbound cards (or photos on another screen).
+> If the phone had the build with the demo seed, clear the app data (the AWK/SHF cards are not removed automatically).
+
+- [ ] **Live OCR:** with a real card, the progress bar advances and the card opens. Note **how the code is printed** (`OGN · 042/298`? does the signed version use `*` or `★`?) and adjust `CODE_RE` if it differs. If nothing is detected, check `outputOrientation: 'portrait'` in `ScannerScreen.tsx` and log `result.text`.
+- [ ] **By name:** cover the code. Watch out for champions: the stored name is `Vi - Piltover Enforcer`, but on the card "VI" and "PILTOVER ENFORCER" may be on separate lines (see item 4).
+- [ ] **Low confidence / variants:** an alternate-art card shares its name with the normal one → it should ask "Is this the card?".
+- [ ] **Promos (OPP/PR/JDG):** check which code is printed. Today they're stored as `OPP-OGN-137`; if the printed code is the base set's, OCR will open the base card (acceptable, but note it).
+- [ ] Capture button: with valid text it opens the card; without text it shows the notice.
+- [ ] Bottom sheet: opens/closes with animation, dragging the handle closes it, Android back closes it.
+- [ ] "+ Add to collection" adds quantities (same condition/foil/language) and the Collection tab updates when you go back.
+- [ ] Filters, search, sorting and grid/list switch work; the total value adds up (foil uses the foil price).
+- [ ] Full card page: the stepper at 0 asks for confirmation and removes the row.
+- [ ] **Decks:** paste a real list from Cardmarket / Piltover Archive (copy as text). Check that the lines are recognized (note any format the parser misses), that owned/missing counts change after adding a card from the deck, that "Share missing" opens the share sheet, and that editing and deleting work. Check the Decks tab icon on Android (`style`).
+- [ ] Language: with the phone in Spanish the UI is in Spanish; in any other language it's in English.
+- [ ] Performance: the phone doesn't overheat; the UI doesn't freeze while OCR runs.
+
+---
+
+## 4. To do (by priority)
+
+### High
+1. **Device test results** (section 3) and fixes.
+2. ~~Real catalog~~ ✅ (2026-12-08, `npm run catalog:import`). Left: check the printed code format on physical cards (section 3).
+3. **`art_phash` for the real catalog:** download images to a local folder (outside the repo) and run `npm run phash:catalog -- <folder> --write`. Calibrate `ART_REGION` in `phash/phash.ts` with real cards and validate distance ≤ 10 with foil photos.
+
+### Medium
+4. ~~Champion names on two lines~~ ✅ `parseCardText` adds the join of two consecutive lines as a candidate ("VI" + "Piltover Enforcer"). Confirm on device.
+4b. ~~Icons in rules text~~ ✅ `utils/rulesText.ts` + `RulesText.tsx` (energy, runes per domain, might, exhaust, `[Keywords]`). Left: Riftcodex text loses line breaks (`…)As this…`).
+4c. ~~Startup with 1320 cards~~ ✅ the seed inserts in batches of rows per `INSERT`. Measure the real time on the phone.
+4d. **Photo orientation in pHash** (`hashPhoto.ts`, `needsRotation` + `rotate(90)`): verify the direction with real Vision Camera v5 EXIF; add a test if the logic changes.
+5. **OCR only inside the guide frame:** `react-native-vision-camera-mlkit` accepts `roi`; limiting it to the `guideFrame` rectangle reduces noise and CPU. Needs view → frame coordinate conversion (similar to `viewRectToPhoto`).
+6. ~~Real prices~~ ✅ TCGplayer via TCGCSV (USD). Left: EUR prices (Cardmarket has no free public API) and the RAD (Radiance) set, which is on TCGCSV but not yet on Riftcodex.
+7. ~~Manual search~~ ✅ on Home (name in any order or code "OGN-012"). Left: reach it from the scanner when it doesn't recognize the card, recording `method = 'manual'`.
+8. **Scan history:** the `scan_history` table is filled but never shown.
+
+### Low
+9. iOS: `eas build -p ios --profile development` (needs an Apple Developer account to install on a device).
+10. Export/import the collection (CSV/JSON) and backups.
+11. Component tests with `@testing-library/react-native` (CardSheet, AddToCollectionForm, filters).
+12. GitHub Actions CI: `npm ci && npm run typecheck && npm run lint && npm test`.
+13. Custom icons/splash (the current ones come from the Expo template).
+14. Decks: add cards to the collection straight from a deck row; import from a deck URL; legality checks (deck size, champion/legend rules).
+15. More UI languages: add a dictionary in `src/i18n` and extend `detectLanguage`.
+
+---
+
+## 5. Decisions and lessons learned
+
+- **Catalog (Riftcodex):** `scripts/import-catalog.mjs` downloads `/cards` (paginated) and `/sets` and rewrites `cards.seed.json` (one card per line; bumps `catalogVersion` only when something changes; keeps `artPhash` and prices by id). API quirks:
+  - **Duplicate records**: the API returns old versions of some cards (no `tcgplayer_id`, sometimes with the champion missing from the name). They're dropped when there's one with a `tcgplayer_id` for the same `riftbound_id` + image.
+  - **Collector number** = middle part of `riftbound_id`: `042a` (alternate art), `229*` (signed), `t03`/`r03`/`sp4` (tokens, runes, specials). *Overnumbered* versions have a number > the set total.
+  - **Promo sets** (OPP, PR, JDG) reprint cards with the original set's number: their number carries the origin set (`OPP-OGN-137`). *Metal* versions share `riftbound_id` and image with the normal one: suffix `-m` (`OPP-OGN-259-m`).
+  - The name is stored without the variant tag (`(Signature)`, `(Alternate Art)`, `(Metal)`…).
+  - 241 cards are **dual-domain**: `domain` = first, `domain_secondary` = second. The domain filter checks both.
+- **Migration 002 (rebuilding `cards`)**: SQLite can't change a `CHECK`. With `foreign_keys = ON` inside the transaction, `DROP TABLE cards` runs an implicit cascading DELETE: the new child tables must point to `cards_new` (the RENAME rewrites them). The first attempt, with children pointing to `cards`, **emptied the collection**; the migration test caught it. Follow the same pattern and test for future rebuilds.
+- **Tests:** the demo seed lives in `__tests__/fixtures/demo.seed.json`; repo tests pass it explicitly to `seedCatalog`. The real seed is validated in its own `describe`.
+- **R8 breaks ML Kit in release (2026-12-08).** Expo SDK 58 enables `android.enableMinifyInReleaseBuilds=true` by default. With R8, opening the camera throws `NullPointerException … HybridTextRecognizer.<init>` (ML Kit can't find its internal text component). Minify and resource shrinking are disabled with `expo-build-properties` in `app.json`. To decode another obfuscated crash: `android/app/build/outputs/mapping/release/mapping.txt` maps the names (`b17` → `com.google.mlkit…zzo`). To use R8 some day, add `-keep` rules for ML Kit and test on a device.
+- **Long paths on Windows (local build).** ninja (the SDK's CMake 3.22) can't create folders longer than 248 characters; reanimated and gesture-handler exceed it with codegen. `subst` doesn't help (CMake resolves the real path). Fix: build from a short path **and** the config plugin `plugins/withShortCmakeObjectPaths.js` (`-DCMAKE_OBJECT_PATH_MAX=240`, CMake shortens with a hash). Note: with a value lower than the object folder length (e.g. 128) CMake shortens nothing.
+- **TCGCSV needs a User-Agent (2026-12-09).** CloudFront answers 401 to Android's default `okhttp/…` UA (and to an empty one). Every request sends `TCGCSV_HEADERS` from `features/prices/tcgcsv.ts`; the refresh test fails if it's missing.
+- **The scanner has its own error boundary**: if the camera/OCR fail to start, the message shows in the tab with "Retry" instead of crashing the app. The camera pauses while the card sheet is open.
+- **45 min limit on free EAS.** C++ compilation is the bottleneck. The first two builds timed out. What fixed it:
+  - `development` profile with `arm64-v8a` only (`ORG_GRADLE_PROJECT_reactNativeArchitectures` in `eas.json`).
+  - Dropping `@shopify/react-native-skia`, `react-native-reanimated` and `@gorhom/bottom-sheet` (not used yet). Own bottom sheet with `Modal` + `Animated`; pHash with `expo-image-manipulator` + `jpeg-js` instead of Skia.
+  - Result: ~12 min. **Before adding a dependency with `android/CMakeLists.txt`, weigh the cost.** The free queue can add 30–60 min of waiting (it doesn't count toward the limit).
+- **`react-native-vision-camera-mlkit` declares `@expo/config-plugins ^57`.** v58 is forced with `overrides` in `package.json`. `expo-doctor` warns that it's installed directly: that's intended.
+- **OCR plugin:** `react-native-vision-camera-text-recognition` is abandoned and only supports VC v4; we use `react-native-vision-camera-mlkit` v2.
+- **TypeScript 6** doesn't load global types by default: `tsconfig.json` lists `"types": ["jest", "node"]`.
+- **expo-router** exports `DarkTheme`/`Theme`; `@react-navigation/native` isn't directly resolvable.
+- **Lint (React Compiler):** forbids reading/writing refs during render and synchronous `setState` in effects. Patterns used: animated values with `useState(() => new Animated.Value(...))`, reloads with a `version` counter, form resets with `key={card.id}`, state derived during render (`if (visible && !mounted) setMounted(true)`).
+- **DB tests** use in-memory `node:sqlite` (`__tests__/helpers/nodeDb.ts`) through the `Db` interface; repositories never receive `SQLiteDatabase` directly.
+- **pHash:** the DCT normalization factors are omitted; it's consistent because the catalog (`scripts/compute-art-phash.mjs`) and the app use the same `hashCardArt`. Don't change one without regenerating the `art_phash` values.
+- **Prices (TCGCSV, 2026-12-09).** TCGCSV publishes TCGplayer prices daily as keyless JSON: Riftbound is category 89; `/tcgplayer/89/groups`, `/tcgplayer/89/{groupId}/prices` and `/last-updated.txt`. Riftcodex's `tcgplayer_id` is the `productId`. Each product has one row per `subTypeName` (`Normal`/`Foil`); `marketPrice` is used, else `midPrice`, else `lowPrice`. Everything in **USD**. `features/prices/tcgcsv.ts` can't have imports: Node 26 imports it directly from `scripts/import-prices.mjs`.
+- **Trends** need two days of prices: the seed provides the baseline and the app adds a day each time it downloads. Until then Home shows "Trends on the way" and the most valuable cards.
+- **Tabs:** the scanner is `/scan`, Home is `/`. The camera only runs while its tab is focused.
+- **i18n (2026-12-09):** no native dependency. The language is read once at startup from `Intl.DateTimeFormat().resolvedOptions().locale` (Hermes reports the device locale): Spanish if it starts with `es`, otherwise English. `src/i18n/en.ts` is the reference dictionary; `es.ts` must satisfy its type, so a missing key is a type error. Formatters (`formatCents`, `formatShortDate`…) take an optional language for tests.
+- **Decks (2026-12-09):** decklists are parsed by a pure function (`parseDecklist`) that accepts the formats of the usual sites (`3 Name`, `3x Name`, `Name x3`, `(OGN) 12`, `OGN-012/298`, English or Spanish section headers) and ignores comments. Matching tries the code first (only if the name agrees), then the exact normalized name, then Levenshtein ≥ 0.85, preferring the regular printing over promos and alternate art. Ownership is by name because a deck doesn't care which printing you play.
+- **Riot's policy:** fan tools are allowed; it must be free, carry the legal notice (README and the Collection footer) and not redistribute official images in the repo.
+
+---
+
+## 6. Related projects and sources
+
+- Riftcodex — open JSON API for the Riftbound catalog.
+- OpenRift — collection manager (AGPL). Binderbase — generic card scanner (AGPL).
+- As of 2026-12 there was no established open source scanner specific to Riftbound.

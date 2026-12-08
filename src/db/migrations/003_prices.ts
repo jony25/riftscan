@@ -1,13 +1,13 @@
 import type { Migration } from './types';
 
 /**
- * Precios reales (TCGplayer vía TCGCSV):
- * - `cards.tcgplayer_id` para cruzar los precios con el catálogo.
- * - `price_history`: una foto diaria del precio por carta; de ahí salen las tendencias.
- * Los precios se guardan en céntimos de USD (moneda de TCGplayer).
+ * Real prices (TCGplayer via TCGCSV):
+ * - `cards.tcgplayer_id` to match prices with the catalog.
+ * - `price_history`: one daily price snapshot per card; trends come from it.
+ * Prices are stored in USD cents (TCGplayer's currency).
  *
- * Si una migración futura reconstruye `cards`, `price_history` debe apuntar a `cards_new`
- * igual que las demás tablas hijas (ver 002).
+ * If a future migration rebuilds `cards`, `price_history` must point to `cards_new`
+ * like the other child tables (see 002).
  */
 export const migration003: Migration = {
   version: 3,
@@ -18,14 +18,14 @@ CREATE INDEX idx_cards_tcgplayer ON cards(tcgplayer_id);
 
 CREATE TABLE price_history (
   card_id       TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
-  date          TEXT NOT NULL,              -- YYYY-MM-DD (fecha de los datos de TCGCSV)
+  date          TEXT NOT NULL,              -- YYYY-MM-DD (date of the TCGCSV data)
   normal_cents  INTEGER,
   foil_cents    INTEGER,
   PRIMARY KEY (card_id, date)
 ) WITHOUT ROWID;
 CREATE INDEX idx_price_history_date ON price_history(date);
 
--- Versiones anteriores ponían fecha de precio aunque no hubiera precio.
+-- Older versions set a price date even when there was no price.
 UPDATE cards SET price_updated_at = NULL WHERE price_normal_cents IS NULL AND price_foil_cents IS NULL;
 `,
 };

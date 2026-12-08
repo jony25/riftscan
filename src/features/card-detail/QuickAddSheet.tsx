@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CardImage } from '@/components/CardImage';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { colors, labels, radius, rarityColors, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
+import { colors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
@@ -15,13 +16,13 @@ import { useOwnedCount } from './useOwnedCount';
 interface Props {
   card: Card | null;
   onClose: () => void;
-  /** Tras añadir copias (para refrescar totales). */
+  /** After adding copies (to refresh totals). */
   onAdded?: () => void;
 }
 
-/** Alta rápida desde el buscador o las tendencias: resumen de la carta, precios y formulario. */
+/** Quick add from search or trends: card summary, prices and the add form. */
 export function QuickAddSheet({ card: liveCard, onClose, onAdded }: Props) {
-  // Conserva la última carta mientras la hoja se anima al cerrarse.
+  // Keep the last card while the sheet animates closed.
   const [lastCard, setLastCard] = useState(liveCard);
   if (liveCard && liveCard !== lastCard) setLastCard(liveCard);
   const card = liveCard ?? lastCard;
@@ -40,16 +41,16 @@ export function QuickAddSheet({ card: liveCard, onClose, onAdded }: Props) {
               <View style={styles.metaRow}>
                 <View style={[styles.dot, { backgroundColor: rarityColors[card.rarity] }]} />
                 <Text style={styles.meta}>
-                  {labels.rarity[card.rarity]} · {card.setCode} #{card.collectorNumber}
+                  {t.labels.rarity[card.rarity]} · {card.setCode} #{card.collectorNumber}
                 </Text>
               </View>
               <View style={styles.prices}>
-                <PriceBox label="Normal" cents={card.priceNormalCents} />
-                <PriceBox label="Foil" cents={card.priceFoilCents} />
+                <PriceBox label={t.common.normal} cents={card.priceNormalCents} />
+                <PriceBox label={t.common.foil} cents={card.priceFoilCents} />
               </View>
               {owned != null && (
                 <Text style={[styles.owned, owned > 0 && styles.ownedYes]}>
-                  {owned > 0 ? `En tu colección: ${owned}` : 'Aún no la tienes'}
+                  {owned > 0 ? t.card.inCollectionCount(owned) : t.card.notOwned}
                 </Text>
               )}
             </View>
@@ -65,7 +66,7 @@ export function QuickAddSheet({ card: liveCard, onClose, onAdded }: Props) {
           />
 
           <Button
-            label="Ver ficha completa"
+            label={t.card.fullDetails}
             variant="secondary"
             onPress={() => {
               onClose();

@@ -1,16 +1,16 @@
 import type { Migration } from './types';
 
 /**
- * Catálogo real (Riftcodex): rareza `Promo` y cartas de dos dominios (`domain_secondary`).
+ * Real catalog (Riftcodex): `Promo` rarity and dual-domain cards (`domain_secondary`).
  *
- * SQLite no permite modificar un CHECK, así que se reconstruye `cards`. Las tablas hijas se
- * reconstruyen también: con `foreign_keys = ON` (y PRAGMA no se puede cambiar dentro de la
- * transacción de la migración), `DROP TABLE cards` haría un DELETE implícito que dispararía
- * `ON DELETE CASCADE` y vaciaría la colección. Orden: crear tablas nuevas (las hijas apuntan a
- * `cards_new`, no a `cards`) → copiar → borrar hijas viejas → borrar `cards` (ya nadie la
- * referencia) → renombrar. El RENAME de `cards_new` reescribe las FK de las hijas a `cards`
- * (comportamiento moderno de ALTER TABLE, por eso `legacy_alter_table = OFF`).
- * Cubierto por el test «002 conserva colección e historial».
+ * SQLite can't alter a CHECK, so `cards` is rebuilt. Child tables are rebuilt too:
+ * with `foreign_keys = ON` (and PRAGMA can't change inside the migration's
+ * transaction), `DROP TABLE cards` would run an implicit DELETE that fires
+ * `ON DELETE CASCADE` and empties the collection. Order: create new tables (children point to
+ * `cards_new`, not `cards`) → copy → drop old children → drop `cards` (nothing references
+ * it any more) → rename. Renaming `cards_new` rewrites the children's FKs to `cards`
+ * (modern ALTER TABLE behavior, hence `legacy_alter_table = OFF`).
+ * Covered by the test '002 keeps the collection and history'.
  */
 export const migration002: Migration = {
   version: 2,

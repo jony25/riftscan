@@ -23,6 +23,7 @@ import { processImageTextRecognition, useTextRecognition } from 'react-native-vi
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { CardSheet } from '@/features/card-detail/CardSheet';
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 
 import { ScanOverlay } from './components/ScanOverlay';
@@ -30,7 +31,7 @@ import { guideFrame } from './geometry';
 import { useCardScanner } from './hooks/useCardScanner';
 import { hashPhotoArt } from './phash/hashPhoto';
 
-/** Sin match estable tras este tiempo, se intenta el respaldo por pHash (foto + ilustración). */
+/** With no stable match after this long, try the pHash fallback (photo + artwork). */
 const PHASH_FALLBACK_MS = 1500;
 
 export function ScannerScreen() {
@@ -39,12 +40,12 @@ export function ScannerScreen() {
   if (!hasPermission) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.title}>Necesitamos la cámara</Text>
-        <Text style={styles.muted}>RiftScan usa la cámara para reconocer tus cartas. Todo se procesa en el móvil.</Text>
+        <Text style={styles.title}>{t.scanner.cameraTitle}</Text>
+        <Text style={styles.muted}>{t.scanner.cameraText}</Text>
         <Pressable
           style={styles.primaryButton}
           onPress={() => (canRequestPermission ? requestPermission() : Linking.openSettings())}>
-          <Text style={styles.primaryButtonText}>{canRequestPermission ? 'Permitir cámara' : 'Abrir ajustes'}</Text>
+          <Text style={styles.primaryButtonText}>{canRequestPermission ? t.scanner.allowCamera : t.scanner.openSettings}</Text>
         </Pressable>
       </View>
     );
@@ -61,7 +62,7 @@ interface BoundaryState {
   attempt: number;
 }
 
-/** Si la cámara u OCR fallan al iniciar, muestra el error aquí en lugar de tumbar toda la app. */
+/** If the camera or OCR fails to start, show the error here instead of crashing the whole app. */
 class ScannerErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
   state: BoundaryState = { error: null, attempt: 0 };
 
@@ -79,12 +80,12 @@ class ScannerErrorBoundary extends Component<{ children: ReactNode }, BoundarySt
     if (this.state.error) {
       return (
         <View style={styles.centered}>
-          <Text style={styles.title}>No se pudo iniciar el escáner</Text>
+          <Text style={styles.title}>{t.scanner.startFailed}</Text>
           <Text style={styles.muted} numberOfLines={6}>
             {this.state.error.message}
           </Text>
           <Pressable style={styles.primaryButton} onPress={this.retry}>
-            <Text style={styles.primaryButtonText}>Reintentar</Text>
+            <Text style={styles.primaryButtonText}>{t.common.retry}</Text>
           </Pressable>
         </View>
       );
@@ -107,7 +108,7 @@ function ScannerCamera() {
     setView({ width, height });
   }, []);
 
-  // La cámara solo corre con la pestaña visible y la app en primer plano.
+  // The camera only runs with the tab visible and the app in the foreground.
   const [focused, setFocused] = useState(false);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   useFocusEffect(
@@ -123,9 +124,9 @@ function ScannerCamera() {
 
   const { textRecognition } = useTextRecognition({ language: 'LATIN' });
 
-  // Worklet en el hilo de cámara: OCR del frame y envío del texto al hilo JS.
-  // dropFramesWhileBusy (por defecto) descarta frames mientras ML Kit trabaja;
-  // el ritmo final lo limita useCardScanner (MIN_INTERVAL_MS).
+  // Worklet on the camera thread: OCR the frame and send the text to the JS thread.
+  // dropFramesWhileBusy (default) drops frames while ML Kit is busy;
+  // the final rate is limited by useCardScanner (MIN_INTERVAL_MS).
   const frameOutput = useFrameOutput({
     targetResolution: CommonResolutions.HD_16_9,
     pixelFormat: 'yuv',
@@ -143,8 +144,8 @@ function ScannerCamera() {
   const photoOutput = usePhotoOutput({ qualityPrioritization: 'speed' });
 
   /**
-   * Foto → OCR de alta resolución + pHash de la ilustración (si el catálogo tiene hashes).
-   * `silent`: intento automático de respaldo; no muestra avisos si falla.
+   * Photo → high-resolution OCR + artwork pHash (if the catalog has hashes).
+   * `silent`: automatic fallback attempt; shows no notice if it fails.
    */
   const capture = useCallback(
     async (silent: boolean) => {
@@ -165,21 +166,21 @@ function ScannerCamera() {
             : Promise.resolve(null),
         ]);
         const found = await onCapture({ text: ocr, artHash });
-        if (!found && !silent) setNotice('No reconozco la carta. Prueba con más luz o sin reflejos.');
+        if (!found && !silent) setNotice(t.scanner.notRecognized);
       } catch (e) {
-        if (!silent) setNotice('No se pudo capturar la foto.');
+        if (!silent) setNotice(t.scanner.captureFailed);
         console.warn('[scanner] capture failed', e);
       } finally {
         capturingRef.current = false;
         setCapturing(false);
       }
     },
-    // guide se deriva de view
+    // guide is derived from view
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hasArtHashes, isLocked, onCapture, photoOutput, view],
   );
 
-  // Respaldo pHash (foils/brillos): si el OCR no estabiliza en ~1.5 s, foto automática.
+  // pHash fallback (foils/glare): if OCR doesn't stabilize in ~1.5 s, take a photo automatically.
   const cameraActive = focused && appActive;
   useEffect(() => {
     if (!cameraActive || !hasArtHashes || hit || status === 'loading') return;
@@ -195,7 +196,7 @@ function ScannerCamera() {
   if (!device) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.muted}>No se encontró una cámara trasera.</Text>
+        <Text style={styles.muted}>{t.scanner.noBackCamera}</Text>
       </View>
     );
   }
@@ -205,7 +206,7 @@ function ScannerCamera() {
       <Camera
         style={StyleSheet.absoluteFill}
         device={device}
-        // Con la ficha abierta no hace falta cámara ni OCR: ahorra batería y CPU.
+        // With the card sheet open there's no need for camera or OCR: saves battery and CPU.
         isActive={cameraActive && !hit}
         outputs={[frameOutput, photoOutput]}
         constraints={[{ resolutionBias: frameOutput }]}
@@ -222,7 +223,7 @@ function ScannerCamera() {
 
       {!hit && (
         <Pressable
-          accessibilityLabel="Capturar carta"
+          accessibilityLabel={t.scanner.capture}
           disabled={capturing || status === 'loading'}
           onPress={() => void capture(false)}
           style={({ pressed }) => [styles.shutter, { bottom: spacing.xl }, pressed && { transform: [{ scale: 0.94 }] }]}>

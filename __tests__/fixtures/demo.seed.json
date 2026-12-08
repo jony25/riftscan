@@ -1,6 +1,6 @@
 {
   "catalogVersion": 1,
-  "_comment": "Cartas FICTICIAS de ejemplo con el formato de Riftbound. No son cartas oficiales.",
+  "_comment": "FICTIONAL sample cards in the Riftbound format. Not official cards.",
   "sets": [
     { "code": "AWK", "name": "Awakening (demo)", "releaseDate": "2026-01-15", "totalCards": 120 },
     { "code": "SHF", "name": "Shattered Fronts (demo)", "releaseDate": "2026-06-20", "totalCards": 110 }

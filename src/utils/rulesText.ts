@@ -1,14 +1,14 @@
 import type { Domain } from '@/types/domain';
 
 /**
- * Trozos del texto de reglas de Riftcodex, que incrusta iconos como `:rb_energy_1:`,
- * `:rb_rune_fury:`, `:rb_might:` o `:rb_exhaust:` y palabras clave como `[Accelerate]`.
+ * Chunks of Riftcodex rules text, which embeds icons like `:rb_energy_1:`,
+ * `:rb_rune_fury:`, `:rb_might:` or `:rb_exhaust:` and keywords like `[Accelerate]`.
  */
 export type RulesSegment =
   | { kind: 'text'; text: string }
   | { kind: 'keyword'; text: string }
   | { kind: 'energy'; value: number }
-  /** Runa de un dominio; `null` = cualquier dominio (`rb_rune_rainbow`). */
+  /** Rune of a domain; `null` = any domain (`rb_rune_rainbow`). */
   | { kind: 'rune'; domain: Domain | null }
   | { kind: 'might' }
   | { kind: 'exhaust' };
@@ -33,7 +33,7 @@ function tokenToSegment(name: string, arg: string | undefined): RulesSegment | n
   return null;
 }
 
-/** Divide el texto de reglas en trozos. Un icono desconocido se deja como texto. */
+/** Splits rules text into chunks. An unknown icon is left as text. */
 export function parseRulesText(text: string): RulesSegment[] {
   const out: RulesSegment[] = [];
   const pushText = (t: string) => {

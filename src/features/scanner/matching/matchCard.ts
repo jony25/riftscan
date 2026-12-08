@@ -12,18 +12,18 @@ export interface MatchResult {
 }
 
 export const NAME_SIMILARITY_THRESHOLD = 0.8;
-/** Distancia de Hamming máxima (sobre 64 bits) para aceptar un match por pHash. */
+/** Maximum Hamming distance (out of 64 bits) to accept a pHash match. */
 export const PHASH_MAX_DISTANCE = 10;
 const CODE_CONFIDENCE = 0.95;
 const NAME_CONFIDENCE_FACTOR = 0.9;
-/** Similitud mínima para proponer una carta como candidata en «¿Es esta carta?». */
+/** Minimum similarity to offer a card as a candidate in "Is this the card?". */
 const CANDIDATE_MIN_SIMILARITY = 0.5;
 
 /**
- * Resuelve el texto OCR contra el índice del catálogo.
- * 1. Código de coleccionista exacto (lo más fiable).
- * 2. Nombre con similitud ≥ 0.8. Si varias cartas comparten nombre (reimpresiones),
- *    se elige la de número más bajo y se baja la confianza para que la UI pida confirmación.
+ * Resolves OCR text against the catalog index.
+ * 1. Exact collector code (most reliable).
+ * 2. Name with similarity ≥ 0.8. If several cards share a name (reprints),
+ *    picks the lowest number and lowers the confidence so the UI asks for confirmation.
  */
 export function matchCard(parsed: ParsedCardText, index: readonly CardMatchEntry[]): MatchResult | null {
   if (parsed.code) {
@@ -59,7 +59,7 @@ export function matchCard(parsed: ParsedCardText, index: readonly CardMatchEntry
   };
 }
 
-/** Match por pHash de la ilustración: la carta más cercana con distancia ≤ 10. Confianza = 1 − d/64. */
+/** Match by artwork pHash: the closest card within distance ≤ 10. Confidence = 1 − d/64. */
 export function matchByPHash(hash: string, index: readonly CardMatchEntry[]): MatchResult | null {
   let best: { id: string; distance: number } | null = null;
   for (const entry of index) {
@@ -73,7 +73,7 @@ export function matchByPHash(hash: string, index: readonly CardMatchEntry[]): Ma
   return { cardId: best.id, method: 'phash', confidence: 1 - best.distance / 64 };
 }
 
-/** Si OCR y pHash discrepan, gana el de mayor confianza. */
+/** If OCR and pHash disagree, the higher confidence wins. */
 export function combineMatches(...matches: (MatchResult | null)[]): MatchResult | null {
   let best: MatchResult | null = null;
   for (const m of matches) {
@@ -82,15 +82,15 @@ export function combineMatches(...matches: (MatchResult | null)[]): MatchResult 
   return best;
 }
 
-/** ¿Hay algún art_phash en el catálogo? Si no, el respaldo por pHash no tiene sentido. */
+/** Is there any art_phash in the catalog? If not, the pHash fallback is pointless. */
 export function indexHasArtHashes(index: readonly CardMatchEntry[]): boolean {
   return index.some((e) => isValidPHash(e.artPhash));
 }
 
 /**
- * Las `limit` cartas más probables para la pregunta «¿Es esta carta?».
- * Siempre incluye primero `primaryId` (el match elegido); el resto, por similitud de nombre
- * y cercanía de pHash, sin repetir.
+ * The `limit` most likely cards for the "Is this the card?" prompt.
+ * Always puts `primaryId` (the chosen match) first; the rest by name similarity
+ * and pHash closeness, without repeats.
  */
 export function rankCandidates(
   parsed: ParsedCardText,
@@ -113,7 +113,7 @@ export function rankCandidates(
       if (d <= PHASH_MAX_DISTANCE * 2) bump(entry.id, 1 - d / 64);
     }
   }
-  // Mismo número en otro set (el OCR suele leer bien el número y mal el set).
+  // Same number in another set (OCR usually reads the number right and the set wrong).
   if (parsed.code) {
     const number = padCollectorNumber(parsed.code.number);
     for (const entry of index) {

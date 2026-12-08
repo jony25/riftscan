@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { Platform, StyleSheet, type ColorValue } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { t } from '@/i18n';
 import { colors } from '@/theme';
 
 function tabIcon(name: IconName) {
@@ -21,9 +22,10 @@ export default function TabLayout() {
         tabBarStyle: styles.bar,
         tabBarHideOnKeyboard: Platform.OS === 'android',
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: tabIcon('home') }} />
-      <Tabs.Screen name="scan" options={{ title: 'Escanear', tabBarIcon: tabIcon('scan') }} />
-      <Tabs.Screen name="collection" options={{ title: 'Colección', tabBarIcon: tabIcon('collection') }} />
+      <Tabs.Screen name="index" options={{ title: t.tabs.home, tabBarIcon: tabIcon('home') }} />
+      <Tabs.Screen name="scan" options={{ title: t.tabs.scan, tabBarIcon: tabIcon('scan') }} />
+      <Tabs.Screen name="collection" options={{ title: t.tabs.collection, tabBarIcon: tabIcon('collection') }} />
+      <Tabs.Screen name="decks" options={{ title: t.tabs.decks, tabBarIcon: tabIcon('deck') }} />
     </Tabs>
   );
 }

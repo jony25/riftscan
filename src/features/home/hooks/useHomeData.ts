@@ -17,8 +17,8 @@ const TREND_DAYS = 7;
 const CAROUSEL_SIZE = 12;
 
 /**
- * Datos de Inicio: tendencias de precio, las más valiosas y el resumen de la colección.
- * Recarga al volver a la pestaña y cuando `priceVersion` cambia (precios nuevos descargados).
+ * Home data: price trends, most valuable cards and the collection summary.
+ * Reloads when the tab regains focus and when `priceVersion` changes (new prices downloaded).
  */
 export function useHomeData(priceVersion: number) {
   const db = useSQLiteContext();

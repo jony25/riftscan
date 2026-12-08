@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Rellena los precios del catálogo con los precios de mercado de TCGplayer publicados por TCGCSV.
+ * Fills catalog prices with the TCGplayer market prices published by TCGCSV.
  *
- *   npm run prices:import               # descarga y escribe (sube catalogVersion si cambia algo)
- *   npm run prices:import -- --dry-run  # solo informa
+ *   npm run prices:import               # download and write (bumps catalogVersion if anything changes)
+ *   npm run prices:import -- --dry-run  # report only
  *
- * - Cruza por `tcgplayerId` (lo guarda `npm run catalog:import` desde Riftcodex).
- * - Precios en céntimos de USD: «Normal» → priceNormalCents, foil → priceFoilCents.
- * - `priceUpdatedAt` = fecha de los datos de TCGCSV. La app usa estos precios como base offline
- *   y los refresca en línea con el mismo módulo (src/features/prices/tcgcsv.ts).
+ * - Matches by `tcgplayerId` (stored by `npm run catalog:import` from Riftcodex).
+ * - Prices in USD cents: 'Normal' → priceNormalCents, foil → priceFoilCents.
+ * - `priceUpdatedAt` = date of the TCGCSV data. The app uses these prices as its offline baseline
+ *   and refreshes them online with the same module (src/features/prices/tcgcsv.ts).
  */
 import {
   collectPrices,
@@ -58,11 +58,11 @@ async function main() {
   });
 
   console.log(
-    `TCGCSV ${updatedAt}: ${groups.length} grupos, ${prices.size} productos con precio.\n` +
-      `Cartas: ${seed.cards.length} · con tcgplayerId ${withId} · con precio ${priced} · cambian ${changed}.`,
+    `TCGCSV ${updatedAt}: ${groups.length} groups, ${prices.size} products with a price.\n` +
+      `Cards: ${seed.cards.length} · with tcgplayerId ${withId} · priced ${priced} · changing ${changed}.`,
   );
-  if (changed === 0) return console.log('Sin cambios.');
-  if (dryRun) return console.log('--dry-run: no se escribe nada.');
+  if (changed === 0) return console.log('No changes.');
+  if (dryRun) return console.log('--dry-run: nothing written.');
   writeSeed({ catalogVersion: seed.catalogVersion + 1, sets: seed.sets, cards });
   console.log(`catalogVersion ${seed.catalogVersion} → ${seed.catalogVersion + 1}`);
 }

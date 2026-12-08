@@ -5,17 +5,17 @@ import { searchCardsByName } from '@/db/repositories/cards.repo';
 import type { Card } from '@/types/domain';
 
 const DEBOUNCE_MS = 180;
-const MAX_RESULTS = 40;
+export const MAX_SEARCH_RESULTS = 40;
 
 export interface CardSearch {
-  /** La consulta tiene contenido (se muestra la lista de resultados en lugar de Inicio). */
+  /** The query is not empty (the result list replaces the Home content). */
   active: boolean;
   results: Card[];
-  /** Hay una búsqueda en curso para la consulta actual. */
+  /** A search for the current query is in flight. */
   searching: boolean;
 }
 
-/** Buscador por nombre o código, con espera tras teclear. `version` fuerza recargar (precios nuevos). */
+/** Search by name or code, debounced while typing. Bumping `version` reloads (new prices). */
 export function useCardSearch(query: string, version = 0): CardSearch {
   const db = useSQLiteContext();
   const trimmed = query.trim();
@@ -26,7 +26,7 @@ export function useCardSearch(query: string, version = 0): CardSearch {
     if (!trimmed) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      searchCardsByName(db, trimmed, MAX_RESULTS).then(
+      searchCardsByName(db, trimmed, MAX_SEARCH_RESULTS).then(
         (results) => !cancelled && setState({ key, results }),
         (e: unknown) => {
           console.warn('[search] failed', e);
@@ -43,7 +43,7 @@ export function useCardSearch(query: string, version = 0): CardSearch {
   const active = trimmed.length > 0;
   return {
     active,
-    // Mientras llega la nueva búsqueda se mantienen los resultados anteriores (sin parpadeo).
+    // Keep the previous results until the new search arrives (no flicker).
     results: active ? state.results : [],
     searching: active && state.key !== key,
   };

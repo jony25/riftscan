@@ -12,13 +12,13 @@ interface Props {
   card: Card;
   onPress: (card: Card) => void;
   width?: number;
-  /** Variación de precio a mostrar (tendencias). */
+  /** Price change to show (trends). */
   change?: number;
-  /** Precio a mostrar; por defecto el de referencia de la carta. */
+  /** Price to show; defaults to the card's reference price. */
   priceCents?: number | null;
 }
 
-/** Tarjeta vertical para carruseles: imagen, nombre, set y precio. */
+/** Vertical tile for carousels: image, name, set and price. */
 export function CardTile({ card, onPress, width = 128, change, priceCents }: Props) {
   const price = priceCents !== undefined ? priceCents : referencePriceCents(card);
   return (

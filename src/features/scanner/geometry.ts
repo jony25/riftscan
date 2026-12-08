@@ -2,17 +2,17 @@ import { CARD_ASPECT_RATIO } from '@/theme/dimensions';
 
 import type { Region } from './phash/phash';
 
-/** Fracción del ancho de la vista que ocupa el marco guía. */
+/** Fraction of the view width taken by the guide frame. */
 export const GUIDE_WIDTH_RATIO = 0.8;
-/** Margen mínimo arriba del marco y desplazamiento hacia arriba (deja sitio al texto de estado). */
+/** Minimum margin above the frame and upward offset (leaves room for the status text). */
 const GUIDE_TOP_MIN = 32;
 const GUIDE_LIFT = 32;
 
-/** Rectángulo del marco guía dentro de la vista de cámara (en puntos). */
+/** Guide frame rectangle inside the camera view (in points). */
 export function guideFrame(viewWidth: number, viewHeight: number): Region {
   let width = viewWidth * GUIDE_WIDTH_RATIO;
   let height = width / CARD_ASPECT_RATIO;
-  // En pantallas muy apaisadas el marco no puede salirse por abajo.
+  // On very wide screens the frame can't overflow at the bottom.
   const maxHeight = viewHeight - GUIDE_TOP_MIN * 2;
   if (height > maxHeight && maxHeight > 0) {
     height = maxHeight;
@@ -24,10 +24,10 @@ export function guideFrame(viewWidth: number, viewHeight: number): Region {
 }
 
 /**
- * Convierte un rectángulo de la vista a píxeles de la foto, suponiendo que la
- * previsualización usa `resizeMode="cover"` (la foto escala hasta cubrir la vista y se
- * recorta por el centro). La foto debe estar ya en la misma orientación que la vista.
- * El resultado se recorta a los límites de la foto.
+ * Converts a view rectangle to photo pixels, assuming the preview uses
+ * `resizeMode="cover"` (the photo scales to cover the view and is cropped
+ * around the center). The photo must already be in the same orientation as the view.
+ * The result is clamped to the photo bounds.
  */
 export function viewRectToPhoto(
   rect: Region,
@@ -50,7 +50,7 @@ export function viewRectToPhoto(
   };
 }
 
-/** La foto está girada respecto a la vista (una apaisada y la otra vertical). */
+/** The photo is rotated relative to the view (one landscape and the other portrait). */
 export function needsRotation(view: { width: number; height: number }, photo: { width: number; height: number }) {
   return view.width < view.height !== photo.width < photo.height;
 }

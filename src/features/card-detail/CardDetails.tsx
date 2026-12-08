@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
-import { colors, domainColors, labels, radius, rarityColors, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
+import { colors, domainColors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
@@ -10,17 +11,17 @@ import { RulesText } from './RulesText';
 
 interface Props {
   card: Card;
-  /** Copias en la colección (null = no mostrar). */
+  /** Copies in the collection (null = don't show). */
   owned?: number | null;
   imageWidth?: number;
 }
 
-/** Ficha de carta: imagen, datos, texto de reglas y precios estimados. */
+/** Card sheet: image, data, rules text and estimated prices. */
 export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
   const stats = [
-    card.energyCost != null && { label: 'Energía', value: card.energyCost },
-    card.powerCost != null && card.powerCost > 0 && { label: 'Poder', value: card.powerCost },
-    card.might != null && { label: 'Fuerza', value: card.might },
+    card.energyCost != null && { label: t.card.energy, value: card.energyCost },
+    card.powerCost != null && card.powerCost > 0 && { label: t.card.power, value: card.powerCost },
+    card.might != null && { label: t.card.might, value: card.might },
   ].filter((s): s is { label: string; value: number } => !!s);
 
   return (
@@ -30,13 +31,13 @@ export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
         <View style={styles.info}>
           <Text style={styles.name}>{card.name}</Text>
           <Text style={styles.meta}>
-            {card.setCode} · #{card.collectorNumber} · {labels.type[card.type]}
+            {card.setCode} · #{card.collectorNumber} · {t.labels.type[card.type]}
           </Text>
           <View style={styles.badges}>
-            <Badge text={labels.rarity[card.rarity]} color={rarityColors[card.rarity]} />
-            <Badge text={labels.domain[card.domain]} color={domainColors[card.domain]} />
+            <Badge text={t.labels.rarity[card.rarity]} color={rarityColors[card.rarity]} />
+            <Badge text={t.labels.domain[card.domain]} color={domainColors[card.domain]} />
             {card.domainSecondary && (
-              <Badge text={labels.domain[card.domainSecondary]} color={domainColors[card.domainSecondary]} />
+              <Badge text={t.labels.domain[card.domainSecondary]} color={domainColors[card.domainSecondary]} />
             )}
           </View>
           {stats.length > 0 && (
@@ -51,7 +52,7 @@ export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
           )}
           {owned != null && (
             <Text style={[styles.owned, owned > 0 && { color: colors.success }]}>
-              {owned > 0 ? `Tienes ${owned} ${owned === 1 ? 'copia' : 'copias'}` : 'No la tienes aún'}
+              {owned > 0 ? t.card.owned(owned) : t.card.notOwned}
             </Text>
           )}
         </View>
@@ -60,14 +61,12 @@ export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
       {card.rulesText ? <RulesText text={card.rulesText} style={styles.rules} /> : null}
 
       <View style={styles.prices}>
-        <Price label="Normal" cents={card.priceNormalCents} />
-        <Price label="Foil" cents={card.priceFoilCents} />
+        <Price label={t.common.normal} cents={card.priceNormalCents} />
+        <Price label={t.common.foil} cents={card.priceFoilCents} />
       </View>
       <Text style={styles.footnote}>
-        {card.priceUpdatedAt
-          ? `Precio de mercado TCGplayer (USD) · ${formatShortDate(card.priceUpdatedAt)}`
-          : 'Sin precio en TCGplayer todavía'}
-        {card.artist ? `\nIlustración: ${card.artist}` : ''}
+        {card.priceUpdatedAt ? t.card.priceSource(formatShortDate(card.priceUpdatedAt)) : t.card.noPriceYet}
+        {card.artist ? `\n${t.card.illustrator(card.artist)}` : ''}
       </Text>
     </View>
   );

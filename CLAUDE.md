@@ -1,135 +1,150 @@
-# RiftScan — Escáner de cartas Riftbound
+# RiftScan — Riftbound card scanner
 
-App móvil offline-first para escanear cartas de Riftbound, consultar su ficha y precio estimado, y gestionar una colección personal.
+Offline-first mobile app to scan Riftbound cards, look up their details and estimated price, and manage a personal collection.
 
-> **Estado actual, pendientes y lecciones aprendidas:** ver [DESARROLLO.md](DESARROLLO.md). Léelo al empezar una sesión y actualízalo al terminar un bloque de trabajo.
+> **Current status, to-dos and lessons learned:** see [DEVELOPMENT.md](DEVELOPMENT.md). Read it when starting a session and update it when you finish a block of work.
 
-## Stack (decisión)
+## Stack (decision)
 
-**React Native 0.88 + Expo SDK 58 (TypeScript) con Development Build** — no Expo Go.
+**React Native 0.88 + Expo SDK 58 (TypeScript) with a Development Build** — not Expo Go.
 
-Por qué no Flutter: el rendimiento de cámara + ML Kit es equivalente en ambos (los dos llaman a las mismas SDK nativas de ML Kit). La diferencia real está en el ecosistema: `react-native-vision-camera` v5 (Nitro) ofrece *frame outputs* en worklets (JS ejecutado en el hilo de cámara, sin cruzar el bridge), y plugins de OCR ya existentes. Con Expo obtenemos además config plugins (permisos, ML Kit) y EAS Build para compilar iOS desde Windows.
+Why not Flutter: camera + ML Kit performance is the same in both (both call the same native ML Kit SDKs). The real difference is the ecosystem: `react-native-vision-camera` v5 (Nitro) offers *frame outputs* in worklets (JS running on the camera thread, without crossing the bridge), and OCR plugins already exist. Expo also gives us config plugins (permissions, ML Kit) and EAS Build to compile iOS from Windows.
 
-| Área | Librería |
+| Area | Library |
 |---|---|
-| Navegación | `expo-router` (tabs + rutas tipadas) |
-| Cámara | `react-native-vision-camera` v5 + `react-native-nitro-modules` + `react-native-nitro-image` + `react-native-vision-camera-worklets` (sobre `react-native-worklets`) |
-| OCR | `react-native-vision-camera-mlkit` v2: `useTextRecognition` en vivo dentro de `useFrameOutput`, y procesado de imagen estática para el fallback |
-| pHash | `expo-image-manipulator` (recortar + escalar a 32×32, JPEG base64) + `jpeg-js` (decodificar) + DCT en TS puro |
-| Recorte de imagen | `expo-image-manipulator` |
-| Base de datos | `expo-sqlite` (API async moderna, `SQLiteProvider`) |
-| Bottom sheet | Componente propio (`Modal` + `Animated` de RN). Sin Reanimated ni Skia: ver «Presupuesto de build nativo» |
-| Imágenes | `expo-image` |
+| Navigation | `expo-router` (tabs + typed routes) |
+| Camera | `react-native-vision-camera` v5 + `react-native-nitro-modules` + `react-native-nitro-image` + `react-native-vision-camera-worklets` (on top of `react-native-worklets`) |
+| OCR | `react-native-vision-camera-mlkit` v2: live `useTextRecognition` inside `useFrameOutput`, and still-image processing for the fallback |
+| pHash | `expo-image-manipulator` (crop + scale to 32×32, base64 JPEG) + `jpeg-js` (decode) + DCT in pure TS |
+| Image cropping | `expo-image-manipulator` |
+| Database | `expo-sqlite` (modern async API, `SQLiteProvider`) |
+| Bottom sheet | Own component (RN `Modal` + `Animated`). No Reanimated or Skia: see "Native build budget" |
+| Images | `expo-image` |
 | Feedback | `expo-haptics` |
+| i18n | Own typed dictionaries in `src/i18n` (no native dependency) |
 | Tests | `jest-expo` + `@testing-library/react-native` |
 
-> Requiere Development Build (`npx expo run:android` o `eas build --profile development`). Vision Camera y ML Kit **no** funcionan en Expo Go.
+> Requires a Development Build (`npx expo run:android` or `eas build --profile development`). Vision Camera and ML Kit do **not** work in Expo Go.
 
-## Estructura de carpetas
+## Folder structure
 
 ```
-app/                          # Rutas expo-router (solo composición, sin lógica)
+app/                          # expo-router routes (composition only, no logic)
   _layout.tsx                 # Providers: GestureHandler, SQLiteProvider, ThemeProvider + Stack
   (tabs)/
-    _layout.tsx               # Tabs: Inicio / Escanear / Colección (sin cabecera: cada pantalla pinta la suya)
-    index.tsx                 # Pantalla Inicio
-    scan.tsx                  # Pantalla Escáner
-    collection.tsx            # Pantalla Colección
-  card/[id].tsx               # Ficha completa (desde colección o desde el escáner)
+    _layout.tsx               # Tabs: Home / Scan / Collection (no header: each screen draws its own)
+    index.tsx                 # Home screen
+    scan.tsx                  # Scanner screen
+    collection.tsx            # Collection screen
+    decks.tsx                 # Decks list
+  deck/[id].tsx               # Deck: owned vs missing cards
+  deck-editor.tsx             # Import/edit a deck by pasting its list (?id= to edit)
+  card/[id].tsx               # Full card page (from the collection or the scanner)
 src/
   db/
-    client.ts                 # initDatabase: migraciones + seed (onInit de SQLiteProvider)
+    client.ts                 # initDatabase: migrations + seed (SQLiteProvider onInit)
     migrate.ts                # runMigrations (PRAGMA user_version)
-    migrations/               # 001_init.ts, 002_*.ts … (array ordenado en index.ts)
-    repositories/             # cards.repo.ts, collection.repo.ts, prices.repo.ts, scans.repo.ts, mappers.ts
+    migrations/               # 001_init.ts, 002_*.ts … (ordered array in index.ts)
+    repositories/             # cards.repo.ts, collection.repo.ts, decks.repo.ts, prices.repo.ts, scans.repo.ts, mappers.ts
     seed/
-      cards.seed.json         # Catálogo real (generado por scripts/import-catalog.mjs; no editar a mano)
-      seed.ts                 # Upsert de sets + cartas si sube catalogVersion
+      cards.seed.json         # Real catalog (generated by scripts/import-catalog.mjs; don't edit by hand)
+      seed.ts                 # Upserts sets + cards when catalogVersion goes up
   features/
     home/
-      HomeScreen.tsx          # Buscador (nombre o código) con alta rápida, valor de la colección, tendencias, más valiosas
+      HomeScreen.tsx          # Search (name or code) with quick add, collection value, trends, most valuable
       components/             # PortfolioCard, CardCarousel
-      hooks/                  # useHomeData (recarga al enfocar y con precios nuevos), useCardSearch
+      hooks/                  # useHomeData (reloads on focus and with new prices), useCardSearch
     prices/
-      tcgcsv.ts               # URLs y parseo de TCGCSV (SIN imports: lo usan también los scripts de Node)
-      refreshPrices.ts        # Descarga diaria en la app (máx. cada 12 h, falla en silencio sin red)
-      usePriceRefresh.ts      # Estado global de la descarga (useSyncExternalStore) + `version`
+      tcgcsv.ts               # TCGCSV URLs and parsing (NO imports: the Node scripts use it too)
+      refreshPrices.ts        # Daily in-app download (at most every 12 h, fails silently offline)
+      usePriceRefresh.ts      # Global download state (useSyncExternalStore) + `version`
     scanner/
-      ScannerScreen.tsx       # Cámara + frame output (OCR en vivo) + captura + respaldo pHash
-      components/             # ScanOverlay (marco guía + estado)
-      hooks/useCardScanner.ts # OCR → matcher → estabilizador → bloqueo; captura OCR + pHash
-      ocr/parseCardText.ts    # Texto OCR → { code: {setCode, number}, nameCandidates }
-      phash/phash.ts          # pHash 64 bits (DCT 32×32 → 8×8), hamming, recorte de ilustración (TS puro)
-      phash/hashPhoto.ts      # Foto → recorte del marco → JPEG pequeño → jpeg-js → pHash
+      ScannerScreen.tsx       # Camera + frame output (live OCR) + capture + pHash fallback
+      components/             # ScanOverlay (guide frame + status)
+      hooks/useCardScanner.ts # OCR → matcher → stabilizer → lock; OCR + pHash capture
+      ocr/parseCardText.ts    # OCR text → { code: {setCode, number}, nameCandidates }
+      phash/phash.ts          # 64-bit pHash (DCT 32×32 → 8×8), hamming, artwork crop (pure TS)
+      phash/hashPhoto.ts      # Photo → frame crop → small JPEG → jpeg-js → pHash
       matching/matchCard.ts   # matchCard (OCR), matchByPHash, combineMatches, rankCandidates
-      geometry.ts             # Marco guía y conversión vista → píxeles de foto
-      stabilizer.ts           # Exige N lecturas consistentes antes de confirmar
+      geometry.ts             # Guide frame and view → photo pixel conversion
+      stabilizer.ts           # Requires N consistent readings before confirming
     card-detail/
-      CardSheet.tsx           # Bottom sheet del escáner: «¿Es esta carta?», ficha, «+ Añadir»
-      QuickAddSheet.tsx       # Alta rápida desde Inicio (buscador/tendencias)
-      PriceHistoryChart.tsx   # Evolución del precio (barras con Views, sin SVG)
-      CardDetails.tsx         # Imagen, datos, reglas y precios (compartido)
-      AddToCollectionForm.tsx # Cantidad, estado, foil/normal
-      CardDetailScreen.tsx    # Ficha completa: copias que tienes (editar/quitar) + añadir
+      CardSheet.tsx           # Scanner bottom sheet: "Is this the card?", details, "+ Add"
+      QuickAddSheet.tsx       # Quick add from Home (search/trends)
+      PriceHistoryChart.tsx   # Price history (bars made of Views, no SVG)
+      CardDetails.tsx         # Image, data, rules and prices (shared)
+      AddToCollectionForm.tsx # Quantity, condition, foil/normal
+      CardDetailScreen.tsx    # Full card page: copies you own (edit/remove) + add
       useOwnedCount.ts
     collection/
       CollectionScreen.tsx
-      components/             # CollectionGrid (cuadrícula/lista), CollectionFilters, TotalValueHeader
-      hooks/useCollection.ts  # Filtros + totales, recarga al enfocar la pestaña
+      components/             # CollectionGrid (grid/list), CollectionFilters, TotalValueHeader
+      hooks/useCollection.ts  # Filters + totals, reloads when the tab is focused
+    decks/
+      parseDecklist.ts        # Pasted decklist → lines {section, quantity, name, setCode?, number?} (pure)
+      matchDecklist.ts        # Lines → card ids (code, exact name, fuzzy ≥ 0.85; prefers non-promo printings)
+      deckProgress.ts         # Owned/missing per line (by card name, any printing), cost to complete
+      DecksScreen.tsx, DeckDetailScreen.tsx, DeckEditorScreen.tsx
+      components/             # DeckRow, DeckCardRow, ProgressBar
+      hooks/                  # useDecks, useDeck (reload on focus), useDeckEditor (live preview)
+  i18n/
+    en.ts                     # Reference dictionary (English); `Strings` = its type
+    es.ts                     # Spanish (`es: Strings`, so a missing key is a type error)
+    index.ts                  # detectLanguage(locale), `language`, `t`, stringsFor(lang), LOCALES
   components/
-    CardImage.tsx             # Imagen 63×88 o marcador si no hay image_url
+    CardImage.tsx             # 63×88 image, or a placeholder without image_url
     CardTile.tsx, CardListRow.tsx, LegalNotice.tsx
     ui/                       # Button, Chip, Stepper, BottomSheet (Modal + Animated), Icon (expo-symbols),
                               # SearchField, SectionHeader, SegmentedControl, PriceChangeBadge, Skeleton
-  theme/                      # colores, espaciado, tipografía, colores de rareza/dominio, labels ES
-  types/                      # Tipos de dominio (Card, CollectionItem…)
+  theme/                      # colors, spacing, typography, rarity/domain colors
+  types/                      # Domain types (Card, CollectionItem…)
   utils/                      # normalize.ts, levenshtein.ts, currency.ts, date.ts, rulesText.ts
 scripts/
-  import-catalog.mjs          # Descarga el catálogo de Riftcodex → cards.seed.json
-  import-prices.mjs           # Precios TCGplayer de TCGCSV → cards.seed.json (línea base del seed)
-  lib/seedFile.mjs            # Lectura/escritura compartida de cards.seed.json
-  compute-art-phash.mjs       # Calcula art_phash del catálogo a partir de imágenes (mismo código que la app)
-__tests__/                    # Tests de lógica pura (parser, pHash, geometría, matcher, repos)
+  import-catalog.mjs          # Downloads the Riftcodex catalog → cards.seed.json
+  import-prices.mjs           # TCGplayer prices from TCGCSV → cards.seed.json (seed baseline)
+  lib/seedFile.mjs            # Shared read/write of cards.seed.json
+  compute-art-phash.mjs       # Computes the catalog art_phash from images (same code as the app)
+__tests__/                    # Pure logic tests (parser, pHash, geometry, matcher, repos, i18n)
 ```
 
-## Convenciones de código
+## Code conventions
 
-- TypeScript `strict`. Sin `any`; usar `unknown` + narrowing.
-- Alias de import `@/` → `src/` (tsconfig `paths`).
-- Componentes: función + export nombrado, `PascalCase.tsx`. Hooks: `useX.ts`. Resto: `camelCase.ts`.
-- Las pantallas en `app/` solo componen; la lógica vive en `src/features/*`.
-- **Acceso a SQLite solo desde `src/db/repositories`.** Los componentes nunca escriben SQL.
-- Consultas siempre parametrizadas (`?`), nunca interpolar strings.
-- Columnas en `snake_case` en SQL; los repos mapean a `camelCase` en TS.
-- Código de worklets (frame outputs de Vision Camera v5) marcado con `'worklet'`, sin closures sobre objetos JS pesados; pasar resultados al hilo JS con `scheduleOnRN` de `react-native-worklets`. `babel-preset-expo` ya incluye el plugin de worklets: no hace falta `babel.config.js`.
-- Las APIs de Expo/Vision Camera cambian entre versiones: consultar la documentación de la versión instalada antes de usarlas (ver `AGENTS.md`).
-- Lógica de reconocimiento (parser, pHash, matcher, estabilizador) como **funciones puras** con tests.
-- Precios en **céntimos (INTEGER) de USD**: vienen de TCGplayer vía TCGCSV (precio de mercado → medio → bajo). Formatear siempre con `utils/currency.ts`.
-- Iconos con `components/ui/Icon` (nombres de SF Symbols y Material Symbols comprobados en `expo-symbols`); añadir los nuevos allí.
-- Textos de UI en español; identificadores de código en inglés.
-- Estilos con `StyleSheet.create` y tokens de `src/theme`.
+- `strict` TypeScript. No `any`; use `unknown` + narrowing.
+- Import alias `@/` → `src/` (tsconfig `paths`).
+- Components: function + named export, `PascalCase.tsx`. Hooks: `useX.ts`. Everything else: `camelCase.ts`.
+- Screens in `app/` only compose; the logic lives in `src/features/*`.
+- **SQLite access only from `src/db/repositories`.** Components never write SQL.
+- Always parameterized queries (`?`), never string interpolation.
+- `snake_case` columns in SQL; repos map them to `camelCase` in TS.
+- Worklet code (Vision Camera v5 frame outputs) marked with `'worklet'`, no closures over heavy JS objects; pass results to the JS thread with `scheduleOnRN` from `react-native-worklets`. `babel-preset-expo` already includes the worklets plugin: no `babel.config.js` needed.
+- Expo/Vision Camera APIs change between versions: check the docs for the installed version before using them (see `AGENTS.md`).
+- Recognition logic (parser, pHash, matcher, stabilizer) as **pure functions** with tests.
+- Prices in **USD cents (INTEGER)**: they come from TCGplayer via TCGCSV (market → mid → low price). Always format with `utils/currency.ts`.
+- Icons through `components/ui/Icon` (SF Symbols and Material Symbols names checked in `expo-symbols`); add new ones there.
+- **Everything in the repo is in English** (code, comments, tests, docs, commits). **UI text never goes inline:** add it to `src/i18n/en.ts` and `es.ts` and use `t.section.key`. The app shows Spanish when the device language is Spanish and English otherwise. Dates and prices are formatted for that language (`formatShortDate`, `formatCents`).
+- Styles with `StyleSheet.create` and tokens from `src/theme`.
 
-## Esquema SQLite
+## SQLite schema
 
-Versionado con `PRAGMA user_version`; cada migración incrementa la versión. `PRAGMA foreign_keys = ON` y `journal_mode = WAL` al abrir.
+Versioned with `PRAGMA user_version`; each migration bumps the version. `PRAGMA foreign_keys = ON` and `journal_mode = WAL` on open.
 
 ```sql
 CREATE TABLE sets (
-  code          TEXT PRIMARY KEY,           -- p.ej. 'ORG'
+  code          TEXT PRIMARY KEY,           -- e.g. 'ORG'
   name          TEXT NOT NULL,
   release_date  TEXT,                       -- ISO 8601
   total_cards   INTEGER NOT NULL
 );
 
 CREATE TABLE cards (
-  id                TEXT PRIMARY KEY,       -- '<set_code>-<collector_number>' p.ej. 'ORG-001'
+  id                TEXT PRIMARY KEY,       -- '<set_code>-<collector_number>' e.g. 'ORG-001'
   set_code          TEXT NOT NULL REFERENCES sets(code),
-  collector_number  TEXT NOT NULL,          -- '001' (texto, conserva ceros y sufijos tipo '001a')
+  collector_number  TEXT NOT NULL,          -- '001' (text, keeps zeros and suffixes like '001a')
   name              TEXT NOT NULL,
-  name_normalized   TEXT NOT NULL,          -- minúsculas, sin tildes ni signos (búsqueda/fuzzy)
+  name_normalized   TEXT NOT NULL,          -- lowercase, no accents or punctuation (search/fuzzy)
   type              TEXT NOT NULL CHECK (type IN ('Unit','Spell','Gear','Rune','Legend','Battlefield')),
-  domain            TEXT NOT NULL,          -- facción: Fury, Calm, Mind, Body, Chaos, Order, Colorless
-  domain_secondary  TEXT,                   -- segunda facción de las cartas bicolor (migración 002)
+  domain            TEXT NOT NULL,          -- faction: Fury, Calm, Mind, Body, Chaos, Order, Colorless
+  domain_secondary  TEXT,                   -- second faction of dual-domain cards (migration 002)
   rarity            TEXT NOT NULL CHECK (rarity IN ('Common','Uncommon','Rare','Epic','Showcase','Promo')),
   energy_cost       INTEGER,
   power_cost        INTEGER,
@@ -137,17 +152,17 @@ CREATE TABLE cards (
   rules_text        TEXT,
   artist            TEXT,
   image_url         TEXT,
-  art_phash         TEXT,                   -- 16 hex (64 bits) del recorte de ilustración
+  art_phash         TEXT,                   -- 16 hex (64 bits) of the artwork crop
   price_normal_cents INTEGER,
   price_foil_cents   INTEGER,
   price_updated_at   TEXT,
-  tcgplayer_id       INTEGER,               -- productId de TCGplayer (migración 003)
+  tcgplayer_id       INTEGER,               -- TCGplayer productId (migration 003)
   UNIQUE (set_code, collector_number)
 );
 
-CREATE TABLE price_history (      -- una foto de precios por carta y día (migración 003)
+CREATE TABLE price_history (      -- one price snapshot per card and day (migration 003)
   card_id      TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
-  date         TEXT NOT NULL,     -- YYYY-MM-DD de TCGCSV
+  date         TEXT NOT NULL,     -- YYYY-MM-DD from TCGCSV
   normal_cents INTEGER,
   foil_cents   INTEGER,
   PRIMARY KEY (card_id, date)
@@ -177,65 +192,85 @@ CREATE TABLE scan_history (
   scanned_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE app_meta (           -- clave/valor: 'catalog_version' controla el re-seed
+CREATE TABLE decks (               -- migration 004
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE deck_cards (          -- one row per decklist line, in paste order
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  deck_id   INTEGER NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+  position  INTEGER NOT NULL,
+  section   TEXT NOT NULL DEFAULT 'main'
+            CHECK (section IN ('legend','champion','main','battlefield','rune','sideboard')),
+  quantity  INTEGER NOT NULL CHECK (quantity > 0),
+  raw_name  TEXT NOT NULL,         -- name as pasted (kept for unrecognized lines)
+  card_id   TEXT REFERENCES cards(id) ON DELETE SET NULL   -- NULL = not recognized
+);
+
+CREATE TABLE app_meta (           -- key/value: 'catalog_version' controls re-seeding
   key    TEXT PRIMARY KEY,
   value  TEXT NOT NULL
 );
 ```
 
-- Migraciones en `src/db/migrations/NNN_nombre.ts`, registradas en orden en `migrations/index.ts`. Nunca editar una ya publicada.
-- El seed (`seedCatalog`) hace upsert de sets/cartas solo si `catalogVersion` del JSON > `app_meta.catalog_version`. Nunca toca `collection_items`. Para actualizar el catálogo: subir `catalogVersion`.
-- Los repositorios reciben `Db` (`src/db/types.ts`), no `SQLiteDatabase`: en tests se usa un adaptador sobre `node:sqlite` en memoria (`__tests__/helpers/nodeDb.ts`). Las consultas pasan los parámetros siempre como array.
+- Migrations in `src/db/migrations/NNN_name.ts`, registered in order in `migrations/index.ts`. Never edit a published one.
+- The seed (`seedCatalog`) upserts sets/cards only if the JSON's `catalogVersion` > `app_meta.catalog_version`. It never touches `collection_items`. To update the catalog: bump `catalogVersion`.
+- Repositories take a `Db` (`src/db/types.ts`), not a `SQLiteDatabase`: tests use an adapter over in-memory `node:sqlite` (`__tests__/helpers/nodeDb.ts`). Parameters are always passed as an array.
 
-- Añadir a la colección = `INSERT … ON CONFLICT(card_id, condition, is_foil, language) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')`.
-- Valor total = `SUM(quantity * CASE is_foil WHEN 1 THEN COALESCE(price_foil_cents, price_normal_cents) ELSE price_normal_cents END)`.
-- Precio de referencia de una carta (tendencias, más valiosas, histórico) = `COALESCE(normal, foil)` (`referencePriceCents`).
-- Precios: el seed trae una línea base (`npm run prices:import`) y la app descarga cada día el precio nuevo (`refreshPrices` → `applyPriceSnapshot`: historial + precio actual). El seed solo pisa un precio si su fecha es igual o más reciente. Tendencias = última foto frente a la de hace ≥ 7 días (o la más antigua); necesitan dos días distintos.
+- Decks: ownership is counted **by card name** (any printing, foil or not); when a card is in several sections the owned copies fill them in section order (main deck before sideboard). Unrecognized lines are stored with `card_id = NULL` so the user can fix them. A future rebuild of `cards` must point `deck_cards` to `cards_new` (see the migration 002 lesson in DEVELOPMENT.md).
+- Adding to the collection = `INSERT … ON CONFLICT(card_id, condition, is_foil, language) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')`.
+- Total value = `SUM(quantity * CASE is_foil WHEN 1 THEN COALESCE(price_foil_cents, price_normal_cents) ELSE price_normal_cents END)`.
+- Reference price of a card (trends, most valuable, history) = `COALESCE(normal, foil)` (`referencePriceCents`).
+- Prices: the seed carries a baseline (`npm run prices:import`) and the app downloads the new price every day (`refreshPrices` → `applyPriceSnapshot`: history + current price). The seed only overwrites a price if its date is the same or newer. Trends = latest snapshot vs the one ≥ 7 days earlier (or the oldest); they need two different days.
 
-## Reconocimiento de cartas (offline-first)
+## Card recognition (offline-first)
 
-Pipeline por frame (frame output de Vision Camera, limitado a ~4 fps):
+Per-frame pipeline (Vision Camera frame output, throttled to ~4 fps):
 
-1. **OCR (primario)** sobre la región del marco guía. `parseCardText` busca:
-   - Código de coleccionista: regex `\b([A-Z]{3})\s*[-·]?\s*(\d{1,3}[a-z]?)\s*/\s*(\d{1,3})\b` → lookup exacto por `(set_code, collector_number)`. Confianza 0.95.
-   - Si no hay código: nombre (líneas superiores) → `name_normalized` con Levenshtein normalizado ≥ 0.8. Confianza = similitud × 0.9.
-2. **Estabilizador**: confirma cuando el mismo `card_id` aparece en ≥ 3 de las últimas 5 lecturas. Al confirmar: háptica + abrir `CardSheet` + pausar el procesamiento.
-3. **pHash (respaldo, foil/brillos)**: si tras ~1.5 s no hay match estable, `takePhoto` → recorte de la zona de ilustración (proporción fija dentro de la carta) → escala 32×32 gris → DCT → 64 bits. Comparar por distancia de Hamming contra `cards.art_phash` (catálogo en memoria). Match si distancia ≤ 10; confianza = 1 − d/64.
-4. Si OCR y pHash discrepan, gana la mayor confianza; < 0.6 → mostrar «¿Es esta carta?» con los 3 mejores candidatos.
+1. **OCR (primary)** over the guide frame region. `parseCardText` looks for:
+   - Collector code: regex `\b([A-Z]{3})\s*[-·]?\s*(\d{1,3}[a-z]?)\s*/\s*(\d{1,3})\b` → exact lookup by `(set_code, collector_number)`. Confidence 0.95.
+   - Without a code: name (top lines) → `name_normalized` with normalized Levenshtein ≥ 0.8. Confidence = similarity × 0.9.
+2. **Stabilizer**: confirms when the same `card_id` shows up in ≥ 3 of the last 5 readings. On confirm: haptics + open `CardSheet` + pause processing.
+3. **pHash (fallback, foils/glare)**: if there's no stable match after ~1.5 s, `takePhoto` → crop the artwork area (fixed proportion inside the card) → 32×32 gray → DCT → 64 bits. Compare by Hamming distance against `cards.art_phash` (catalog in memory). Match if distance ≤ 10; confidence = 1 − d/64.
+4. If OCR and pHash disagree, the higher confidence wins; < 0.6 → show "Is this the card?" with the top 3 candidates.
 
-- El respaldo pHash solo se activa si algún `art_phash` del catálogo es válido (`indexHasArtHashes`). La zona de ilustración es `ART_REGION` en `phash/phash.ts`; catálogo (`scripts/compute-art-phash.mjs`) y app usan la misma función `hashCardArt`.
-- **Pendiente de verificar en dispositivo:** orientación de la foto de Vision Camera (`needsRotation` + `rotate(90)` en `hashPhoto.ts`) y `outputOrientation` del OCR en vivo.
+- The pHash fallback only runs if some catalog `art_phash` is valid (`indexHasArtHashes`). The artwork area is `ART_REGION` in `phash/phash.ts`; the catalog (`scripts/compute-art-phash.mjs`) and the app use the same `hashCardArt` function.
+- **Still to verify on device:** Vision Camera photo orientation (`needsRotation` + `rotate(90)` in `hashPhoto.ts`) and the live OCR `outputOrientation`.
 
-Marco guía: proporción de carta TCG estándar **63 × 88 mm (≈ 0.716)**, centrado, 80 % del ancho de pantalla.
+Guide frame: standard TCG card proportion **63 × 88 mm (≈ 0.716)**, centered, 80% of the screen width.
 
-## Comandos
+## Commands
 
 ```bash
-npm install                  # dependencias
-npx expo run:android         # dev build local (requiere Android Studio/SDK + JDK 17)
-eas build -p ios --profile development   # iOS desde Windows (EAS en la nube)
-npm start                    # Metro para el dev build (expo start --dev-client)
-npm test                     # jest (preset jest-expo)
+npm install                  # dependencies
+npx expo run:android         # local dev build (needs Android Studio/SDK + JDK 17)
+eas build -p ios --profile development   # iOS from Windows (EAS cloud)
+npm start                    # Metro for the dev build (expo start --dev-client)
+npm test                     # jest (jest-expo preset)
 npm run typecheck            # tsc --noEmit
-npm run lint                 # expo lint (eslint-config-expo, incluye reglas del React Compiler)
-npm run catalog:import [-- --dry-run]         # catálogo real desde Riftcodex (sube catalogVersion)
-npm run prices:import [-- --dry-run]          # precios TCGplayer (TCGCSV) en el seed (sube catalogVersion)
-npm run phash:catalog -- <carpeta> [--write]   # art_phash desde imágenes de cartas
-npx expo install <pkg>       # SIEMPRE en lugar de npm install <pkg>
+npm run lint                 # expo lint (eslint-config-expo, includes React Compiler rules)
+npm run catalog:import [-- --dry-run]         # real catalog from Riftcodex (bumps catalogVersion)
+npm run prices:import [-- --dry-run]          # TCGplayer prices (TCGCSV) into the seed (bumps catalogVersion)
+npm run phash:catalog -- <folder> [--write]   # art_phash from card images
+npx expo install <pkg>       # ALWAYS instead of npm install <pkg>
 ```
 
-## Notas de dependencias
+## Dependency notes
 
-- **Presupuesto de build nativo:** el plan gratuito de EAS corta las builds a los 45 min y la compilación C++ es el cuello de botella. Por eso no usamos `@shopify/react-native-skia` ni `react-native-reanimated` (ni `@gorhom/bottom-sheet`, que depende de él), y el perfil `development` compila solo `arm64-v8a`. Antes de añadir una dependencia con código C++ (`android/CMakeLists.txt`), valorar si compensa el tiempo de build.
+- **Native build budget:** the free EAS plan stops builds at 45 min and C++ compilation is the bottleneck. That's why we don't use `@shopify/react-native-skia` or `react-native-reanimated` (nor `@gorhom/bottom-sheet`, which depends on it), and the `development` profile only builds `arm64-v8a`. Before adding a dependency with C++ code (`android/CMakeLists.txt`), weigh whether it's worth the build time.
 
-- `package.json` tiene un `overrides` que fuerza `@expo/config-plugins` v58 para `react-native-vision-camera-mlkit` (declara `^57`). `expo-doctor` avisa de que `@expo/config-plugins` está instalado directamente: es intencionado, porque el config plugin de ML Kit lo necesita.
-- El config plugin de ML Kit (`app.json`) solo activa el OCR latino; el resto de idiomas y el escáner de códigos de barras están desactivados para reducir el tamaño del binario.
-- **R8 desactivado en release** (`expo-build-properties`: `enableMinifyInReleaseBuilds: false`): con R8, ML Kit falla al crear el reconocedor de texto (NPE en `HybridTextRecognizer.<init>`). No reactivarlo sin reglas `-keep` y prueba en dispositivo.
-- `plugins/withShortCmakeObjectPaths.js` pasa `-DCMAKE_OBJECT_PATH_MAX=240` a CMake para que la build local en Windows no supere el límite de rutas. Compilar además desde una ruta corta (ver DESARROLLO.md).
-- Permiso de cámara: `ios.infoPlist.NSCameraUsageDescription` y `android.permissions` en `app.json`.
+- `package.json` has an `overrides` that forces `@expo/config-plugins` v58 for `react-native-vision-camera-mlkit` (which declares `^57`). `expo-doctor` warns that `@expo/config-plugins` is installed directly: that's intended, the ML Kit config plugin needs it.
+- The ML Kit config plugin (`app.json`) only enables Latin OCR; other languages and the barcode scanner are disabled to keep the binary small.
+- **R8 disabled in release** (`expo-build-properties`: `enableMinifyInReleaseBuilds: false`): with R8, ML Kit fails to create the text recognizer (NPE in `HybridTextRecognizer.<init>`). Don't re-enable it without `-keep` rules and a device test.
+- `plugins/withShortCmakeObjectPaths.js` passes `-DCMAKE_OBJECT_PATH_MAX=240` to CMake so the local Windows build doesn't exceed the path limit. Also build from a short path (see DEVELOPMENT.md).
+- Camera permission: `ios.infoPlist.NSCameraUsageDescription` and `android.permissions` in `app.json`.
+- TCGCSV requests must send `TCGCSV_HEADERS` (custom User-Agent): CloudFront answers 401 to Android's default one.
 
-## Datos de prueba
+## Test data
 
-`src/db/seed/cards.seed.json` es el **catálogo real** importado de Riftcodex (`npm run catalog:import`); `image_url` apunta a los servidores de Riot. Los precios vienen de `npm run prices:import` (algunas cartas no tienen). `art_phash` es `null` hasta calcularlo; el pipeline debe tolerarlo y depender solo del OCR.
+`src/db/seed/cards.seed.json` is the **real catalog** imported from Riftcodex (`npm run catalog:import`); `image_url` points to Riot's servers. Prices come from `npm run prices:import` (some cards have none). `art_phash` is `null` until computed; the pipeline must tolerate it and rely on OCR only.
 
-Los tests de repositorios usan cartas **ficticias** de `__tests__/fixtures/demo.seed.json` (AWK, SHF), pasadas explícitamente a `seedCatalog`.
+Repository tests use **fictional** cards from `__tests__/fixtures/demo.seed.json` (AWK, SHF), passed explicitly to `seedCatalog`.

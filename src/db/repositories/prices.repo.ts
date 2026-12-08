@@ -3,7 +3,7 @@ import type { Card } from '@/types/domain';
 import type { Db, SqlParam } from '../types';
 import { CARD_COLUMNS, mapCard, type CardRow } from './mappers';
 
-/** Precio de un producto de TCGplayer en céntimos de USD (ver `features/prices/tcgcsv.ts`). */
+/** Price of a TCGplayer product in USD cents (see `features/prices/tcgcsv.ts`). */
 export interface SnapshotPrice {
   normalCents: number | null;
   foilCents: number | null;
@@ -16,15 +16,15 @@ export interface PricePoint {
 
 export interface TrendingCard {
   card: Card;
-  /** Precio de referencia actual y el de la fecha base, en céntimos. */
+  /** Current reference price and the one at the base date, in cents. */
   currentCents: number;
   previousCents: number;
-  /** Variación relativa: 0.25 = +25 %. */
+  /** Relative change: 0.25 = +25%. */
   change: number;
 }
 
 export interface Trends {
-  /** Fechas comparadas (YYYY-MM-DD); null si aún no hay dos fotos de precios. */
+  /** Compared dates (YYYY-MM-DD); null until there are two price snapshots. */
   fromDate: string | null;
   toDate: string | null;
   rising: TrendingCard[];
@@ -32,20 +32,20 @@ export interface Trends {
 }
 
 const REFRESHED_AT_KEY = 'prices_checked_at';
-/** 3 columnas por fila → 300 filas = 900 parámetros (límite clásico de SQLite: 999). */
+/** 3 columns per row → 300 rows = 900 parameters (classic SQLite limit: 999). */
 const HISTORY_BATCH = 300;
 
 /**
- * Precio de referencia de una carta: el normal; si solo existe en foil, el foil.
- * En SQL: COALESCE(normal, foil). Mantener ambos en sincronía.
+ * Reference price of a card: normal; if it only exists in foil, foil.
+ * In SQL: COALESCE(normal, foil). Keep both in sync.
  */
 export function referencePriceCents(card: Pick<Card, 'priceNormalCents' | 'priceFoilCents'>): number | null {
   return card.priceNormalCents ?? card.priceFoilCents;
 }
 
 /**
- * Guarda una foto de precios (por `tcgplayer_id`) con fecha `date`: la añade al historial y
- * actualiza los precios actuales de las cartas. Devuelve cuántas cartas tienen precio.
+ * Saves a price snapshot (by `tcgplayer_id`) dated `date`: adds it to the history and
+ * updates the cards' current prices. Returns how many cards have a price.
  */
 export async function applyPriceSnapshot(
   db: Db,
@@ -90,13 +90,13 @@ export async function applyPriceSnapshot(
   return rows.length;
 }
 
-/** Fecha más reciente con precios en el historial, o null. */
+/** Most recent date with prices in the history, or null. */
 export async function getLatestPriceDate(db: Db): Promise<string | null> {
   const row = await db.getFirstAsync<{ d: string | null }>('SELECT MAX(date) AS d FROM price_history', []);
   return row?.d ?? null;
 }
 
-/** Cuándo comprobó la app por última vez si había precios nuevos (ISO), o null. */
+/** When the app last checked for new prices (ISO), or null. */
 export async function getPricesCheckedAt(db: Db): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM app_meta WHERE key = ?', [REFRESHED_AT_KEY]);
   return row?.value ?? null;
@@ -116,8 +116,8 @@ function addDays(isoDate: string, days: number): string {
 }
 
 /**
- * Fecha base para comparar con `latest`: la más reciente que tenga al menos `days` días de
- * antigüedad; si el historial es más corto, la más antigua disponible. `dates` en orden descendente.
+ * Base date to compare with `latest`: the most recent one at least `days` days
+ * old; if the history is shorter, the oldest available. `dates` in descending order.
  */
 export function pickBaseDate(dates: readonly string[], days: number): string | null {
   if (dates.length < 2) return null;
@@ -126,8 +126,8 @@ export function pickBaseDate(dates: readonly string[], days: number): string | n
 }
 
 /**
- * Cartas que más suben y más bajan de precio entre la última foto y la de hace ~`days` días.
- * Ignora cartas por debajo de `minCents` (los céntimos bailan mucho en porcentaje).
+ * Cards whose price rose and fell the most between the latest snapshot and the one ~`days` days ago.
+ * Ignores cards below `minCents` (cents swing a lot in percentage terms).
  */
 export async function getTrends(
   db: Db,
@@ -164,7 +164,7 @@ export async function getTrends(
   return { fromDate: base, toDate: latest, rising: rising.map(toTrending), falling: falling.map(toTrending) };
 }
 
-/** Las cartas con mayor precio de referencia. */
+/** Cards with the highest reference price. */
 export async function getMostValuable(db: Db, limit = 12): Promise<Card[]> {
   const rows = await db.getAllAsync<CardRow>(
     `SELECT ${CARD_COLUMNS} FROM cards c
@@ -176,7 +176,7 @@ export async function getMostValuable(db: Db, limit = 12): Promise<Card[]> {
   return rows.map(mapCard);
 }
 
-/** Evolución del precio de referencia de una carta (orden cronológico). */
+/** Reference price history of a card (chronological order). */
 export async function getPriceHistory(db: Db, cardId: string, limit = 90): Promise<PricePoint[]> {
   const rows = await db.getAllAsync<{ date: string; cents: number }>(
     `SELECT date, cents FROM (

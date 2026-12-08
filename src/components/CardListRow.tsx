@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, labels, radius, rarityColors, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
+import { colors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
@@ -10,11 +11,11 @@ import { Icon } from './ui/Icon';
 interface Props {
   card: Card;
   onPress: (card: Card) => void;
-  /** Botón «+» para añadir a la colección. */
+  /** “+” button to add the card to the collection. */
   onAdd?: (card: Card) => void;
 }
 
-/** Fila de lista: miniatura, nombre, set/rareza, precios normal y foil, y botón «+». */
+/** List row: thumbnail, name, set/rarity, normal and foil prices, and a “+” button. */
 export function CardListRow({ card, onPress, onAdd }: Props) {
   return (
     <Pressable
@@ -30,16 +31,18 @@ export function CardListRow({ card, onPress, onAdd }: Props) {
         <View style={styles.metaRow}>
           <View style={[styles.dot, { backgroundColor: rarityColors[card.rarity] }]} />
           <Text style={styles.meta} numberOfLines={1}>
-            {labels.rarity[card.rarity]} · {card.setCode} #{card.collectorNumber}
+            {t.labels.rarity[card.rarity]} · {card.setCode} #{card.collectorNumber}
           </Text>
         </View>
       </View>
       <View style={styles.prices}>
         <Text style={styles.price}>{formatCents(card.priceNormalCents ?? card.priceFoilCents)}</Text>
         {card.priceNormalCents != null && card.priceFoilCents != null && (
-          <Text style={styles.foil}>Foil {formatCents(card.priceFoilCents)}</Text>
+          <Text style={styles.foil}>
+            {t.common.foil} {formatCents(card.priceFoilCents)}
+          </Text>
         )}
-        {card.priceNormalCents == null && card.priceFoilCents != null && <Text style={styles.foil}>Solo foil</Text>}
+        {card.priceNormalCents == null && card.priceFoilCents != null && <Text style={styles.foil}>{t.card.foilOnly}</Text>}
       </View>
       {onAdd && (
         <Pressable
@@ -47,7 +50,7 @@ export function CardListRow({ card, onPress, onAdd }: Props) {
           hitSlop={8}
           style={({ pressed }) => [styles.add, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel={`Añadir ${card.name} a la colección`}>
+          accessibilityLabel={t.card.addToCollectionLabel(card.name)}>
           <Icon name="add" size={20} color={colors.onPrimary} />
         </Pressable>
       )}

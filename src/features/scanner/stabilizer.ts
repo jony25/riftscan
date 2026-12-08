@@ -1,15 +1,15 @@
 export interface StabilizerOptions {
-  /** Tamaño de la ventana de lecturas recientes. */
+  /** Size of the window of recent readings. */
   windowSize: number;
-  /** Lecturas iguales necesarias dentro de la ventana para confirmar. */
+  /** Matching readings needed inside the window to confirm. */
   required: number;
 }
 
 export const DEFAULT_STABILIZER: StabilizerOptions = { windowSize: 5, required: 3 };
 
 /**
- * Evita confirmar con un frame suelto mal leído: confirma un id cuando aparece
- * `required` veces en las últimas `windowSize` lecturas. `null` cuenta como lectura fallida.
+ * Avoids confirming on a single misread frame: confirms an id when it appears
+ * `required` times in the last `windowSize` readings. `null` counts as a failed reading.
  */
 export class Stabilizer {
   private readings: (string | null)[] = [];
@@ -20,7 +20,7 @@ export class Stabilizer {
     }
   }
 
-  /** Añade una lectura y devuelve el id confirmado, o `null` si aún no hay consenso. */
+  /** Adds a reading and returns the confirmed id, or `null` if there's no consensus yet. */
   push(id: string | null): string | null {
     this.readings.push(id);
     if (this.readings.length > this.options.windowSize) this.readings.shift();
@@ -29,7 +29,7 @@ export class Stabilizer {
     return count >= this.options.required ? id : null;
   }
 
-  /** Progreso 0..1 hacia la confirmación del candidato más votado (para la UI). */
+  /** Progress 0..1 toward confirming the most voted candidate (for the UI). */
   progress(): number {
     const counts = new Map<string, number>();
     for (const r of this.readings) if (r) counts.set(r, (counts.get(r) ?? 0) + 1);

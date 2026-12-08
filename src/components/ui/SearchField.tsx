@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 
 import { Icon } from './Icon';
@@ -13,7 +14,7 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Campo de búsqueda con lupa y botón para borrar. */
+/** Search field with a magnifier icon and a clear button. */
 export function SearchField({ value, onChangeText, placeholder, accessibilityLabel, onFocus, style }: Props) {
   return (
     <View style={[styles.container, style]}>
@@ -32,7 +33,7 @@ export function SearchField({ value, onChangeText, placeholder, accessibilityLab
         accessibilityLabel={accessibilityLabel ?? placeholder}
       />
       {value.length > 0 && (
-        <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Borrar búsqueda">
+        <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.common.clearSearch}>
           <Icon name="close" size={18} color={colors.textMuted} />
         </Pressable>
       )}

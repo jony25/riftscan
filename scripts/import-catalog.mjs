@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * Importa el catálogo real de Riftbound desde Riftcodex (https://api.riftcodex.com, JSON abierto, sin clave)
- * y escribe `src/db/seed/cards.seed.json` en el formato que valida `parseSeedFile`.
+ * Imports the real Riftbound catalog from Riftcodex (https://api.riftcodex.com, open JSON, no key)
+ * and writes `src/db/seed/cards.seed.json` in the format `parseSeedFile` validates.
  *
- *   npm run catalog:import               # descarga, compara y escribe (sube catalogVersion si hay cambios)
- *   npm run catalog:import -- --dry-run  # solo informa
- *   npm run catalog:import -- --from <carpeta>   # usa páginas JSON ya descargadas (p1.json, p2.json…)
+ *   npm run catalog:import               # download, compare and write (bumps catalogVersion on changes)
+ *   npm run catalog:import -- --dry-run  # report only
+ *   npm run catalog:import -- --from <folder>   # use already downloaded JSON pages (p1.json, p2.json…)
  *
- * - Conserva `artPhash` y precios del seed actual para las cartas que ya existían (mismo id).
- *   Los precios se rellenan con `npm run prices:import` (TCGCSV), que usa `tcgplayerId`.
- * - Las imágenes se referencian por URL remota: nunca se copian al repo (política de Riot).
- * - Falla (exit 1) si aparece un tipo/dominio/rareza desconocido o un id duplicado: en ese caso
- *   hay que ampliar los enums con una migración nueva antes de importar.
+ * - Keeps `artPhash` and prices from the current seed for cards that already existed (same id).
+ *   Prices are filled by `npm run prices:import` (TCGCSV), which uses `tcgplayerId`.
+ * - Images are referenced by remote URL: never copied into the repo (Riot's policy).
+ * - Fails (exit 1) on an unknown type/domain/rarity or a duplicate id: in that case
+ *   the enums must be extended with a new migration before importing.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ import { readSeed, writeSeed } from './lib/seedFile.mjs';
 const API = 'https://api.riftcodex.com';
 const PAGE_SIZE = 100;
 
-// Mantener en sincronía con src/types/domain.ts y los CHECK de las migraciones.
+// Keep in sync with src/types/domain.ts and the migrations' CHECKs.
 const CARD_TYPES = ['Unit', 'Spell', 'Gear', 'Rune', 'Legend', 'Battlefield'];
 const DOMAINS = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
 const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'];
@@ -48,15 +48,15 @@ async function fetchAllCards() {
   for (let page = 2; page <= first.pages; page++) {
     items.push(...(await getJson(`${API}/cards?size=${PAGE_SIZE}&page=${page}`)).items);
   }
-  if (items.length !== first.total) throw new Error(`Se esperaban ${first.total} cartas y llegaron ${items.length}`);
+  if (items.length !== first.total) throw new Error(`Expected ${first.total} cards, got ${items.length}`);
   return items;
 }
 
 /**
- * Riftcodex a veces devuelve la misma carta dos veces: un registro antiguo (sin tcgplayer_id, a veces
- * con el nombre sin campeón: 'Matriarch of War') y otro nuevo, con el mismo riftbound_id e imagen.
- * Se descartan los antiguos si hay uno nuevo. Las variantes reales (p.ej. Metal, que reutiliza id e
- * imagen) tienen su propio tcgplayer_id y se conservan todas.
+ * Riftcodex sometimes returns the same card twice: an old record (no tcgplayer_id, sometimes
+ * with the name missing the champion: 'Matriarch of War') and a new one with the same riftbound_id and image.
+ * Old ones are dropped when a new one exists. Real variants (e.g. Metal, which reuses id and
+ * image) have their own tcgplayer_id and are all kept.
  */
 function dedupe(items) {
   const groups = new Map();
@@ -84,19 +84,19 @@ function padNumber(raw) {
 
 const VARIANT_RE = /\s*\((Signature|Alternate Art|Overnumbered|Metal|Starter|Ultimate|Launch Exclusive|GG EZ)\)\s*$/i;
 
-/** Quita la etiqueta de variante final: 'Vi - Piltover Enforcer (Signature)' → 'Vi - Piltover Enforcer'. */
+/** Strips the trailing variant tag: 'Vi - Piltover Enforcer (Signature)' → 'Vi - Piltover Enforcer'. */
 function cleanName(name) {
   return name.replace(VARIANT_RE, '').trim();
 }
 
-/** Sufijo corto para desambiguar variantes que comparten número: 'Metal' → 'm', 'Launch Exclusive' → 'le'. */
+/** Short suffix to tell apart variants sharing a number: 'Metal' → 'm', 'Launch Exclusive' → 'le'. */
 function variantSuffix(name) {
   const m = VARIANT_RE.exec(name);
   return m ? m[1].split(/\s+/).map((w) => w[0].toLowerCase()).join('') : null;
 }
 
 const intOrNull = (v) => (Number.isInteger(v) ? v : null);
-/** tcgplayer_id llega como texto ('685522'). */
+/** tcgplayer_id comes as text ('685522'). */
 const idOrNull = (v) => (/^\d+$/.test(String(v ?? '')) ? Number(v) : null);
 const textOrNull = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
@@ -139,7 +139,7 @@ function mapCard(item, errors) {
   };
 }
 
-/** Total impreso más frecuente ('/298') de un set; si no hay, el recuento de la API. */
+/** Most frequent printed total ('/298') of a set; if none, the API count. */
 function printedTotal(totals, fallback) {
   const counts = new Map();
   for (const t of totals) if (t) counts.set(t, (counts.get(t) ?? 0) + 1);
@@ -162,14 +162,14 @@ async function main() {
   ]);
 
   const items = dedupe(rawItems);
-  if (items.length !== rawItems.length) console.log(`Duplicados de la API descartados: ${rawItems.length - items.length}`);
+  if (items.length !== rawItems.length) console.log(`Dropped API duplicates: ${rawItems.length - items.length}`);
 
   const errors = [];
   const mapped = items.map((item) => ({ item, ...mapCard(item, errors) }));
 
-  // Cada total impreso ('/298') pertenece al set con más cartas con ese total (OGN, SFD…). Los sets de
-  // promos (OPP, PR, JDG) reimprimen cartas de otros sets con su número: ahí el número lleva el set de
-  // origen ('OPP-OGN-137') para no chocar. El OCR del código impreso encontrará la carta base.
+  // Each printed total ('/298') belongs to the set with the most cards with that total (OGN, SFD…). Promo
+  // sets (OPP, PR, JDG) reprint cards from other sets with their number: there the number carries the
+  // origin set ('OPP-OGN-137') to avoid clashes. OCR of the printed code will find the base card.
   const totalCounts = new Map();
   for (const { card, printedTotal: t } of mapped) {
     if (!t) continue;
@@ -186,7 +186,7 @@ async function main() {
     const owner = m.printedTotal ? totalOwner.get(m.printedTotal)?.set : null;
     if (owner && owner !== m.card.setCode) m.card.collectorNumber = `${owner}-${m.card.collectorNumber}`;
   }
-  // Variantes que aún comparten id (p.ej. la versión Metal con el mismo número): sufijo de variante.
+  // Variants that still share an id (e.g. the Metal version with the same number): variant suffix.
   const byId = new Map();
   for (const m of mapped) byId.set(cardId(m.card), [...(byId.get(cardId(m.card)) ?? []), m]);
   for (const group of byId.values()) {
@@ -199,7 +199,7 @@ async function main() {
   const seen = new Set();
   for (const { item, card, printedTotal: total } of mapped) {
     const id = cardId(card);
-    if (seen.has(id)) errors.push(`id duplicado ${id} (${item.riftbound_id} · ${item.name})`);
+    if (seen.has(id)) errors.push(`duplicate id ${id} (${item.riftbound_id} · ${item.name})`);
     seen.add(id);
     const old = previous.get(id);
     if (old) {
@@ -210,11 +210,11 @@ async function main() {
     }
     cards.push(card);
     if (!totalsBySet.has(card.setCode)) totalsBySet.set(card.setCode, []);
-    // Solo cuentan los totales propios del set, no los de las reimpresiones de promos.
+    // Only the set's own totals count, not those of promo reprints.
     totalsBySet.get(card.setCode).push(totalOwner.get(total)?.set === card.setCode ? total : null);
   }
   if (errors.length) {
-    console.error(`✗ ${errors.length} problema(s); no se escribe nada:\n  ${errors.slice(0, 30).join('\n  ')}`);
+    console.error(`✗ ${errors.length} problem(s); nothing written:\n  ${errors.slice(0, 30).join('\n  ')}`);
     process.exit(1);
   }
   cards.sort(compareCards);
@@ -237,11 +237,11 @@ async function main() {
 
   const removed = [...previous.keys()].filter((id) => !seen.has(id));
   const added = cards.filter((c) => !previous.has(cardId(c))).length;
-  console.log(`Riftcodex: ${cards.length} cartas en ${sets.length} sets (${sets.map((s) => s.code).join(', ')}).`);
-  console.log(`Nuevas: ${added} · Eliminadas: ${removed.length} · catalogVersion ${current.catalogVersion} → ${catalogVersion}`);
-  if (removed.length) console.log(`  Eliminadas (si alguien las tiene en la colección se conservan en BD): ${removed.slice(0, 10).join(', ')}${removed.length > 10 ? '…' : ''}`);
-  if (same) return console.log('Sin cambios.');
-  if (dryRun) return console.log('--dry-run: no se escribe nada.');
+  console.log(`Riftcodex: ${cards.length} cards in ${sets.length} sets (${sets.map((s) => s.code).join(', ')}).`);
+  console.log(`New: ${added} · Removed: ${removed.length} · catalogVersion ${current.catalogVersion} → ${catalogVersion}`);
+  if (removed.length) console.log(`  Removed (kept in the database if someone has them in their collection): ${removed.slice(0, 10).join(', ')}${removed.length > 10 ? '…' : ''}`);
+  if (same) return console.log('No changes.');
+  if (dryRun) return console.log('--dry-run: nothing written.');
 
   writeSeed({ catalogVersion, sets, cards });
 }

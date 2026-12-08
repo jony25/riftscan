@@ -1,5 +1,5 @@
 export interface Migration {
-  /** Valor de PRAGMA user_version tras aplicar la migración. Consecutivo desde 1. */
+  /** PRAGMA user_version after applying the migration. Consecutive from 1. */
   version: number;
   name: string;
   sql: string;

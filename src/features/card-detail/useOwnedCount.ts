@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getOwnedCount } from '@/db/repositories/collection.repo';
 
-/** Copias que el usuario tiene de una carta; `refresh` tras añadir. */
+/** Copies of a card the user owns; call `refresh` after adding. */
 export function useOwnedCount(cardId: string | null) {
   const db = useSQLiteContext();
   const [result, setResult] = useState<{ cardId: string; owned: number } | null>(null);
@@ -22,7 +22,7 @@ export function useOwnedCount(cardId: string | null) {
   }, [db, cardId, version]);
 
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
-  // Mientras llega el dato de una carta nueva no se muestra el de la anterior.
+  // While a new card's data loads, don't show the previous card's.
   const owned = cardId && result?.cardId === cardId ? result.owned : null;
   return { owned, refresh };
 }

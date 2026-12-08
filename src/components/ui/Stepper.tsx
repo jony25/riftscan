@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   label?: string;
 }
 
-export function Stepper({ value, onChange, min = 1, max = 99, label = 'Cantidad' }: Props) {
+export function Stepper({ value, onChange, min = 1, max = 99, label = t.common.quantity }: Props) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
   return (
     <View

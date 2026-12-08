@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { t } from '@/i18n';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import type { CollectionSummary } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
@@ -12,7 +13,7 @@ interface Props {
   onScan: () => void;
 }
 
-/** Resumen de la colección en Inicio (valor total) y acceso rápido al escáner. */
+/** Collection summary on Home (total value) and a shortcut to the scanner. */
 export function PortfolioCard({ summary, onOpenCollection, onScan }: Props) {
   const empty = summary != null && summary.totalCards === 0;
   return (
@@ -22,25 +23,25 @@ export function PortfolioCard({ summary, onOpenCollection, onScan }: Props) {
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel={
-          summary && !empty ? `Tu colección vale ${formatCents(summary.totalValueCents)}` : 'Empieza tu colección'
+          summary && !empty ? t.portfolio.worth(formatCents(summary.totalValueCents)) : t.portfolio.startTitle
         }>
         <View style={styles.titleRow}>
-          <Text style={styles.overline}>Tu colección</Text>
+          <Text style={styles.overline}>{t.portfolio.yourCollection}</Text>
           <Icon name="chevron" size={18} color={colors.textMuted} />
         </View>
         {summary == null ? (
           <Skeleton width={160} height={34} borderRadius={8} />
         ) : empty ? (
           <>
-            <Text style={styles.emptyTitle}>Empieza tu colección</Text>
-            <Text style={styles.caption}>Escanea una carta o búscala aquí arriba y pulsa «+».</Text>
+            <Text style={styles.emptyTitle}>{t.portfolio.startTitle}</Text>
+            <Text style={styles.caption}>{t.portfolio.startText}</Text>
           </>
         ) : (
           <>
             <Text style={styles.value}>{formatCents(summary.totalValueCents)}</Text>
             <Text style={styles.caption}>
-              {summary.totalCards} {summary.totalCards === 1 ? 'carta' : 'cartas'} · {summary.uniqueCards}{' '}
-              {summary.uniqueCards === 1 ? 'distinta' : 'distintas'}
+              {summary.totalCards} {t.common.cards(summary.totalCards)} · {summary.uniqueCards}{' '}
+              {t.common.unique(summary.uniqueCards)}
             </Text>
           </>
         )}
@@ -49,9 +50,9 @@ export function PortfolioCard({ summary, onOpenCollection, onScan }: Props) {
         onPress={onScan}
         style={({ pressed }) => [styles.scan, pressed && styles.pressed]}
         accessibilityRole="button"
-        accessibilityLabel="Escanear una carta">
+        accessibilityLabel={t.portfolio.scanLabel}>
         <Icon name="scan" size={26} color={colors.onPrimary} />
-        <Text style={styles.scanLabel}>Escanear</Text>
+        <Text style={styles.scanLabel}>{t.portfolio.scan}</Text>
       </Pressable>
     </View>
   );

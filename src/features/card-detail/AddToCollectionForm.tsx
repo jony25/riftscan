@@ -7,19 +7,20 @@ import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Stepper } from '@/components/ui/Stepper';
 import { addToCollection } from '@/db/repositories/collection.repo';
-import { colors, labels, spacing, typography } from '@/theme';
+import { t } from '@/i18n';
+import { colors, spacing, typography } from '@/theme';
 import { CONDITIONS, type Card, type CardCondition } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
 interface Props {
   card: Card;
-  /** Tras guardar: total de copias añadidas en esta operación. */
+  /** After saving: number of copies added by this operation. */
   onAdded?: (quantity: number) => void;
 }
 
 /**
- * Cantidad, estado (NM…DMG) y foil/normal → `addToCollection` (suma si ya existe).
- * Renderizar con `key={card.id}` para que el formulario se reinicie al cambiar de carta.
+ * Quantity, condition (NM…DMG) and foil/normal → `addToCollection` (adds up if it already exists).
+ * Render it with `key={card.id}` so the form resets when the card changes.
  */
 export function AddToCollectionForm({ card, onAdded }: Props) {
   const db = useSQLiteContext();
@@ -27,7 +28,7 @@ export function AddToCollectionForm({ card, onAdded }: Props) {
   const [condition, setCondition] = useState<CardCondition>('NM');
   const [isFoil, setIsFoil] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const unit = isFoil ? (card.priceFoilCents ?? card.priceNormalCents) : card.priceNormalCents;
 
@@ -37,11 +38,11 @@ export function AddToCollectionForm({ card, onAdded }: Props) {
     try {
       await addToCollection(db, { cardId: card.id, quantity, condition, isFoil });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setFeedback(`Añadida${quantity > 1 ? `s ${quantity}` : ''} a tu colección ✓`);
+      setFeedback({ ok: true, text: t.addForm.added(quantity) });
       onAdded?.(quantity);
     } catch (e) {
       console.warn('[collection] add failed', e);
-      setFeedback('No se pudo guardar. Inténtalo de nuevo.');
+      setFeedback({ ok: false, text: t.addForm.failed });
     } finally {
       setSaving(false);
     }
@@ -49,23 +50,23 @@ export function AddToCollectionForm({ card, onAdded }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.section}>Añadir a colección</Text>
+      <Text style={styles.section}>{t.addForm.title}</Text>
 
       <View style={styles.row}>
-        <Text style={styles.label}>Cantidad</Text>
+        <Text style={styles.label}>{t.common.quantity}</Text>
         <Stepper value={quantity} onChange={setQuantity} />
       </View>
 
       <View style={styles.group}>
-        <Text style={styles.label}>Acabado</Text>
+        <Text style={styles.label}>{t.addForm.finish}</Text>
         <View style={styles.chips}>
-          <Chip label="Normal" selected={!isFoil} onPress={() => setIsFoil(false)} />
-          <Chip label="Foil ✦" selected={isFoil} onPress={() => setIsFoil(true)} />
+          <Chip label={t.common.normal} selected={!isFoil} onPress={() => setIsFoil(false)} />
+          <Chip label={t.addForm.foil} selected={isFoil} onPress={() => setIsFoil(true)} />
         </View>
       </View>
 
       <View style={styles.group}>
-        <Text style={styles.label}>Estado · {labels.condition[condition]}</Text>
+        <Text style={styles.label}>{t.addForm.condition(t.labels.condition[condition])}</Text>
         <View style={styles.chips}>
           {CONDITIONS.map((c) => (
             <Chip key={c} label={c} selected={condition === c} onPress={() => setCondition(c)} />
@@ -74,13 +75,13 @@ export function AddToCollectionForm({ card, onAdded }: Props) {
       </View>
 
       <Button
-        label={`+ Añadir a colección${unit != null ? ` · ${formatCents(unit * quantity)}` : ''}`}
+        label={t.addForm.submit(unit != null ? formatCents(unit * quantity) : null)}
         onPress={save}
         loading={saving}
       />
       {feedback && (
-        <Text style={[styles.feedback, feedback.endsWith('✓') ? styles.ok : styles.error]} accessibilityLiveRegion="polite">
-          {feedback}
+        <Text style={[styles.feedback, feedback.ok ? styles.ok : styles.error]} accessibilityLiveRegion="polite">
+          {feedback.text}
         </Text>
       )}
     </View>

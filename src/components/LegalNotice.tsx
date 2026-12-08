@@ -1,8 +1,9 @@
 import { StyleSheet, Text } from 'react-native';
 
+import { t } from '@/i18n';
 import { colors, spacing } from '@/theme';
 
-/** Aviso exigido por la política de Riot para proyectos de fans. */
+/** Notice required by Riot's policy for fan projects (kept in English, as Riot words it). */
 const LEGAL_NOTICE =
   "RiftScan isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone " +
   'officially involved in producing or managing Riot Games properties. Riot Games, and all associated ' +
@@ -12,7 +13,7 @@ export function LegalNotice() {
   return (
     <Text style={styles.legal}>
       {LEGAL_NOTICE}
-      {'\n'}Precios orientativos de TCGplayer en USD (vía TCGCSV).
+      {'\n'}{t.legal.prices}
     </Text>
   );
 }

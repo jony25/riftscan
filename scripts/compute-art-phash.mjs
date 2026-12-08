@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Calcula el pHash de la ilustración (`art_phash`) de imágenes de cartas completas.
+ * Computes the artwork pHash (`art_phash`) from images of full cards.
  *
- *   node scripts/compute-art-phash.mjs <carpeta-con-jpg> [--write]
+ *   node scripts/compute-art-phash.mjs <folder-with-jpgs> [--write]
  *
- * - Cada imagen debe llamarse como el id de la carta: `AWK-007.jpg`.
- * - Debe ser la carta entera, recta y recortada al borde (como las imágenes oficiales).
- * - Sin `--write` imprime `{ id: hash }`. Con `--write` rellena `artPhash` en
- *   src/db/seed/cards.seed.json y sube `catalogVersion` para forzar el re-seed.
+ * - Each image must be named after the card id: `AWK-007.jpg`.
+ * - It must be the whole card, straight and cropped to the edge (like the official images).
+ * - Without `--write` it prints `{ id: hash }`. With `--write` it fills `artPhash` in
+ *   src/db/seed/cards.seed.json and bumps `catalogVersion` to force a re-seed.
  *
- * Usa exactamente la misma función (`hashCardArt`) que el escáner en el móvil.
- * Requiere Node ≥ 23.6 (importa TypeScript directamente).
+ * Uses exactly the same function (`hashCardArt`) as the scanner on the phone.
+ * Requires Node ≥ 23.6 (imports TypeScript directly).
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
@@ -21,7 +21,7 @@ import { hashCardArt } from '../src/features/scanner/phash/phash.ts';
 
 const [dir, flag] = process.argv.slice(2);
 if (!dir) {
-  console.error('Uso: node scripts/compute-art-phash.mjs <carpeta-con-jpg> [--write]');
+  console.error('Usage: node scripts/compute-art-phash.mjs <folder-with-jpgs> [--write]');
   process.exit(1);
 }
 
@@ -47,5 +47,5 @@ if (flag === '--write') {
   }
   seed.catalogVersion += 1;
   writeFileSync(seedPath, `${JSON.stringify(seed, null, 2)}\n`);
-  console.error(`Actualizadas ${updated} cartas. catalogVersion → ${seed.catalogVersion}`);
+  console.error(`Updated ${updated} cards. catalogVersion → ${seed.catalogVersion}`);
 }

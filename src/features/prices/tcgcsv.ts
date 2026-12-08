@@ -1,15 +1,15 @@
 /**
- * Precios de TCGplayer publicados a diario por TCGCSV (https://tcgcsv.com), gratis y sin clave.
- * Módulo puro y sin imports: lo usan la app (`refreshPrices.ts`) y el script
- * `scripts/import-prices.mjs` (Node lo importa directamente como .ts).
+ * TCGplayer prices published daily by TCGCSV (https://tcgcsv.com), free and keyless.
+ * Pure module with no imports: used by the app (`refreshPrices.ts`) and by the script
+ * `scripts/import-prices.mjs` (Node imports it directly as .ts).
  */
 
 export const TCGCSV_BASE = 'https://tcgcsv.com/tcgplayer';
-/** Categoría «Riftbound League of Legends Trading Card Game» en TCGplayer. */
+/** The 'Riftbound League of Legends Trading Card Game' category on TCGplayer. */
 export const RIFTBOUND_CATEGORY_ID = 89;
 /**
- * TCGCSV (CloudFront) responde 401 a peticiones sin User-Agent propio, incluido el de
- * Android (`okhttp/…`): hay que identificarse siempre.
+ * TCGCSV (CloudFront) answers 401 to requests without a custom User-Agent, including
+ * Android's (`okhttp/…`): always identify yourself.
  */
 export const TCGCSV_HEADERS = { 'User-Agent': 'RiftScan/1.0 (Riftbound fan app)', Accept: 'application/json' } as const;
 
@@ -28,7 +28,7 @@ export interface TcgcsvPriceRecord {
   subTypeName: string;
 }
 
-/** Precio de un producto de TCGplayer en céntimos de USD. */
+/** Price of a TCGplayer product in USD cents. */
 export interface ProductPrice {
   normalCents: number | null;
   foilCents: number | null;
@@ -42,18 +42,18 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
 }
 
-/** Dólares → céntimos enteros. Valores ausentes, no numéricos o ≤ 0 → null. */
+/** Dollars → whole cents. Missing, non-numeric or ≤ 0 values → null. */
 export function toCents(usd: unknown): number | null {
   if (!isFiniteNumber(usd) || usd <= 0) return null;
   return Math.round(usd * 100);
 }
 
-/** Precio de referencia de un registro: el de mercado; si falta, el medio; si no, el mínimo. */
+/** Reference price of a record: market; if missing, mid; otherwise low. */
 export function recordPriceCents(r: Pick<TcgcsvPriceRecord, 'marketPrice' | 'midPrice' | 'lowPrice'>): number | null {
   return toCents(r.marketPrice) ?? toCents(r.midPrice) ?? toCents(r.lowPrice);
 }
 
-/** Valida la respuesta `{ results: [...] }` de TCGCSV y descarta registros mal formados. */
+/** Validates TCGCSV's `{ results: [...] }` response and drops malformed records. */
 export function parsePriceResponse(raw: unknown): TcgcsvPriceRecord[] {
   const results = (raw as { results?: unknown } | null)?.results;
   if (!Array.isArray(results)) return [];
@@ -76,8 +76,8 @@ export function parseGroupsResponse(raw: unknown): TcgcsvGroup[] {
 }
 
 /**
- * Agrupa los registros por producto: el subtipo «Normal» va a `normalCents` y cualquier
- * variante foil («Foil», «Holofoil»…) a `foilCents`.
+ * Groups records by product: the 'Normal' subtype goes to `normalCents` and any
+ * foil variant ('Foil', 'Holofoil'…) to `foilCents`.
  */
 export function collectPrices(records: readonly TcgcsvPriceRecord[]): Map<number, ProductPrice> {
   const out = new Map<number, ProductPrice>();

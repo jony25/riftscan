@@ -1,19 +1,19 @@
 /**
- * pHash de 64 bits (perceptual hash) en TS puro.
+ * 64-bit pHash (perceptual hash) in pure TS.
  *
- * 1. Imagen en escala de grises 32×32.
+ * 1. 32×32 grayscale image.
  * 2. DCT-II 2D.
- * 3. Bloque 8×8 de frecuencias bajas (esquina superior izquierda).
- * 4. Bit = coeficiente > mediana del bloque (sin contar el término DC).
+ * 3. 8×8 block of low frequencies (top-left corner).
+ * 4. Bit = coefficient > block median (excluding the DC term).
  *
- * Resultado: 16 caracteres hex. Imágenes parecidas → distancia de Hamming pequeña,
- * aunque cambien brillo, contraste o haya algo de ruido/reflejo.
+ * Result: 16 hex characters. Similar images → small Hamming distance,
+ * even with changes in brightness, contrast or some noise/glare.
  */
 
 export const PHASH_INPUT_SIZE = 32;
 const LOW_FREQ = 8;
 
-/** Tabla de cosenos de la DCT (se calcula una vez). */
+/** DCT cosine table (computed once). */
 const COS_TABLE: Float64Array = (() => {
   const n = PHASH_INPUT_SIZE;
   const t = new Float64Array(n * n);
@@ -25,7 +25,7 @@ const COS_TABLE: Float64Array = (() => {
   return t;
 })();
 
-/** Convierte RGBA (o RGB con `channels = 3`) a luminancia (BT.601). */
+/** Converts RGBA (or RGB with `channels = 3`) to luminance (BT.601). */
 export function toGrayscale(pixels: ArrayLike<number>, width: number, height: number, channels = 4): Float64Array {
   const gray = new Float64Array(width * height);
   for (let i = 0; i < width * height; i++) {
@@ -36,14 +36,14 @@ export function toGrayscale(pixels: ArrayLike<number>, width: number, height: nu
 }
 
 /**
- * Calcula solo los coeficientes 8×8 de baja frecuencia de la DCT 32×32
- * (separable: filas y luego columnas). Se omiten los factores de normalización de la DCT
- * ortonormal: el hash resultante es una variante estable, y lo importante es que el catálogo
- * (`scripts/`) y la captura usen exactamente esta misma función.
+ * Computes only the 8×8 low-frequency coefficients of the 32×32 DCT
+ * (separable: rows then columns). The orthonormal DCT scale factors are omitted:
+ * the resulting hash is a stable variant, and what matters is that the catalog
+ * (`scripts/`) and the capture use exactly this same function.
  */
 function lowFrequencyDct(gray: ArrayLike<number>): Float64Array {
   const n = PHASH_INPUT_SIZE;
-  // rows[y][u] = Σx gray[y][x]·cos(u, x), solo u < 8
+  // rows[y][u] = Σx gray[y][x]·cos(u, x), only u < 8
   const rows = new Float64Array(n * LOW_FREQ);
   for (let y = 0; y < n; y++) {
     for (let u = 0; u < LOW_FREQ; u++) {
@@ -69,13 +69,13 @@ function median(values: number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-/** pHash de una imagen gris 32×32 (fila a fila). Devuelve 16 hex. */
+/** pHash of a 32×32 gray image (row by row). Returns 16 hex. */
 export function computePHash(gray: ArrayLike<number>): string {
   if (gray.length !== PHASH_INPUT_SIZE * PHASH_INPUT_SIZE) {
-    throw new Error(`pHash espera ${PHASH_INPUT_SIZE}×${PHASH_INPUT_SIZE} píxeles, recibió ${gray.length}`);
+    throw new Error(`pHash expects ${PHASH_INPUT_SIZE}×${PHASH_INPUT_SIZE} pixels, got ${gray.length}`);
   }
   const dct = lowFrequencyDct(gray);
-  const med = median(Array.from(dct).slice(1)); // sin el término DC
+  const med = median(Array.from(dct).slice(1)); // without the DC term
   let hex = '';
   for (let nibble = 0; nibble < 16; nibble++) {
     let value = 0;
@@ -89,9 +89,9 @@ export function computePHash(gray: ArrayLike<number>): string {
 
 const POPCOUNT_4 = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
 
-/** Distancia de Hamming entre dos hashes hex de igual longitud. */
+/** Hamming distance between two hex hashes of equal length. */
 export function hammingDistance(a: string, b: string): number {
-  if (a.length !== b.length) throw new Error('Los hashes deben tener la misma longitud');
+  if (a.length !== b.length) throw new Error('Hashes must have the same length');
   let d = 0;
   for (let i = 0; i < a.length; i++) {
     d += POPCOUNT_4[parseInt(a[i], 16) ^ parseInt(b[i], 16)];
@@ -111,14 +111,14 @@ export interface Region {
 }
 
 /**
- * Zona de la ilustración dentro de la carta, en fracciones (0..1) del ancho/alto de la carta.
- * Ajustar con imágenes reales del catálogo; catálogo y captura deben usar la misma.
+ * Artwork area inside the card, as fractions (0..1) of the card width/height.
+ * Tune with real catalog images; the catalog and the capture must use the same one.
  */
 export const ART_REGION: Region = { x: 0.07, y: 0.06, width: 0.86, height: 0.47 };
 
 /**
- * Reduce una imagen gris a size×size promediando áreas (box filter).
- * Determinista y sin dependencias: mismo resultado en Node (scripts) y en el móvil.
+ * Scales a gray image down to size×size by averaging areas (box filter).
+ * Deterministic and dependency-free: same result in Node (scripts) and on the phone.
  */
 export function resizeAreaAverage(
   gray: ArrayLike<number>,
@@ -147,7 +147,7 @@ export function resizeAreaAverage(
   return out;
 }
 
-/** Recorta una región (en píxeles) de una imagen gris. */
+/** Crops a region (in pixels) from a gray image. */
 export function cropGray(gray: ArrayLike<number>, width: number, region: Region): Float64Array {
   const w = Math.max(1, Math.round(region.width));
   const h = Math.max(1, Math.round(region.height));
@@ -160,12 +160,12 @@ export function cropGray(gray: ArrayLike<number>, width: number, region: Region)
   return out;
 }
 
-/** pHash de una imagen RGBA ya recortada a la ilustración (cualquier tamaño ≥ 32×32). */
+/** pHash of an RGBA image already cropped to the artwork (any size ≥ 32×32). */
 export function hashRgba(rgba: ArrayLike<number>, width: number, height: number): string {
   return computePHash(resizeAreaAverage(toGrayscale(rgba, width, height), width, height));
 }
 
-/** pHash de la ilustración a partir de la imagen RGBA de una carta completa (recta y recortada). */
+/** Artwork pHash from the RGBA image of a full card (straight and cropped). */
 export function hashCardArt(rgba: ArrayLike<number>, width: number, height: number, art: Region = ART_REGION): string {
   const region: Region = {
     x: art.x * width,

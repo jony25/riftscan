@@ -20,25 +20,26 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { QuickAddSheet } from '@/features/card-detail/QuickAddSheet';
 import { usePriceRefresh } from '@/features/prices/usePriceRefresh';
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
 import { formatShortDate } from '@/utils/date';
 
 import { CardCarousel, type CarouselItem } from './components/CardCarousel';
 import { PortfolioCard } from './components/PortfolioCard';
-import { useCardSearch } from './hooks/useCardSearch';
+import { MAX_SEARCH_RESULTS, useCardSearch } from './hooks/useCardSearch';
 import { useHomeData, type HomeData } from './hooks/useHomeData';
 
 type TrendDirection = 'rising' | 'falling';
 
 const TREND_OPTIONS = [
-  { value: 'rising', label: 'Suben' },
-  { value: 'falling', label: 'Bajan' },
+  { value: 'rising', label: t.home.rising },
+  { value: 'falling', label: t.home.falling },
 ] as const;
 
 const openCard = (card: Card) => router.push({ pathname: '/card/[id]', params: { id: card.id } });
 
-/** Inicio: valor de la colección, tendencias de precio, las más valiosas y buscador con alta rápida. */
+/** Home: collection value, price trends, most valuable cards and search with quick add. */
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const prices = usePriceRefresh();
@@ -60,7 +61,7 @@ export function HomeScreen() {
         <View>
           <Text style={styles.overline}>RiftScan</Text>
           <Text style={styles.title} accessibilityRole="header">
-            Inicio
+            {t.home.title}
           </Text>
         </View>
         <PriceStatus date={data?.latestPriceDate ?? null} status={prices.status} />
@@ -68,8 +69,8 @@ export function HomeScreen() {
       <SearchField
         value={query}
         onChangeText={setQuery}
-        placeholder="Buscar carta por nombre o código"
-        accessibilityLabel="Buscar cartas"
+        placeholder={t.home.searchPlaceholder}
+        accessibilityLabel={t.home.searchLabel}
       />
     </View>
   );
@@ -90,10 +91,8 @@ export function HomeScreen() {
               {header}
               <Text style={styles.resultsCount}>
                 {search.searching && search.results.length === 0
-                  ? 'Buscando…'
-                  : `${search.results.length}${search.results.length === 40 ? '+' : ''} ${
-                      search.results.length === 1 ? 'resultado' : 'resultados'
-                    }`}
+                  ? t.home.searching
+                  : t.home.results(search.results.length, search.results.length >= MAX_SEARCH_RESULTS)}
               </Text>
             </>
           }
@@ -103,8 +102,8 @@ export function HomeScreen() {
             ) : (
               <View style={styles.emptySearch}>
                 <Icon name="search" size={36} color={colors.textMuted} />
-                <Text style={styles.emptyTitle}>Sin resultados</Text>
-                <Text style={styles.emptyText}>Prueba con otra parte del nombre o un código como «OGN-001».</Text>
+                <Text style={styles.emptyTitle}>{t.home.noResults}</Text>
+                <Text style={styles.emptyText}>{t.home.noResultsHint}</Text>
               </View>
             )
           }
@@ -176,11 +175,11 @@ function Dashboard({
           <View style={styles.sectionHeaderRow}>
             <View style={styles.flex}>
               <SectionHeader
-                title="Tendencias"
+                title={t.home.trends}
                 icon={trendDirection === 'rising' ? 'up' : 'down'}
                 iconColor={trendDirection === 'rising' ? colors.success : colors.danger}
                 subtitle={
-                  trends?.fromDate ? `Desde el ${formatShortDate(trends.fromDate, false)} · TCGplayer` : null
+                  trends?.fromDate ? t.home.trendsSince(formatShortDate(trends.fromDate, false)) : null
                 }
               />
             </View>
@@ -190,7 +189,7 @@ function Dashboard({
             <CardCarousel items={trendItems} onPress={onPressCard} loading={loading} />
           ) : (
             <Text style={styles.sectionEmpty}>
-              {trendDirection === 'rising' ? 'Ninguna carta ha subido en este periodo.' : 'Ninguna carta ha bajado en este periodo.'}
+              {trendDirection === 'rising' ? t.home.noneRising : t.home.noneFalling}
             </Text>
           )}
         </View>
@@ -200,18 +199,15 @@ function Dashboard({
         <View style={styles.notice}>
           <Icon name="history" size={22} color={colors.primary} />
           <View style={styles.flex}>
-            <Text style={styles.noticeTitle}>Tendencias en camino</Text>
-            <Text style={styles.noticeText}>
-              Aparecerán en cuanto haya precios de dos días distintos. La app los descarga sola cada día; también
-              puedes tirar hacia abajo para actualizar.
-            </Text>
+            <Text style={styles.noticeTitle}>{t.home.trendsPendingTitle}</Text>
+            <Text style={styles.noticeText}>{t.home.trendsPendingText}</Text>
           </View>
         </View>
       )}
 
       <View style={styles.section}>
         <View style={styles.sectionHeaderPad}>
-          <SectionHeader title="Las más valiosas" icon="value" subtitle="Precio de mercado más alto" />
+          <SectionHeader title={t.home.mostValuable} icon="value" subtitle={t.home.mostValuableSubtitle} />
         </View>
         <CardCarousel items={valuable} onPress={onPressCard} loading={loading} />
       </View>
@@ -222,12 +218,12 @@ function Dashboard({
 function PriceStatus({ date, status }: { date: string | null; status: 'idle' | 'refreshing' | 'error' }) {
   const text =
     status === 'refreshing'
-      ? 'Actualizando…'
+      ? t.home.pricesUpdating
       : date
-        ? `Precios ${formatShortDate(date, false)}`
-        : 'Sin precios';
+        ? t.home.pricesOf(formatShortDate(date, false))
+        : t.home.noPrices;
   return (
-    <View style={styles.status} accessibilityLabel={`Estado de precios: ${text}`}>
+    <View style={styles.status} accessibilityLabel={t.home.priceStatusLabel(text)}>
       {status === 'refreshing' ? (
         <ActivityIndicator size="small" color={colors.primary} />
       ) : (

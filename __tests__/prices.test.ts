@@ -18,7 +18,7 @@ import { formatChange } from '@/utils/currency';
 import demo from './fixtures/demo.seed.json';
 import { createTestDb } from './helpers/nodeDb';
 
-/** Seed demo con tcgplayerId = índice + 1000 y precios fechados el 2026-12-01. */
+/** Demo seed with tcgplayerId = index + 1000 and prices dated 2026-12-01. */
 function pricedSeed(version = 1): SeedFile {
   const base = demo as unknown as SeedFile;
   return {
@@ -41,7 +41,7 @@ async function setup() {
 }
 
 describe('tcgcsv', () => {
-  it('convierte dólares a céntimos y usa market → mid → low', () => {
+  it('converts dollars to cents and uses market → mid → low', () => {
     expect(toCents(9.52)).toBe(952);
     expect(toCents(0)).toBeNull();
     expect(toCents('3')).toBeNull();
@@ -49,7 +49,7 @@ describe('tcgcsv', () => {
     expect(recordPriceCents({ marketPrice: null, midPrice: null, lowPrice: null })).toBeNull();
   });
 
-  it('agrupa Normal y Foil por producto y descarta registros rotos', () => {
+  it('groups Normal and Foil by product and drops broken records', () => {
     const records = parsePriceResponse({
       results: [
         { productId: 1, marketPrice: 1.5, midPrice: 2, lowPrice: 1, highPrice: 3, subTypeName: 'Normal' },
@@ -65,8 +65,8 @@ describe('tcgcsv', () => {
   });
 });
 
-describe('precios en BD', () => {
-  it('el seed guarda tcgplayer_id, precio y la foto inicial del historial', async () => {
+describe('prices in the database', () => {
+  it('the seed stores tcgplayer_id, price and the first history snapshot', async () => {
     const { db } = await setup();
     const card = await getCardById(db, 'AWK-001');
     expect(card?.tcgplayerId).toBe(1000);
@@ -77,28 +77,28 @@ describe('precios en BD', () => {
     ]);
   });
 
-  it('una foto nueva actualiza precios e historial; el seed viejo no la pisa', async () => {
+  it('a new snapshot updates prices and history; an older seed does not overwrite it', async () => {
     const { db } = await setup();
     const n = await applyPriceSnapshot(db, '2026-12-09', new Map([[1000, { normalCents: 999, foilCents: 1999 }]]));
     expect(n).toBe(1);
     const card = await getCardById(db, 'AWK-001');
     expect(card).toMatchObject({ priceNormalCents: 999, priceFoilCents: 1999, priceUpdatedAt: '2026-12-09' });
 
-    // Actualización del catálogo con precios del 2026-12-01: no debe volver al precio viejo.
+    // Catalog update with prices from 2026-12-01: must not go back to the old price.
     await seedCatalog(db, pricedSeed(2));
     expect(await getCardById(db, 'AWK-001')).toMatchObject({ priceNormalCents: 999, priceUpdatedAt: '2026-12-09' });
     expect((await getPriceHistory(db, 'AWK-001')).map((p) => p.date)).toEqual(['2026-12-01', '2026-12-09']);
   });
 
-  it('elige la fecha base de las tendencias', () => {
+  it('picks the trends base date', () => {
     expect(pickBaseDate(['2026-12-09'], 7)).toBeNull();
     expect(pickBaseDate(['2026-12-09', '2026-12-05', '2026-12-01'], 7)).toBe('2026-12-01');
     expect(pickBaseDate(['2026-12-09', '2026-12-08', '2026-12-04'], 7)).toBe('2026-12-04');
   });
 
-  it('calcula las cartas que más suben y bajan', async () => {
+  it('computes the biggest risers and fallers', async () => {
     const { db, seed } = await setup();
-    // Sube AWK-001 un 50 %, baja la segunda carta con precio un 20 %.
+    // AWK-001 rises 50%, the second priced card falls 20%.
     const priced = seed.cards
       .map((c, i) => ({ c, id: 1000 + i }))
       .filter(({ c }) => (c.priceNormalCents ?? c.priceFoilCents ?? 0) >= 100);
@@ -118,11 +118,12 @@ describe('precios en BD', () => {
     expect(trends.rising).toHaveLength(1);
     expect(trends.rising[0].change).toBeCloseTo(0.5, 2);
     expect(trends.falling[0].change).toBeCloseTo(-0.2, 2);
-    expect(formatChange(trends.rising[0].change)).toBe('+50 %');
-    expect(formatChange(-0.085)).toBe('−8,5 %');
+    expect(formatChange(trends.rising[0].change, 'es')).toBe('+50 %');
+    expect(formatChange(-0.085, 'es')).toBe('−8,5 %');
+    expect(formatChange(-0.085, 'en')).toBe('−8.5%');
   });
 
-  it('sin dos fotos no hay tendencias; las más valiosas van por precio', async () => {
+  it('no trends without two snapshots; most valuable sorts by price', async () => {
     const { db } = await setup();
     expect((await getTrends(db)).rising).toEqual([]);
     const top = await getMostValuable(db, 3);
@@ -144,7 +145,7 @@ describe('refreshPrices', () => {
     };
     const fetchFn = async (url: string, init?: { headers?: Record<string, string> }) => {
       calls.push(url);
-      // TCGCSV devuelve 401 sin User-Agent propio
+      // TCGCSV returns 401 without a custom User-Agent
       if (!init?.headers?.['User-Agent']?.startsWith('RiftScan')) {
         return { ok: false, status: 401, text: async () => '', json: async () => null };
       }
@@ -155,7 +156,7 @@ describe('refreshPrices', () => {
     return { fetchFn, calls };
   }
 
-  it('descarga, guarda y respeta el intervalo de 12 h', async () => {
+  it('downloads, stores and honors the 12 h interval', async () => {
     const { db } = await setup();
     const { fetchFn, calls } = fakeFetch('2026-12-09');
     expect(await refreshPrices(db, { fetchFn, now: day('2026-12-09') })).toEqual({
@@ -169,12 +170,12 @@ describe('refreshPrices', () => {
     expect(await refreshPrices(db, { fetchFn, now: day('2026-12-09') + 3600_000 })).toEqual({ kind: 'fresh' });
     expect(calls).toHaveLength(3);
 
-    // Pasadas 12 h, pero TCGCSV sigue en el mismo día: no se descargan los precios otra vez.
+    // 12 h later, but TCGCSV is still on the same day: prices aren't downloaded again.
     expect(await refreshPrices(db, { fetchFn, now: day('2026-12-10') })).toEqual({ kind: 'up-to-date', date: '2026-12-09' });
     expect(calls).toHaveLength(4);
   });
 
-  it('propaga errores de red sin tocar los precios', async () => {
+  it('propagates network errors without touching prices', async () => {
     const { db } = await setup();
     const before = await getCardById(db, 'AWK-001');
     const fetchFn = async () => {

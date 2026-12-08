@@ -3,7 +3,7 @@ import type { ColorValue, StyleProp, ViewStyle } from 'react-native';
 
 import { colors } from '@/theme';
 
-/** Iconos usados en la app: SF Symbols en iOS y Material Symbols en Android. */
+/** Icons used by the app: SF Symbols on iOS and Material Symbols on Android. */
 const ICONS = {
   home: { ios: 'house.fill', android: 'home' },
   scan: { ios: 'camera.viewfinder', android: 'document_scanner' },
@@ -25,6 +25,11 @@ const ICONS = {
   filter: { ios: 'line.3.horizontal.decrease.circle', android: 'tune' },
   chart: { ios: 'chart.xyaxis.line', android: 'show_chart' },
   foil: { ios: 'sparkles', android: 'auto_awesome' },
+  deck: { ios: 'rectangle.stack.fill', android: 'style' },
+  share: { ios: 'square.and.arrow.up', android: 'share' },
+  trash: { ios: 'trash', android: 'delete' },
+  edit: { ios: 'pencil', android: 'edit' },
+  warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

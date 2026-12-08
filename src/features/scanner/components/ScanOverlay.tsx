@@ -1,16 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 
 import type { ScanStatus } from '../hooks/useCardScanner';
 import type { Region } from '../phash/phash';
-
-const STATUS_COPY: Record<ScanStatus, string> = {
-  loading: 'Cargando catálogo…',
-  searching: 'Encuadra la carta dentro del marco',
-  detecting: 'Mantén la carta quieta…',
-  locked: '¡Carta detectada!',
-};
 
 const STATUS_COLOR: Record<ScanStatus, string> = {
   loading: colors.textMuted,
@@ -21,20 +15,20 @@ const STATUS_COLOR: Record<ScanStatus, string> = {
 
 interface Props {
   status: ScanStatus;
-  /** 0..1, progreso del estabilizador. */
+  /** 0..1, stabilizer progress. */
   progress: number;
-  /** Marco guía en coordenadas de la vista de cámara (ver `guideFrame`). */
+  /** Guide frame in camera view coordinates (see `guideFrame`). */
   frame: Region;
 }
 
-/** Máscara oscura con hueco en proporción de carta, esquinas guía y texto de estado. */
+/** Dark mask with a card-shaped hole, guide corners and status text. */
 export function ScanOverlay({ status, progress, frame }: Props) {
   const { x: left, y: top, width: frameW, height: frameH } = frame;
   const color = STATUS_COLOR[status];
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* Máscara: cuatro rectángulos alrededor del hueco */}
+      {/* Mask: four rectangles around the hole */}
       <View style={[styles.mask, { top: 0, left: 0, right: 0, height: top }]} />
       <View style={[styles.mask, { top: top + frameH, left: 0, right: 0, bottom: 0 }]} />
       <View style={[styles.mask, { top, left: 0, width: left, height: frameH }]} />
@@ -48,7 +42,7 @@ export function ScanOverlay({ status, progress, frame }: Props) {
       </View>
 
       <View style={[styles.pill, { top: top + frameH + spacing.lg }]}>
-        <Text style={[styles.pillText, { color }]}>{STATUS_COPY[status]}</Text>
+        <Text style={[styles.pillText, { color }]}>{t.scanner.status[status]}</Text>
         {status === 'detecting' && (
           <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: color }]} />
