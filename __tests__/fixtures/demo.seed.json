@@ -1,0 +1,122 @@
+{
+  "catalogVersion": 1,
+  "_comment": "Cartas FICTICIAS de ejemplo con el formato de Riftbound. No son cartas oficiales.",
+  "sets": [
+    { "code": "AWK", "name": "Awakening (demo)", "releaseDate": "2026-01-15", "totalCards": 120 },
+    { "code": "SHF", "name": "Shattered Fronts (demo)", "releaseDate": "2026-06-20", "totalCards": 110 }
+  ],
+  "cards": [
+    {
+      "setCode": "AWK", "collectorNumber": "001", "name": "Ember Vanguard",
+      "type": "Unit", "domain": "Fury", "rarity": "Common",
+      "energyCost": 2, "powerCost": 0, "might": 3,
+      "rulesText": "Accelerate. When I attack, deal 1 to an enemy unit here.",
+      "artist": "Demo Artist A", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 15, "priceFoilCents": 90
+    },
+    {
+      "setCode": "AWK", "collectorNumber": "007", "name": "Cinderborn Warlord",
+      "type": "Unit", "domain": "Fury", "rarity": "Epic",
+      "energyCost": 6, "powerCost": 2, "might": 7,
+      "rulesText": "When I conquer, ready all other friendly Fury units.",
+      "artist": "Demo Artist B", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 1850, "priceFoilCents": 5400
+    },
+    {
+      "setCode": "AWK", "collectorNumber": "014", "name": "Tidewhisper Sage",
+      "type": "Unit", "domain": "Calm", "rarity": "Uncommon",
+      "energyCost": 3, "powerCost": 0, "might": 2,
+      "rulesText": "When you play me, draw 1. Hidden.",
+      "artist": "Demo Artist C", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 45, "priceFoilCents": 220
+    },
+    {
+      "setCode": "AWK", "collectorNumber": "022", "name": "Still Water Ward",
+      "type": "Spell", "domain": "Calm", "rarity": "Common",
+      "energyCost": 1, "powerCost": 0, "might": null,
+      "rulesText": "Reaction. Give a friendly unit +0/+3 this turn.",
+      "artist": "Demo Artist A", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 10, "priceFoilCents": 60
+    },
+    {
+      "setCode": "AWK", "collectorNumber": "031", "name": "Arcane Cartographer",
+      "type": "Unit", "domain": "Mind", "rarity": "Rare",
+      "energyCost": 4, "powerCost": 1, "might": 3,
+      "rulesText": "When you play a spell, look at the top 2 cards of your deck. Put one into your hand.",
+      "artist": "Demo Artist D", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 320, "priceFoilCents": 1100
+    },
+    {
+      "setCode": "AWK", "collectorNumber": "045", "name": "Ironhide Brawler",
+      "type": "Unit", "domain": "Body", "rarity": "Common",
+      "energyCost": 3, "powerCost": 0, "might": 4,
+      "rulesText": "Tank.",
+      "artist": "Demo Artist E", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 12, "priceFoilCents": 75
+    },
+    {
+      "setCode": "AWK", "collectorNumber": "060", "name": "Gauntlet of the Unbroken",
+      "type": "Gear", "domain": "Body", "rarity": "Uncommon",
+      "energyCost": 2, "powerCost": 0, "might": null,
+      "rulesText": "Equip 1. Equipped unit gets +2 might.",
+      "artist": "Demo Artist B", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 60, "priceFoilCents": 260
+    },
+    {
+      "setCode": "AWK", "collectorNumber": "099", "name": "Fury Rune",
+      "type": "Rune", "domain": "Fury", "rarity": "Common",
+      "energyCost": null, "powerCost": null, "might": null,
+      "rulesText": "Exhaust: Add 1 energy. Recycle: Add 1 Fury power.",
+      "artist": "Demo Artist F", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 5, "priceFoilCents": 40
+    },
+    {
+      "setCode": "SHF", "collectorNumber": "003", "name": "Veyra, the Shardcaller",
+      "type": "Legend", "domain": "Chaos", "rarity": "Rare",
+      "energyCost": null, "powerCost": null, "might": null,
+      "rulesText": "Exhaust: The next spell you play this turn costs 1 less.",
+      "artist": "Demo Artist G", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 950, "priceFoilCents": 3200
+    },
+    {
+      "setCode": "SHF", "collectorNumber": "018", "name": "Rift Saboteur",
+      "type": "Unit", "domain": "Chaos", "rarity": "Uncommon",
+      "energyCost": 2, "powerCost": 1, "might": 2,
+      "rulesText": "Hidden. When I'm revealed, discard a random card from the opponent's hand.",
+      "artist": "Demo Artist H", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 80, "priceFoilCents": 340
+    },
+    {
+      "setCode": "SHF", "collectorNumber": "027", "name": "Sentinel of the Bastion",
+      "type": "Unit", "domain": "Order", "rarity": "Common",
+      "energyCost": 4, "powerCost": 0, "might": 5,
+      "rulesText": "Deflect.",
+      "artist": "Demo Artist E", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 18, "priceFoilCents": 95
+    },
+    {
+      "setCode": "SHF", "collectorNumber": "033", "name": "Decree of Silence",
+      "type": "Spell", "domain": "Order", "rarity": "Rare",
+      "energyCost": 3, "powerCost": 1, "might": null,
+      "rulesText": "Action. Counter a spell with cost 4 or less.",
+      "artist": "Demo Artist C", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 410, "priceFoilCents": 1500
+    },
+    {
+      "setCode": "SHF", "collectorNumber": "050", "name": "Shattered Spire",
+      "type": "Battlefield", "domain": "Colorless", "rarity": "Uncommon",
+      "energyCost": null, "powerCost": null, "might": null,
+      "rulesText": "When you hold here, draw 1.",
+      "artist": "Demo Artist I", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 35, "priceFoilCents": 150
+    },
+    {
+      "setCode": "SHF", "collectorNumber": "100a", "name": "Cinderborn Warlord",
+      "type": "Unit", "domain": "Fury", "rarity": "Showcase",
+      "energyCost": 6, "powerCost": 2, "might": 7,
+      "rulesText": "When I conquer, ready all other friendly Fury units.",
+      "artist": "Demo Artist J", "imageUrl": null, "artPhash": null,
+      "priceNormalCents": 6500, "priceFoilCents": 14500
+    }
+  ]
+}

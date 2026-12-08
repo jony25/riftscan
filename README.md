@@ -13,7 +13,7 @@ Escáner de cartas de **Riftbound** para Android/iOS: apunta con la cámara, rec
   - Confianza baja → «¿Es esta carta?» con las 3 candidatas más probables.
 - **Ficha** en bottom sheet: imagen, datos, reglas, precio normal/foil y **+ Añadir a colección** (cantidad, estado NM–DMG, foil/normal).
 - **Colección** en cuadrícula o lista, con buscador, filtros por set, rareza y dominio, orden y **valor total**.
-- Todo offline: SQLite local. El catálogo incluido son **14 cartas ficticias** de ejemplo.
+- Todo offline: SQLite local. Incluye el **catálogo real** de Riftbound (1320 cartas, importado de [Riftcodex](https://riftcodex.com)); las imágenes se cargan desde los servidores de Riot.
 
 ## Stack
 
@@ -63,14 +63,13 @@ En el plan gratuito las builds se cortan a los 45 min; el perfil `development` c
 
 ## Probar el escáner
 
-Con el catálogo demo no hay cartas físicas: escribe o imprime un texto con el código y apunta la cámara. Por ejemplo:
+Apunta la cámara a una carta física de Riftbound (o a una foto en otra pantalla). Sin cartas a mano, sirve un texto escrito con el código, por ejemplo:
 
 | Texto | Carta |
 |---|---|
-| `AWK · 007/120` | Cinderborn Warlord (Épica) |
-| `SHF 033/110` | Decree of Silence (Rara) |
-| `SHF · 100a/110` | Cinderborn Warlord (Showcase) |
-| `Tidewhisper Sage` | por nombre (AWK-014) |
+| `UNL · 121/219` | Bewitching Spirit |
+| `UNL · 229*/219` | Vi - Piltover Enforcer (firmada) |
+| `Bewitching Spirit` | por nombre |
 
 ## Desarrollo
 
@@ -80,14 +79,14 @@ npm run typecheck   # tsc --noEmit
 npm run lint        # expo lint
 ```
 
-- Para usar el **catálogo real**, sustituye `src/db/seed/cards.seed.json` (mismo formato) y sube `catalogVersion`. No incluyas imágenes de cartas en el repositorio: usa `imageUrl`.
-- Para el respaldo pHash: `npm run phash:catalog -- <carpeta-con-jpg> --write` (imágenes `AWK-007.jpg` de la carta completa).
+- **Actualizar el catálogo** (sets nuevos, erratas): `npm run catalog:import` (o `-- --dry-run` para ver los cambios). Regenera `src/db/seed/cards.seed.json` desde Riftcodex y sube `catalogVersion`; la app lo aplica al arrancar sin tocar la colección. No incluyas imágenes de cartas en el repositorio: se usa `imageUrl`.
+- Para el respaldo pHash: `npm run phash:catalog -- <carpeta-con-jpg> --write` (imágenes `OGN-007.jpg` de la carta completa, fuera del repo).
 
 ## Aviso legal
 
 RiftScan isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
-Las cartas del catálogo de ejemplo son ficticias. Los precios son estimaciones orientativas.
+Datos de cartas: [Riftcodex](https://riftcodex.com). Los precios son estimaciones orientativas.
 
 ## Licencia
 

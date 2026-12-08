@@ -32,6 +32,9 @@ export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
           <View style={styles.badges}>
             <Badge text={labels.rarity[card.rarity]} color={rarityColors[card.rarity]} />
             <Badge text={labels.domain[card.domain]} color={domainColors[card.domain]} />
+            {card.domainSecondary && (
+              <Badge text={labels.domain[card.domainSecondary]} color={domainColors[card.domainSecondary]} />
+            )}
           </View>
           {stats.length > 0 && (
             <View style={styles.stats}>

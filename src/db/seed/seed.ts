@@ -10,6 +10,8 @@ export interface SeedCard {
   name: string;
   type: CardType;
   domain: Domain;
+  /** Opcional en el JSON: ausente = una sola facción. */
+  domainSecondary?: Domain | null;
   rarity: Rarity;
   energyCost: number | null;
   powerCost: number | null;
@@ -46,6 +48,9 @@ export function parseSeedFile(raw: unknown): SeedFile {
     if (!setCodes.has(card.setCode)) throw new Error(`Seed: ${ref} usa un set inexistente`);
     if (!includes(CARD_TYPES, card.type)) throw new Error(`Seed: ${ref} tipo inválido '${card.type}'`);
     if (!includes(DOMAINS, card.domain)) throw new Error(`Seed: ${ref} dominio inválido '${card.domain}'`);
+    if (card.domainSecondary != null && !includes(DOMAINS, card.domainSecondary)) {
+      throw new Error(`Seed: ${ref} dominio secundario inválido '${card.domainSecondary}'`);
+    }
     if (!includes(RARITIES, card.rarity)) throw new Error(`Seed: ${ref} rareza inválida '${card.rarity}'`);
   }
   return file;
@@ -78,13 +83,13 @@ export async function seedCatalog(db: Db, raw: unknown = seedJson): Promise<bool
     for (const card of seed.cards) {
       const collectorNumber = padCollectorNumber(card.collectorNumber);
       await db.runAsync(
-        `INSERT INTO cards (id, set_code, collector_number, name, name_normalized, type, domain, rarity,
+        `INSERT INTO cards (id, set_code, collector_number, name, name_normalized, type, domain, domain_secondary, rarity,
            energy_cost, power_cost, might, rules_text, artist, image_url, art_phash,
            price_normal_cents, price_foil_cents, price_updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, name_normalized = excluded.name_normalized, type = excluded.type,
-           domain = excluded.domain, rarity = excluded.rarity, energy_cost = excluded.energy_cost,
+           domain = excluded.domain, domain_secondary = excluded.domain_secondary, rarity = excluded.rarity, energy_cost = excluded.energy_cost,
            power_cost = excluded.power_cost, might = excluded.might, rules_text = excluded.rules_text,
            artist = excluded.artist, image_url = excluded.image_url, art_phash = excluded.art_phash,
            price_normal_cents = excluded.price_normal_cents, price_foil_cents = excluded.price_foil_cents,
@@ -97,6 +102,7 @@ export async function seedCatalog(db: Db, raw: unknown = seedJson): Promise<bool
           normalizeText(card.name),
           card.type,
           card.domain,
+          card.domainSecondary ?? null,
           card.rarity,
           card.energyCost,
           card.powerCost,

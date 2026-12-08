@@ -17,16 +17,18 @@ import {
   setQuantity,
 } from '@/db/repositories/collection.repo';
 import { recordScan } from '@/db/repositories/scans.repo';
-import seedJson from '@/db/seed/cards.seed.json';
+import realSeed from '@/db/seed/cards.seed.json';
 import { parseSeedFile, seedCatalog } from '@/db/seed/seed';
+import type { Db } from '@/db/types';
 import { makeCardId, normalizeText, padCollectorNumber } from '@/utils/normalize';
 
+import seedJson from './fixtures/demo.seed.json';
 import { createTestDb } from './helpers/nodeDb';
 
 async function setup() {
   const db = createTestDb();
   await runMigrations(db);
-  await seedCatalog(db);
+  await seedCatalog(db, seedJson);
   return db;
 }
 
@@ -39,6 +41,8 @@ describe('normalize', () => {
     expect(padCollectorNumber('7')).toBe('007');
     expect(padCollectorNumber('100A')).toBe('100a');
     expect(makeCardId('awk', '7')).toBe('AWK-007');
+    expect(padCollectorNumber('229*')).toBe('229*');
+    expect(padCollectorNumber('OGN-137')).toBe('OGN-137');
   });
 });
 
@@ -49,14 +53,72 @@ describe('migraciones', () => {
     expect(await runMigrations(db)).toBe(MIGRATIONS.length);
     db.close();
   });
+
+  it('002 conserva colección e historial al reconstruir cards', async () => {
+    const db = createTestDb();
+    await runMigrations(db, MIGRATIONS.slice(0, 1));
+    // Estado de una instalación con el esquema v1 (el seed actual ya escribe columnas de la v2).
+    await db.execAsync(`
+      INSERT INTO sets (code, name, total_cards) VALUES ('AWK', 'Awakening', 120);
+      INSERT INTO cards (id, set_code, collector_number, name, name_normalized, type, domain, rarity)
+        VALUES ('AWK-007', 'AWK', '007', 'Cinderborn Warlord', 'cinderborn warlord', 'Unit', 'Fury', 'Epic');
+    `);
+    await addToCollection(db, { cardId: 'AWK-007', quantity: 3, condition: 'LP', isFoil: true });
+    await recordScan(db, { cardId: 'AWK-007', method: 'ocr_code', confidence: 0.95, rawText: 'AWK 007/120' });
+
+    expect(await runMigrations(db)).toBe(MIGRATIONS.length);
+    expect(await getOwnedCount(db, 'AWK-007')).toBe(3);
+    expect((await getCardById(db, 'AWK-007'))?.domainSecondary).toBeNull();
+    const scans = await db.getAllAsync<{ card_id: string }>('SELECT card_id FROM scan_history', []);
+    expect(scans).toEqual([{ card_id: 'AWK-007' }]);
+    // Las FK siguen apuntando a la tabla reconstruida.
+    await db.runAsync('DELETE FROM cards WHERE id = ?', ['AWK-007']);
+    expect(await getOwnedCount(db, 'AWK-007')).toBe(0);
+    expect(await db.getAllAsync('SELECT card_id FROM scan_history', [])).toEqual([{ card_id: null }]);
+    const fk = await db.getAllAsync('PRAGMA foreign_key_check', []);
+    expect(fk).toEqual([]);
+    db.close();
+  });
+});
+
+describe('catálogo real (Riftcodex)', () => {
+  let db: Db & { close(): void };
+  beforeAll(async () => {
+    db = createTestDb();
+    await runMigrations(db);
+    await seedCatalog(db);
+  });
+  afterAll(() => db.close());
+
+  it('valida y se carga entero, con ids únicos', async () => {
+    const seed = parseSeedFile(realSeed);
+    expect(seed.cards.length).toBeGreaterThan(1000);
+    expect(await getMatchIndex(db)).toHaveLength(seed.cards.length);
+  });
+
+  it('incluye promos, cartas bicolor y firmadas', async () => {
+    const promo = await db.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM cards WHERE rarity = 'Promo'", []);
+    expect(promo?.n).toBeGreaterThan(0);
+    const legend = await getCardById(db, 'UNL-229*');
+    expect(legend?.name).toBe('Vi - Piltover Enforcer');
+    expect(legend?.domain).toBe('Fury');
+    expect(legend?.domainSecondary).toBe('Order');
+  });
+
+  it('el filtro de dominio incluye el dominio secundario', async () => {
+    await addToCollection(db, { cardId: 'UNL-229*', quantity: 1, condition: 'NM', isFoil: false });
+    expect((await listCollection(db, { domain: 'Order' })).map((e) => e.cardId)).toEqual(['UNL-229*']);
+    expect((await listCollection(db, { domain: 'Fury' })).map((e) => e.cardId)).toEqual(['UNL-229*']);
+    expect(await listCollection(db, { domain: 'Calm' })).toEqual([]);
+  });
 });
 
 describe('seed', () => {
   it('carga el catálogo de prueba una sola vez', async () => {
     const db = createTestDb();
     await runMigrations(db);
-    expect(await seedCatalog(db)).toBe(true);
-    expect(await seedCatalog(db)).toBe(false);
+    expect(await seedCatalog(db, seedJson)).toBe(true);
+    expect(await seedCatalog(db, seedJson)).toBe(false);
     const index = await getMatchIndex(db);
     expect(index).toHaveLength(seedJson.cards.length);
     expect(index.length).toBeGreaterThanOrEqual(10);

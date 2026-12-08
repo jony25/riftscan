@@ -4,7 +4,7 @@ Documento de traspaso para retomar el proyecto (en otro PC, otra persona u otra 
 Las reglas de arquitectura y convenciones están en [CLAUDE.md](CLAUDE.md); la instalación y compilación, en [README.md](README.md).
 Este archivo cuenta **dónde estamos, qué falta y qué hemos aprendido**. Mantenlo al día al cerrar cada bloque de trabajo.
 
-_Última actualización: 2026-12-07._
+_Última actualización: 2026-12-08._
 
 ---
 
@@ -15,17 +15,19 @@ MVP completo en código. **Aún no se ha probado en un móvil real.**
 | Área | Estado |
 |---|---|
 | Proyecto Expo SDK 58 / RN 0.88 / TS strict, rutas con expo-router | ✅ |
-| SQLite: migración `001_init`, seed de 14 cartas ficticias (AWK, SHF), repositorios | ✅ con tests |
+| SQLite: migraciones `001_init` y `002_promo_secondary_domain`, repositorios | ✅ con tests |
+| **Catálogo real**: 1320 cartas, 8 sets (OGN, OGS, SFD, UNL, VEN + promos OPP, PR, JDG) importadas de Riftcodex | ✅ con tests |
 | Parser OCR, matcher (código/nombre), estabilizador 3 de 5 | ✅ con tests |
 | pHash (DCT, Hamming, recorte de ilustración), geometría del marco guía | ✅ con tests |
 | Pantalla Escáner: OCR en vivo (frame output), captura manual, respaldo pHash automático | ✅ sin probar en dispositivo |
 | Bottom sheet de ficha + «+ Añadir a colección» + «¿Es esta carta?» | ✅ sin probar en dispositivo |
 | Colección: cuadrícula/lista, buscador, filtros set/rareza/dominio, orden, valor total | ✅ sin probar en dispositivo |
 | Ficha completa `card/[id]` (editar/quitar copias) | ✅ sin probar en dispositivo |
-| Catálogo real, precios reales, imágenes | ❌ (seed demo) |
+| Imágenes | ✅ URL remota de Riot (sin copiar al repo) |
+| Precios reales, `art_phash` del catálogo | ❌ (todo `null`) |
 | iOS | ❌ nunca compilado |
 
-Verificación actual: `npm test` (35 tests), `npm run typecheck`, `npm run lint` y `npx expo export --platform android` pasan limpios.
+Verificación actual: `npm test` (42 tests), `npm run typecheck`, `npm run lint` y `npx expo export --platform android` pasan limpios.
 
 ### Recursos
 
@@ -65,9 +67,13 @@ Checklist (anotar resultados aquí o en issues):
 
 - [ ] La app arranca, pide permiso de cámara y muestra la previsualización.
 - [ ] El marco guía queda centrado y proporcionado (63×88) en el área de la pestaña.
-- [ ] **OCR en vivo:** con `AWK · 007/120` en papel o en otra pantalla, la barra de progreso avanza y se abre la ficha de *Cinderborn Warlord*. Si no detecta nada, revisar `outputOrientation: 'portrait'` en `ScannerScreen.tsx` (probar sin la opción o con otra orientación) y loguear `result.text`.
-- [ ] **Por nombre:** `Tidewhisper Sage` → AWK-014.
-- [ ] **Confianza baja:** `Cinderborn Warlord` sin código → debería preguntar «¿Es esta carta?» (dos cartas comparten nombre: AWK-007 y SHF-100a).
+> El catálogo ya es el real: se prueba con **cartas físicas** de Riftbound (o fotos en otra pantalla).
+> Si el móvil tenía instalada la versión con el seed demo, borrar los datos de la app (las cartas AWK/SHF no se eliminan solas).
+
+- [ ] **OCR en vivo:** con una carta real, la barra de progreso avanza y se abre su ficha. Anotar **cómo se imprime el código** (¿`OGN · 042/298`? ¿la firmada lleva `*` o `★`?) y ajustar `CODE_RE` si difiere. Si no detecta nada, revisar `outputOrientation: 'portrait'` en `ScannerScreen.tsx` y loguear `result.text`.
+- [ ] **Por nombre:** tapar el código. Ojo con los campeones: el nombre guardado es `Vi - Piltover Enforcer`, pero en la carta «VI» y «PILTOVER ENFORCER» pueden ir en líneas separadas (ver pendiente 4).
+- [ ] **Confianza baja / variantes:** una carta con arte alternativo comparte nombre con la normal → debería preguntar «¿Es esta carta?».
+- [ ] **Promos (OPP/PR/JDG):** comprobar qué código llevan impreso. Hoy se guardan como `OPP-OGN-137`; si el código impreso es el del set base, el OCR abrirá la carta base (aceptable, pero apuntarlo).
 - [ ] Botón de captura: con texto válido abre la ficha; sin texto muestra el aviso.
 - [ ] Bottom sheet: se abre/cierra con animación, arrastrar el asa lo cierra, botón atrás de Android lo cierra.
 - [ ] «+ Añadir a colección» suma cantidades (mismo estado/foil/idioma) y la pestaña Colección se actualiza al volver.
@@ -81,15 +87,14 @@ Checklist (anotar resultados aquí o en issues):
 
 ### Alta
 1. **Resultados de la prueba en dispositivo** (sección 3) y correcciones.
-2. **Catálogo real.** Importar desde [Riftcodex](https://riftcodex.com) (API JSON gratuita, sin clave) u otra fuente abierta (`riftbound-tcg-data`, dataset de Hugging Face).
-   - Escribir `scripts/import-catalog.mjs` que genere `cards.seed.json` con el mismo formato (validado por `parseSeedFile`) y suba `catalogVersion`.
-   - Mapear tipos, dominios y rarezas a los enums de `src/types/domain.ts`. Si la fuente tiene valores nuevos (p.ej. otra rareza), añadir **migración 002** que amplíe los `CHECK` (no editar la 001).
-   - Usar `imageUrl` remota; **no** subir imágenes de cartas al repo (política de Riot).
-   - Comprobar el formato real del código impreso en las cartas y ajustar `CODE_RE` en `parseCardText.ts` si difiere de `SET · 000/000`.
+2. ~~Catálogo real~~ ✅ (2026-12-08, `npm run catalog:import`). Queda: comprobar en cartas físicas el formato del código impreso (sección 3).
 3. **`art_phash` del catálogo real:** descargar imágenes a una carpeta local (fuera del repo) y ejecutar `npm run phash:catalog -- <carpeta> --write`. Calibrar `ART_REGION` en `phash/phash.ts` con cartas reales y validar la distancia ≤ 10 con fotos de foils.
 
 ### Media
-4. **Orientación de la foto en el pHash** (`hashPhoto.ts`, `needsRotation` + `rotate(90)`): verificar el sentido con EXIF real de Vision Camera v5; añadir test si se cambia la lógica.
+4. **Nombres de campeón en dos líneas:** el OCR por nombre compara línea a línea; para `Vi - Piltover Enforcer` habría que probar también la unión de dos líneas consecutivas en `parseCardText`/`matchCard`. Confirmar antes en dispositivo cómo lo devuelve ML Kit.
+4b. **Iconos en el texto de reglas:** Riftcodex usa marcadores como `:rb_exhaust:`, `:rb_energy_2:`. `CardDetails` los muestra tal cual; sustituirlos por iconos o texto («[Agotar]»).
+4c. **Arranque con 1320 cartas:** el primer seed hace ~1300 `runAsync` en una transacción. Medir en el móvil; si tarda, usar `prepareAsync` (sentencia preparada) en `seedCatalog`.
+4d. **Orientación de la foto en el pHash** (`hashPhoto.ts`, `needsRotation` + `rotate(90)`): verificar el sentido con EXIF real de Vision Camera v5; añadir test si se cambia la lógica.
 5. **OCR solo en el marco guía:** `react-native-vision-camera-mlkit` acepta `roi`; limitarlo al rectángulo de `guideFrame` reduce ruido y CPU. Requiere convertir coordenadas de vista a frame (similar a `viewRectToPhoto`).
 6. **Precios reales:** fuente de precios (Cardmarket/TCGplayer u otra) con actualización periódica; guardar en `price_*_cents` + `price_updated_at`. Valorar si requiere red (romper offline-first solo para refrescar precios).
 7. **Búsqueda manual** de cartas (cuando el escáner falla): `searchCardsByName` ya existe en el repo; falta la UI (p.ej. botón «Buscar» en el escáner que abra una lista y registre `method = 'manual'`).
@@ -106,6 +111,15 @@ Checklist (anotar resultados aquí o en issues):
 ---
 
 ## 5. Decisiones y lecciones aprendidas
+
+- **Catálogo (Riftcodex):** `scripts/import-catalog.mjs` descarga `/cards` (paginado) y `/sets` y reescribe `cards.seed.json` (una carta por línea; sube `catalogVersion` solo si cambia algo; conserva `artPhash` y precios por id). Particularidades de la API:
+  - **Registros duplicados**: la API devuelve versiones antiguas de algunas cartas (sin `tcgplayer_id`, a veces con nombre sin campeón). Se descartan si hay una con `tcgplayer_id` para el mismo `riftbound_id` + imagen.
+  - **Número de coleccionista** = parte central de `riftbound_id`: `042a` (arte alternativo), `229*` (firmada), `t03`/`r03`/`sp4` (tokens, runas, especiales). Las versiones *Overnumbered* tienen número > total del set.
+  - **Sets de promos** (OPP, PR, JDG) reimprimen cartas con el número del set original: su número lleva el set de origen (`OPP-OGN-137`). Las versiones *Metal* comparten `riftbound_id` e imagen con la normal: sufijo `-m` (`OPP-OGN-259-m`).
+  - El nombre se guarda sin la etiqueta de variante (`(Signature)`, `(Alternate Art)`, `(Metal)`…).
+  - 241 cartas son **bicolor**: `domain` = primero, `domain_secondary` = segundo. El filtro por dominio mira ambos.
+- **Migración 002 (reconstruir `cards`)**: SQLite no permite cambiar un `CHECK`. Con `foreign_keys = ON` dentro de la transacción, `DROP TABLE cards` hace un DELETE implícito con cascada: las tablas hijas nuevas deben apuntar a `cards_new` (el RENAME las reescribe). El primer intento, con las hijas apuntando a `cards`, **vaciaba la colección**; lo detectó el test de migración. Para futuras reconstrucciones, seguir el mismo patrón y el mismo test.
+- **Tests:** el seed demo vive en `__tests__/fixtures/demo.seed.json`; los tests de repos lo pasan explícitamente a `seedCatalog`. El seed real se valida en su propio `describe`.
 
 - **Límite de 45 min en EAS gratuito.** La compilación C++ es el cuello de botella. Las dos primeras builds se cortaron por tiempo. Lo que lo arregló:
   - Perfil `development` solo `arm64-v8a` (`ORG_GRADLE_PROJECT_reactNativeArchitectures` en `eas.json`).

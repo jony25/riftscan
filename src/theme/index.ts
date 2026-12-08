@@ -35,6 +35,7 @@ export const rarityColors: Record<Rarity, string> = {
   Rare: '#5B8DEF',
   Epic: '#B36BF0',
   Showcase: '#E8C547',
+  Promo: '#E86FA8',
 };
 
 export const domainColors: Record<Domain, string> = {
@@ -49,7 +50,7 @@ export const domainColors: Record<Domain, string> = {
 
 /** Textos de UI en español para los enums del dominio (los valores en BD siguen en inglés). */
 export const labels = {
-  rarity: { Common: 'Común', Uncommon: 'Infrecuente', Rare: 'Rara', Epic: 'Épica', Showcase: 'Showcase' },
+  rarity: { Common: 'Común', Uncommon: 'Infrecuente', Rare: 'Rara', Epic: 'Épica', Showcase: 'Showcase', Promo: 'Promo' },
   domain: {
     Fury: 'Furia',
     Calm: 'Calma',

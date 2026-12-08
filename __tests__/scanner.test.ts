@@ -19,6 +19,9 @@ describe('parseCardText', () => {
     ['SHF 100a/110', { setCode: 'SHF', number: '100a' }],
     ['AWK-OO7/12O', { setCode: 'AWK', number: '007' }],
     ['Artist: X   SHF 027/11O', { setCode: 'SHF', number: '027' }],
+    ['UNL · 229*/219', { setCode: 'UNL', number: '229*' }],
+    ['UNL 229★ / 219', { setCode: 'UNL', number: '229*' }],
+    ['OGN · 042a/298', { setCode: 'OGN', number: '042a' }],
   ])('lee el código en %p', (text, expected) => {
     expect(parseCardText(text).code).toEqual(expected);
   });

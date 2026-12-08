@@ -95,8 +95,8 @@ function buildWhere(filters: CollectionFilters): { where: string; params: SqlPar
     params.push(filters.rarity);
   }
   if (filters.domain) {
-    clauses.push('c.domain = ?');
-    params.push(filters.domain);
+    clauses.push('(c.domain = ? OR c.domain_secondary = ?)');
+    params.push(filters.domain, filters.domain);
   }
   return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
 }

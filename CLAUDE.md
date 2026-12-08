@@ -42,7 +42,7 @@ src/
     migrations/               # 001_init.ts, 002_*.ts … (array ordenado en index.ts)
     repositories/             # cards.repo.ts, collection.repo.ts, scans.repo.ts, mappers.ts
     seed/
-      cards.seed.json         # Catálogo de prueba (cartas ficticias)
+      cards.seed.json         # Catálogo real (generado por scripts/import-catalog.mjs; no editar a mano)
       seed.ts                 # Upsert de sets + cartas si sube catalogVersion
   features/
     scanner/
@@ -72,6 +72,7 @@ src/
   types/                      # Tipos de dominio (Card, CollectionItem…)
   utils/                      # normalize.ts, levenshtein.ts, currency.ts
 scripts/
+  import-catalog.mjs          # Descarga el catálogo de Riftcodex → cards.seed.json
   compute-art-phash.mjs       # Calcula art_phash del catálogo a partir de imágenes (mismo código que la app)
 __tests__/                    # Tests de lógica pura (parser, pHash, geometría, matcher, repos)
 ```
@@ -112,7 +113,8 @@ CREATE TABLE cards (
   name_normalized   TEXT NOT NULL,          -- minúsculas, sin tildes ni signos (búsqueda/fuzzy)
   type              TEXT NOT NULL CHECK (type IN ('Unit','Spell','Gear','Rune','Legend','Battlefield')),
   domain            TEXT NOT NULL,          -- facción: Fury, Calm, Mind, Body, Chaos, Order, Colorless
-  rarity            TEXT NOT NULL CHECK (rarity IN ('Common','Uncommon','Rare','Epic','Showcase')),
+  domain_secondary  TEXT,                   -- segunda facción de las cartas bicolor (migración 002)
+  rarity            TEXT NOT NULL CHECK (rarity IN ('Common','Uncommon','Rare','Epic','Showcase','Promo')),
   energy_cost       INTEGER,
   power_cost        INTEGER,
   might             INTEGER,
@@ -189,6 +191,7 @@ npm start                    # Metro para el dev build (expo start --dev-client)
 npm test                     # jest (preset jest-expo)
 npm run typecheck            # tsc --noEmit
 npm run lint                 # expo lint (eslint-config-expo, incluye reglas del React Compiler)
+npm run catalog:import [-- --dry-run]         # catálogo real desde Riftcodex (sube catalogVersion)
 npm run phash:catalog -- <carpeta> [--write]   # art_phash desde imágenes de cartas
 npx expo install <pkg>       # SIEMPRE en lugar de npm install <pkg>
 ```
@@ -203,4 +206,6 @@ npx expo install <pkg>       # SIEMPRE en lugar de npm install <pkg>
 
 ## Datos de prueba
 
-`src/db/seed/cards.seed.json` contiene cartas **ficticias** de ejemplo inspiradas en el formato de Riftbound (no son cartas oficiales). `art_phash` puede ser `null` en el seed hasta disponer de imágenes reales; el pipeline debe tolerarlo y depender solo del OCR.
+`src/db/seed/cards.seed.json` es el **catálogo real** importado de Riftcodex (`npm run catalog:import`); `image_url` apunta a los servidores de Riot. `art_phash` y precios son `null` hasta calcularlos; el pipeline debe tolerarlo y depender solo del OCR.
+
+Los tests de repositorios usan cartas **ficticias** de `__tests__/fixtures/demo.seed.json` (AWK, SHF), pasadas explícitamente a `seedCatalog`.

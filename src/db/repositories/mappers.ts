@@ -7,6 +7,7 @@ export interface CardRow {
   name: string;
   type: string;
   domain: string;
+  domain_secondary: string | null;
   rarity: string;
   energy_cost: number | null;
   power_cost: number | null;
@@ -39,7 +40,7 @@ export interface CollectionItemRow {
 }
 
 /** Columnas de `cards` con alias `c.` para JOINs. Mantener en sincronía con CardRow. */
-export const CARD_COLUMNS = `c.id, c.set_code, c.collector_number, c.name, c.type, c.domain, c.rarity,
+export const CARD_COLUMNS = `c.id, c.set_code, c.collector_number, c.name, c.type, c.domain, c.domain_secondary, c.rarity,
   c.energy_cost, c.power_cost, c.might, c.rules_text, c.artist, c.image_url, c.art_phash,
   c.price_normal_cents, c.price_foil_cents, c.price_updated_at`;
 
@@ -52,6 +53,7 @@ export function mapCard(row: CardRow): Card {
     name: row.name,
     type: row.type as CardType,
     domain: row.domain as Domain,
+    domainSecondary: row.domain_secondary as Domain | null,
     rarity: row.rarity as Rarity,
     energyCost: row.energy_cost,
     powerCost: row.power_cost,

@@ -4,7 +4,7 @@ export type CardType = (typeof CARD_TYPES)[number];
 export const DOMAINS = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'] as const;
 export type Domain = (typeof DOMAINS)[number];
 
-export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase'] as const;
+export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'] as const;
 export type Rarity = (typeof RARITIES)[number];
 
 export const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DMG'] as const;
@@ -26,6 +26,8 @@ export interface Card {
   name: string;
   type: CardType;
   domain: Domain;
+  /** Segundo dominio de las cartas bicolor (p.ej. leyendas Fury/Order). */
+  domainSecondary: Domain | null;
   rarity: Rarity;
   energyCost: number | null;
   powerCost: number | null;

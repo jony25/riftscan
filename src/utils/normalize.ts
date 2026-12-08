@@ -11,11 +11,14 @@ export function normalizeText(input: string): string {
     .trim();
 }
 
-/** Rellena el número de coleccionista a 3 dígitos conservando sufijos ('7a' → '007a'). */
+/**
+ * Rellena el número de coleccionista a 3 dígitos conservando sufijos:
+ * '7a' → '007a' (arte alternativo), '229*' → '229*' (firmada).
+ */
 export function padCollectorNumber(raw: string): string {
-  const match = /^(\d+)([a-z]?)$/i.exec(raw.trim());
+  const match = /^(\d+)([a-z]?)(\*?)$/i.exec(raw.trim());
   if (!match) return raw.trim();
-  return match[1].padStart(3, '0') + match[2].toLowerCase();
+  return match[1].padStart(3, '0') + match[2].toLowerCase() + match[3];
 }
 
 export function makeCardId(setCode: string, collectorNumber: string): string {

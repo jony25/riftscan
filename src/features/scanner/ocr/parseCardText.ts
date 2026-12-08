@@ -8,10 +8,11 @@ export interface ParsedCardText {
 }
 
 /**
- * Formato impreso: "AWK · 007/120", "AWK-7/120", "awk 100a / 110".
+ * Formato impreso: "OGN · 007/298", "OGN-7/298", "sfd 089a / 221", "UNL 229* / 219" (firmada).
+ * El asterisco de las firmadas puede leerse como ★/☆ y se normaliza a '*'.
  * ML Kit confunde a menudo O↔0, I/l↔1 y S↔5 en la parte numérica: se corrige antes de validar.
  */
-const CODE_RE = /\b([a-z]{3})\s*[-·•.:]?\s*([0-9oils]{1,3})([a-z]?)\s*\/\s*([0-9oils]{1,3})\b/i;
+const CODE_RE = /\b([a-z]{3})\s*[-·•.:]?\s*([0-9oils]{1,3})([a-z]?[*★☆]?)\s*\/\s*([0-9oils]{1,3})\b/i;
 
 const DIGIT_FIXES: Record<string, string> = { o: '0', i: '1', l: '1', s: '5' };
 
@@ -35,7 +36,7 @@ export function parseCardText(raw: string): ParsedCardText {
     const number = fixDigits(m[2]);
     const total = fixDigits(m[4]);
     if (/^\d+$/.test(number) && /^\d+$/.test(total) && Number(total) > 0) {
-      code = { setCode: m[1].toUpperCase(), number: padCollectorNumber(number + m[3].toLowerCase()) };
+      code = { setCode: m[1].toUpperCase(), number: padCollectorNumber(number + m[3].toLowerCase().replace(/[★☆]/, '*')) };
       break;
     }
   }
