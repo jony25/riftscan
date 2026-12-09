@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Component, Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -22,6 +22,7 @@ import {
 import { processImageTextRecognition, useTextRecognition } from 'react-native-vision-camera-mlkit';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { CardSheet } from '@/features/card-detail/CardSheet';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -230,13 +231,44 @@ function ScannerCamera() {
           {capturing ? <ActivityIndicator color={colors.background} /> : <View style={styles.shutterInner} />}
         </Pressable>
       )}
+      {!hit && (
+        <>
+          <SideButton icon="history" label={t.scanner.history} side="left" onPress={() => router.push('/scan-history')} />
+          <SideButton icon="search" label={t.scanner.search} side="right" onPress={() => router.push('/scan-search')} />
+        </>
+      )}
 
       <CardSheet hit={hit} onChoose={chooseCard} onClose={dismiss} />
     </View>
   );
 }
 
+/** Round button beside the shutter (scan history, manual search). */
+function SideButton({
+  icon,
+  label,
+  side,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  side: 'left' | 'right';
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={({ pressed }) => [styles.sideButton, side === 'left' ? styles.sideLeft : styles.sideRight, pressed && styles.pressed]}>
+      <Icon name={icon} size={24} color={colors.text} />
+    </Pressable>
+  );
+}
+
 const SHUTTER = 72;
+const SIDE_BUTTON = 52;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'black' },
@@ -275,6 +307,19 @@ const styles = StyleSheet.create({
     borderRadius: (SHUTTER - 16) / 2,
     backgroundColor: colors.text,
   },
+  sideButton: {
+    position: 'absolute',
+    bottom: spacing.xl + (SHUTTER - SIDE_BUTTON) / 2,
+    width: SIDE_BUTTON,
+    height: SIDE_BUTTON,
+    borderRadius: SIDE_BUTTON / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  sideLeft: { left: spacing.xxl },
+  sideRight: { right: spacing.xxl },
+  pressed: { opacity: 0.7 },
   notice: {
     position: 'absolute',
     left: spacing.lg,

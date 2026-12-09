@@ -15,7 +15,7 @@ type State =
 
 /**
  * A deck with what you own and what's missing. Reloads on focus, so cards added from the
- * card page or the scanner show up when you come back.
+ * card page or the scanner show up when you come back, and on `reload()` (quick add).
  */
 export function useDeck(id: number) {
   const db = useSQLiteContext();
@@ -48,5 +48,6 @@ export function useDeck(id: number) {
     };
   }, [db, id, focusTick]);
 
-  return state;
+  const reload = useCallback(() => setFocusTick((n) => n + 1), []);
+  return { state, reload };
 }

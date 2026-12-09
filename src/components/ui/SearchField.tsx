@@ -11,11 +11,12 @@ interface Props {
   placeholder: string;
   accessibilityLabel?: string;
   onFocus?: () => void;
+  autoFocus?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /** Search field with a magnifier icon and a clear button. */
-export function SearchField({ value, onChangeText, placeholder, accessibilityLabel, onFocus, style }: Props) {
+export function SearchField({ value, onChangeText, placeholder, accessibilityLabel, onFocus, autoFocus, style }: Props) {
   return (
     <View style={[styles.container, style]}>
       <Icon name="search" size={20} color={colors.textMuted} />
@@ -23,6 +24,7 @@ export function SearchField({ value, onChangeText, placeholder, accessibilityLab
         value={value}
         onChangeText={onChangeText}
         onFocus={onFocus}
+        autoFocus={autoFocus}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         style={styles.input}

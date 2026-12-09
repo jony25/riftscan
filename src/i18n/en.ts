@@ -192,16 +192,30 @@ export const en = {
     allowCamera: 'Allow camera',
     openSettings: 'Open settings',
     startFailed: 'Could not start the scanner',
-    notRecognized: "I can't recognize the card. Try with more light or fewer reflections.",
+    notRecognized: "I can't recognize the card. Try with more light or fewer reflections, or search it by name.",
     captureFailed: 'Could not take the photo.',
     noBackCamera: 'No back camera was found.',
     capture: 'Capture card',
+    search: 'Search the card by name',
+    history: 'Scan history',
+    searchTitle: 'Find the card',
+    searchPlaceholder: 'Card name or code (OGN-012)',
+    searchHint: 'Pick the card you are holding. It will be saved in your scan history.',
     status: {
       loading: 'Loading catalog…',
       searching: 'Fit the card inside the frame',
       detecting: 'Hold the card still…',
       locked: 'Card detected!',
     },
+  },
+
+  history: {
+    empty: 'No scans yet',
+    emptyText: 'Cards you scan or pick by hand show up here, newest first.',
+    unknownCard: 'Unknown card',
+    clear: 'Clear',
+    clearTitle: 'Clear the scan history?',
+    clearConfirm: 'Your collection and decks are not affected.',
   },
 
   decks: {

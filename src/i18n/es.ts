@@ -190,16 +190,30 @@ export const es: Strings = {
     allowCamera: 'Permitir cámara',
     openSettings: 'Abrir ajustes',
     startFailed: 'No se pudo iniciar el escáner',
-    notRecognized: 'No reconozco la carta. Prueba con más luz o sin reflejos.',
+    notRecognized: 'No reconozco la carta. Prueba con más luz o sin reflejos, o búscala por nombre.',
     captureFailed: 'No se pudo capturar la foto.',
     noBackCamera: 'No se encontró una cámara trasera.',
     capture: 'Capturar carta',
+    search: 'Buscar la carta por nombre',
+    history: 'Historial de escaneos',
+    searchTitle: 'Buscar la carta',
+    searchPlaceholder: 'Nombre o código (OGN-012)',
+    searchHint: 'Elige la carta que tienes en la mano. Se guardará en tu historial de escaneos.',
     status: {
       loading: 'Cargando catálogo…',
       searching: 'Encuadra la carta dentro del marco',
       detecting: 'Mantén la carta quieta…',
       locked: '¡Carta detectada!',
     },
+  },
+
+  history: {
+    empty: 'Aún no has escaneado nada',
+    emptyText: 'Aquí aparecen las cartas que escaneas o eliges a mano, las más recientes primero.',
+    unknownCard: 'Carta desconocida',
+    clear: 'Borrar',
+    clearTitle: '¿Borrar el historial de escaneos?',
+    clearConfirm: 'Tu colección y tus mazos no cambian.',
   },
 
   decks: {

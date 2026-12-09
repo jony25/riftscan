@@ -1,8 +1,14 @@
 # RiftScan
 
+[![CI](https://github.com/jony25/riftscan/actions/workflows/ci.yml/badge.svg)](https://github.com/jony25/riftscan/actions/workflows/ci.yml)
+
 **Offline card scanner and collection manager for Riftbound, the League of Legends TCG.** Point your phone at a card: RiftScan recognizes it on the device, shows its details and TCGplayer price, and adds it to your collection. Paste a decklist to see which cards you already own and which ones you still need.
 
 > Free, non-commercial fan project. See the [legal notice](#legal-notice).
+
+## Download
+
+Android APKs are attached to each [release](https://github.com/jony25/riftscan/releases) (64-bit ARM phones, Android 7+). Download `RiftScan-<version>.apk` on the phone, open it and allow installing from that source. It isn't on the Play Store, and there's no iOS build yet.
 
 ## Features
 
@@ -13,7 +19,8 @@
   - Low confidence → "Is this the card?" with the 3 most likely candidates.
 - **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. Shows your collection value, the cards whose price is **rising and falling**, and the most valuable ones.
 - **Collection.** Grid or list, search, filters by set, rarity and domain, sorting and **total value** (foil copies use the foil price).
-- **Decks.** Paste a decklist from Cardmarket, Piltover Archive or any deckbuilder (`3 Card name`, `3x Card name`, section headers, `OGN-012` codes…). RiftScan matches every line against the catalog (it tolerates typos) and shows, card by card, **how many you own and how many are missing**, which printings you have (set, number, foil) so you can find them in your binder, the cost to complete the deck, and a "Share missing" list ready to paste into a store's wants list.
+- **Decks.** Paste a decklist from Cardmarket, Piltover Archive or any deckbuilder (`3 Card name`, `3x Card name`, section headers, `OGN-012` codes…). RiftScan matches every line against the catalog (it tolerates typos) and shows, card by card, **how many you own and how many are missing**, which printings you have (set, number, foil) so you can find them in your binder, the cost to complete the deck, and a "Share missing" list ready to paste into a store's wants list. Tap a card to add the copies you just got.
+- **Scan history and manual search.** Buttons beside the shutter open everything you've scanned, or let you find a card by name when the camera can't read it.
 - **Card page.** Image, stats, rules text with icons, normal/foil price, price history chart and the copies you own (condition, foil, quantity).
 - **Prices.** TCGplayer market prices in USD via [TCGCSV](https://tcgcsv.com). The catalog ships with a baseline and the app downloads the day's prices when online (pull to refresh on Home).
 - **Offline first.** Everything lives in a local SQLite database, including the **real Riftbound catalog** (1320 cards, from [Riftcodex](https://riftcodex.com)). Only price updates and card images need a connection.

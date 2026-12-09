@@ -27,13 +27,18 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | **Home**: search by name/code with quick add, collection value, trends (rising/falling), most valuable | ✅ with repo tests |
 | UI redesign: theme tokens, `expo-symbols` icons, Home/Scan/Collection tabs, collapsible filters, price chart | ✅ |
 | **Bilingual UI** (English, or Spanish when the device language is Spanish) via `src/i18n` | ✅ with tests |
-| **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing | ✅ with tests, not yet tested on device |
+| **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card | ✅ with tests, not yet tested on device |
+| Scanner extras: manual search (saved as a `manual` scan) and scan history screen | ✅ with repo tests, not yet tested on device |
+| GitHub Actions CI (typecheck, lint, tests on Node 24) | ✅ |
+| Releases: APK attached to GitHub releases (`v1.0.0` on 2026-12-09) | ✅ |
 | Catalog `art_phash` | ❌ (all `null`) |
 | iOS | ❌ never built |
 
-Current checks: `npm test` (8 suites, 78 tests), `npm run typecheck` and `npm run lint` pass cleanly.
+Current checks: `npm test` (9 suites, 81 tests), `npm run typecheck` and `npm run lint` pass cleanly.
 
 ### Resources
+
+- **Releases:** https://github.com/jony25/riftscan/releases. The APK is the local release build (arm64-v8a, signed with the debug keystore: fine for sideloading, not for the Play Store). Bump `version` in `app.json` and `package.json` before tagging the next one.
 
 - **Repository:** https://github.com/jony25/riftscan (public, `main` branch).
 - **Expo / EAS:** project `@withjony/riftscan` (projectId in `app.json`). Android development keystore stored in EAS ("Build Credentials … (default)").
@@ -86,6 +91,7 @@ Checklist (write results here or in issues):
 - [ ] Filters, search, sorting and grid/list switch work; the total value adds up (foil uses the foil price).
 - [ ] Full card page: the stepper at 0 asks for confirmation and removes the row.
 - [ ] **Decks:** paste a real list from Cardmarket / Piltover Archive (copy as text). Check that the lines are recognized (note any format the parser misses), that owned/missing counts change after adding a card from the deck, that "Share missing" opens the share sheet, and that editing and deleting work. Check the Decks tab icon on Android (`style`).
+- [ ] Scanner side buttons: the history button opens the list (tap a row → card page, "Clear" empties it); the search button finds a card by name/code and opens it, and it then appears in the history as "your choice".
 - [ ] Language: with the phone in Spanish the UI is in Spanish; in any other language it's in English.
 - [ ] Performance: the phone doesn't overheat; the UI doesn't freeze while OCR runs.
 
@@ -105,16 +111,16 @@ Checklist (write results here or in issues):
 4d. **Photo orientation in pHash** (`hashPhoto.ts`, `needsRotation` + `rotate(90)`): verify the direction with real Vision Camera v5 EXIF; add a test if the logic changes.
 5. **OCR only inside the guide frame:** `react-native-vision-camera-mlkit` accepts `roi`; limiting it to the `guideFrame` rectangle reduces noise and CPU. Needs view → frame coordinate conversion (similar to `viewRectToPhoto`).
 6. ~~Real prices~~ ✅ TCGplayer via TCGCSV (USD). Left: EUR prices (Cardmarket has no free public API) and the RAD (Radiance) set, which is on TCGCSV but not yet on Riftcodex.
-7. ~~Manual search~~ ✅ on Home (name in any order or code "OGN-012"). Left: reach it from the scanner when it doesn't recognize the card, recording `method = 'manual'`.
-8. **Scan history:** the `scan_history` table is filled but never shown.
+7. ~~Manual search~~ ✅ on Home and from the scanner (search button beside the shutter, recorded as `method = 'manual'`).
+8. ~~Scan history~~ ✅ `scan-history` screen (history button beside the shutter).
 
 ### Low
 9. iOS: `eas build -p ios --profile development` (needs an Apple Developer account to install on a device).
 10. Export/import the collection (CSV/JSON) and backups.
 11. Component tests with `@testing-library/react-native` (CardSheet, AddToCollectionForm, filters).
-12. GitHub Actions CI: `npm ci && npm run typecheck && npm run lint && npm test`.
+12. ~~GitHub Actions CI~~ ✅ `.github/workflows/ci.yml`. Left: build the APK in CI and attach it to releases automatically.
 13. Custom icons/splash (the current ones come from the Expo template).
-14. Decks: add cards to the collection straight from a deck row; import from a deck URL; legality checks (deck size, champion/legend rules).
+14. Decks: ~~add cards from a deck row~~ ✅ (quick add sheet). Left: import from a deck URL; legality checks (deck size, champion/legend rules).
 15. More UI languages: add a dictionary in `src/i18n` and extend `detectLanguage`.
 
 ---

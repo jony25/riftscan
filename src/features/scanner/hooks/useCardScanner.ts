@@ -133,6 +133,7 @@ export function useCardScanner() {
   /** The user picks another card in "Is this the card?". */
   const chooseCard = useCallback(
     (card: Card) => {
+      locked.current = true;
       setHit({ card, match: { cardId: card.id, method: 'manual', confidence: 1 }, lowConfidence: false, candidates: [] });
       recordScan(db, { cardId: card.id, method: 'manual', confidence: 1 }).catch(() => {});
     },

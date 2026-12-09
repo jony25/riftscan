@@ -28,3 +28,16 @@ export function daysBetween(a: string, b: string): number {
   const ms = Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`);
   return Math.round(ms / 86_400_000);
 }
+
+/**
+ * A UTC SQLite timestamp ('YYYY-MM-DD HH:MM:SS') shown in local time: “Dec 9, 11:34”, with the
+ * year only when it isn't the current one. Invalid input → ''.
+ */
+export function formatDateTime(utc: string, lang: Language = appLanguage, now: Date = new Date()): string {
+  const date = new Date(`${utc.trim().replace(' ', 'T')}${/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(utc) ? '' : 'Z'}`);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const localDay = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const day = formatShortDate(localDay, date.getFullYear() !== now.getFullYear(), lang);
+  return `${day}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

@@ -3,13 +3,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardImage } from '@/components/CardImage';
 import { t } from '@/i18n';
 import { colors, radius, rarityColors, spacing, typography } from '@/theme';
+import type { Card } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
 import type { DeckLineProgress } from '../deckProgress';
 
 interface Props {
   line: DeckLineProgress;
-  onPress: (cardId: string) => void;
+  /** Opens the quick add sheet for this card. */
+  onPress: (card: Card) => void;
 }
 
 /**
@@ -25,7 +27,7 @@ export function DeckCardRow({ line, onPress }: Props) {
 
   return (
     <Pressable
-      onPress={() => onPress(card.id)}
+      onPress={() => onPress(card)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={t.decks.lineLabel(card.name, owned, entry.quantity)}>

@@ -28,6 +28,8 @@ export default function RootLayout() {
             <Stack.Screen name="card/[id]" options={{ title: t.card.title, headerBackTitle: t.common.back }} />
             <Stack.Screen name="deck/[id]" options={{ title: t.decks.deckTitle, headerBackTitle: t.common.back }} />
             <Stack.Screen name="deck-editor" options={{ title: t.decks.editorNew, headerBackTitle: t.common.back }} />
+            <Stack.Screen name="scan-search" options={{ title: t.scanner.searchTitle, headerBackTitle: t.common.back }} />
+            <Stack.Screen name="scan-history" options={{ title: t.scanner.history, headerBackTitle: t.common.back }} />
           </Stack>
         </ThemeProvider>
       </SQLiteProvider>

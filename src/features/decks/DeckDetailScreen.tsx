@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, SectionList, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { deleteDeck } from '@/db/repositories/decks.repo';
+import { QuickAddSheet } from '@/features/card-detail/QuickAddSheet';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
-import { DECK_SECTIONS, type DeckEntry, type DeckSection } from '@/types/domain';
+import { DECK_SECTIONS, type Card, type DeckEntry, type DeckSection } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
 import { DeckCardRow } from './components/DeckCardRow';
@@ -38,8 +39,10 @@ export function DeckDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deckId = Number(id);
   const db = useSQLiteContext();
-  const state = useDeck(deckId);
+  const { state, reload } = useDeck(deckId);
   const [filter, setFilter] = useState<Filter>('missing');
+  const [quickAdd, setQuickAdd] = useState<Card | null>(null);
+  const closeQuickAdd = useCallback(() => setQuickAdd(null), []);
 
   const sections = useMemo<Section[]>(() => {
     if (state.status !== 'ready') return [];
@@ -154,39 +157,39 @@ export function DeckDetailScreen() {
   );
 
   return (
-    <SectionList
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      sections={sections}
-      keyExtractor={(row) => String(row.kind === 'card' ? row.line.entry.id : row.entry.id)}
-      stickySectionHeadersEnabled={false}
-      ListHeaderComponent={header}
-      ListEmptyComponent={<Text style={[styles.muted, styles.emptyText]}>{t.decks.nothingHere}</Text>}
-      ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
-      renderSectionHeader={({ section }) => (
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            {section.title} <Text style={styles.sectionCount}>· {section.count}</Text>
-          </Text>
-          {section.hint ? <Text style={styles.sectionHint}>{section.hint}</Text> : null}
-        </View>
-      )}
-      renderItem={({ item }) =>
-        item.kind === 'card' ? (
-          <DeckCardRow
-            line={item.line}
-            onPress={(cardId) => router.push({ pathname: '/card/[id]', params: { id: cardId } })}
-          />
-        ) : (
-          <View style={styles.unresolvedRow}>
-            <Icon name="warning" size={16} color={colors.warning} />
-            <Text style={styles.unresolvedText} numberOfLines={2}>
-              {item.entry.quantity} {item.entry.rawName}
+    <>
+      <SectionList
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        sections={sections}
+        keyExtractor={(row) => String(row.kind === 'card' ? row.line.entry.id : row.entry.id)}
+        stickySectionHeadersEnabled={false}
+        ListHeaderComponent={header}
+        ListEmptyComponent={<Text style={[styles.muted, styles.emptyText]}>{t.decks.nothingHere}</Text>}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              {section.title} <Text style={styles.sectionCount}>· {section.count}</Text>
             </Text>
+            {section.hint ? <Text style={styles.sectionHint}>{section.hint}</Text> : null}
           </View>
-        )
-      }
-    />
+        )}
+        renderItem={({ item }) =>
+          item.kind === 'card' ? (
+            <DeckCardRow line={item.line} onPress={setQuickAdd} />
+          ) : (
+            <View style={styles.unresolvedRow}>
+              <Icon name="warning" size={16} color={colors.warning} />
+              <Text style={styles.unresolvedText} numberOfLines={2}>
+                {item.entry.quantity} {item.entry.rawName}
+              </Text>
+            </View>
+          )
+        }
+      />
+      <QuickAddSheet card={quickAdd} onClose={closeQuickAdd} onAdded={reload} />
+    </>
   );
 }
 
