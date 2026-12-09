@@ -1,7 +1,6 @@
 # Development status and next steps
 
-Hand-off document for picking the project back up (on another PC, by another person or in another Claude Code session).
-Architecture rules and conventions live in [CLAUDE.md](CLAUDE.md); setup and builds in [README.md](README.md).
+Notes for picking the project back up (on another PC or by another person). Setup and builds are in [README.md](README.md).
 This file says **where we are, what's missing and what we've learned**. Keep it up to date when you finish a block of work.
 
 _Last updated: 2026-12-09._
@@ -65,8 +64,6 @@ Then **one** of these:
   adb install -r app\build\outputs\apk\release\app-release.apk
   ```
   `android/local.properties` with `sdk.dir=C:/Users/<user>/AppData/Local/Android/sdk` (forward slashes: with unescaped `\` Gradle misreads the path). Signed with the debug keystore (testing only). ~15 min the first time, ~3 min afterwards.
-
-With Claude Code: open the cloned folder; `CLAUDE.md` loads automatically. Ask it to read this file to catch up.
 
 ---
 

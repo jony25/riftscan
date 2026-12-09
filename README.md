@@ -30,7 +30,7 @@
 | Storage | expo-sqlite with versioned migrations |
 | Tests | Jest (jest-expo) with an in-memory `node:sqlite` adapter for the repositories |
 
-Architecture, conventions and the database schema are in [CLAUDE.md](CLAUDE.md). Current status, the device test checklist, the to-do list and lessons learned are in [DEVELOPMENT.md](DEVELOPMENT.md).
+Current status, the device test checklist, the to-do list and lessons learned are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 RiftScan needs a **development build**: Vision Camera and ML Kit don't run in Expo Go.
 

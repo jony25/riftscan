@@ -25,8 +25,8 @@ interface Props {
 const DISMISS_DRAG = 120;
 
 /**
- * Home-made bottom sheet (RN Modal + Animated, no Reanimated: see CLAUDE.md, “Native build
- * budget”). Closes on backdrop tap, the Android back button, or by dragging the handle down.
+ * Home-made bottom sheet (RN Modal + Animated, no Reanimated to keep native builds short: see the
+ * EAS build-time lesson in DEVELOPMENT.md). Closes on backdrop tap, the Android back button, or by dragging the handle down.
  */
 export function BottomSheet({ visible, onClose, children }: Props) {
   const { height } = useWindowDimensions();
