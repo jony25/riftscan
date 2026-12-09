@@ -4,7 +4,7 @@
 
 <h3>Offline card scanner and collection manager for Riftbound, the League of Legends TCG</h3>
 
-Point your phone at a card: RiftScan recognizes it on the device, shows its details and TCGplayer price,<br>
+Point your phone at a card: RiftScan recognizes it on the device, shows its details and TCGplayer price,
 and adds it to your collection. Paste a decklist to see which cards you already own and which ones you still need.
 
 <br>
@@ -114,18 +114,14 @@ Recognition runs entirely on the phone. About four times per second, a Vision Ca
 ```mermaid
 flowchart LR
     cam["Camera frame<br/>~4 per second"] --> ocr["ML Kit OCR<br/>inside the guide frame"]
-    ocr --> code{"Collector code?<br/>OGN · 042/298"}
-    code -->|found| exact["Exact lookup<br/>confidence 0.95"]
-    code -->|not found| fuzzy["Fuzzy name match<br/>similarity ≥ 0.8"]
-    exact --> stable["Stabilizer<br/>same card in 3 of 5 reads"]
-    fuzzy --> stable
+    ocr --> match["Match<br/>code → exact lookup<br/>name → fuzzy ≥ 0.8"]
+    match --> stable["Stabilizer<br/>3 of the last 5 reads"]
     stable --> sheet["Card sheet<br/>+ haptic feedback"]
-    cam -.->|"no stable match after ~1.5 s"| phash["Photo → artwork pHash<br/>Hamming distance ≤ 10"]
-    phash --> sheet
 ```
 
+- The collector code (`OGN · 042/298`) gives an exact match with 95 % confidence. Without it, the top lines are compared with every card name (normalized Levenshtein similarity ≥ 0.8).
 - Matches below 60 % confidence open *"Is this the card?"* with the three best candidates.
-- The **perceptual hash (pHash)** fallback is for foils and glare, where text is hard to read. It switches on once the catalog includes artwork hashes (`npm run phash:catalog`, see [Development](#development)).
+- **Perceptual hash (pHash) fallback** for foils and glare: if nothing is stable after ~1.5 s, the app takes a photo, hashes the artwork and compares it with the catalog (Hamming distance ≤ 10). It switches on once the catalog includes artwork hashes (`npm run phash:catalog`, see [Development](#development)).
 - Ownership in decks is counted **by card name**, so any printing counts (normal or foil, any set).
 
 ### Stack
