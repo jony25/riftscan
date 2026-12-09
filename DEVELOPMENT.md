@@ -30,7 +30,7 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card | ✅ with tests, not yet tested on device |
 | Scanner extras: manual search (saved as a `manual` scan) and scan history screen | ✅ with repo tests, not yet tested on device |
 | Scanner on device: live OCR recognizes real cards (user test, 2026-12-09); the shutter is now silent (`enableShutterSound: false`) | ✅ |
-| **Backup** (Collection → backup button): JSON export to a folder picked with `expo-file-system`, restore replaces collection + decks in one transaction | ✅ with tests, not yet tested on device |
+| **Backup** (Collection → backup button): JSON export to a folder picked with `expo-file-system`, restore replaces collection + decks in one transaction | ✅ with tests, export and restore verified on device (2026-12-09) |
 | App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets) | ✅ |
 | GitHub Actions CI (typecheck, lint, tests on Node 24) | ✅ |
 | Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09) | ✅ |
