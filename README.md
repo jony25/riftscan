@@ -40,72 +40,29 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 ## Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
+### Scan
 
-### 📷 Scanner
+- **On-device recognition.** A full-screen camera with a card-shaped guide frame (63 × 88 mm). Google ML Kit reads the collector code (`OGN · 042/298`) or, if it's hidden, the card name. When the same card shows up in 3 of the last 5 readings, the phone vibrates and the card sheet opens.
+- **A second opinion when in doubt.** Doubtful reads ask *"Is this the card?"* with the 3 most likely candidates.
+- **History and manual search.** Beside the shutter, the scan history lists everything you've scanned, and manual search finds the card when the camera can't read it.
 
-A full-screen camera with a card-shaped guide frame (63 × 88 mm). On-device OCR (Google ML Kit) reads the collector code (`OGN · 042/298`) or, if it's hidden, the card name. When the same card shows up in 3 of the last 5 readings, the phone vibrates and the card sheet opens. Doubtful reads ask *"Is this the card?"* with the 3 most likely candidates.
+### Collect
 
-</td>
-<td width="50%" valign="top">
+- **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards whose price is rising and falling, and the most valuable ones.
+- **Collection.** Grid or list, search, filters by set, rarity and domain, sorting and total value. Foil copies count at the foil price.
+- **Card page.** Image, stats, rules text with icons, normal and foil price, price history and the copies you own (condition, foil, quantity).
+- **Prices.** TCGplayer market prices in USD via [TCGCSV](https://tcgcsv.com). The catalog ships with a baseline; when the phone is online the app downloads the day's prices and adds them to each card's history. Pull down on Home to refresh.
 
-### 🃏 Decks
+### Build decks
 
-Paste a decklist from Cardmarket, Piltover Archive or any deckbuilder (`3 Card name`, `3x Card name`, section headers, `OGN-012` codes…). Every line is matched against the catalog, typos included. Card by card you see **how many you own and how many are missing**, which printings you have so you can find them in your binder, the cost to complete the deck, and a *Share missing* list ready for a store's wants list.
+- **Paste any decklist.** From Cardmarket, Piltover Archive or any deckbuilder (`3 Card name`, `3x Card name`, section headers, `OGN-012` codes…). Every line is matched against the catalog, typos included.
+- **Owned vs missing.** Card by card, how many you own and how many you still need, plus which printings you have (set, number, foil) so you can find them in your binder. Tap a card to add the copies you just got.
+- **Cost to complete.** The price of what's missing, and a *Share missing* list ready to paste into a store's wants list.
 
-</td>
-</tr>
-<tr>
-<td valign="top">
+### Everywhere
 
-### 🏠 Home
-
-Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards whose price is **rising and falling**, and the most valuable ones.
-
-</td>
-<td valign="top">
-
-### 🗂️ Collection
-
-Grid or list, search, filters by set, rarity and domain, sorting and **total value**. Foil copies count at the foil price.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### 💵 Prices
-
-TCGplayer market prices in USD via [TCGCSV](https://tcgcsv.com). The catalog ships with a baseline; when the phone is online the app downloads the day's prices and keeps a **price history** for every card. Pull down on Home to refresh.
-
-</td>
-<td valign="top">
-
-### 🔎 Card page, history and search
-
-Image, stats, rules text with icons, normal and foil price, and the copies you own (condition, foil, quantity). Beside the shutter, the **scan history** lists everything you've scanned, and **manual search** finds the card when the camera can't read it.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### 📴 Offline first
-
-Everything lives in a local SQLite database, including the **real Riftbound catalog** (1320 cards, from [Riftcodex](https://riftcodex.com)). Only price updates and card images need a connection.
-
-</td>
-<td valign="top">
-
-### 🌐 English and Spanish
-
-The app speaks Spanish when the phone is set to Spanish, and English otherwise. Dates and prices are formatted to match.
-
-</td>
-</tr>
-</table>
+- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1320 cards, from [Riftcodex](https://riftcodex.com)). Only price updates and card images need a connection.
+- **English and Spanish.** The app speaks Spanish when the phone is set to Spanish, and English otherwise. Dates and prices are formatted to match.
 
 ## How it works
 
