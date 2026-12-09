@@ -58,5 +58,7 @@ export function useCollection(filters: CollectionFilters) {
     listSets(db).then(setSets, () => setSets([]));
   }, [db]);
 
-  return { entries, summary, sets, loading };
+  const reload = useCallback(() => setFocusTick((t) => t + 1), []);
+
+  return { entries, summary, sets, loading, reload };
 }

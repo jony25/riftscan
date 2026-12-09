@@ -30,6 +30,9 @@ const ICONS = {
   trash: { ios: 'trash', android: 'delete' },
   edit: { ios: 'pencil', android: 'edit' },
   warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
+  backup: { ios: 'externaldrive.fill', android: 'backup' },
+  upload: { ios: 'square.and.arrow.up.on.square', android: 'upload' },
+  download: { ios: 'square.and.arrow.down.on.square', android: 'download' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

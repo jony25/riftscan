@@ -275,6 +275,29 @@ export const en = {
     saveChanges: 'Save changes',
     saveFailed: 'Could not save the deck.',
   },
+
+  backup: {
+    button: 'Backup',
+    title: 'Backup',
+    intro:
+      'Save your collection and your decks to a file, and restore them on this phone or a new one. Prices and the card catalog are not included: the app already has them.',
+    export: 'Export backup',
+    exportHint: 'Choose a folder, like Downloads or Google Drive.',
+    import: 'Restore a backup',
+    importHint: 'Replaces your collection and decks with the ones in the file.',
+    exported: (fileName: string) => `Saved as ${fileName}.`,
+    exportFailed: 'Could not save the backup.',
+    confirmTitle: 'Restore this backup?',
+    confirmText: (copies: number, decks: number) =>
+      `The file has ${copies} ${plural(copies, 'card', 'cards')} and ${decks} ${plural(decks, 'deck', 'decks')}. Your current collection and decks will be replaced.`,
+    confirm: 'Restore',
+    restored: (copies: number, decks: number) =>
+      `Restored ${copies} ${plural(copies, 'card', 'cards')} and ${decks} ${plural(decks, 'deck', 'decks')}.`,
+    skipped: (n: number) => ` ${n} ${plural(n, 'entry was', 'entries were')} skipped: unknown cards.`,
+    invalid: 'This file is not a RiftScan backup, or it is damaged.',
+    newer: 'This backup was made with a newer version of RiftScan. Update the app to restore it.',
+    importFailed: 'Could not restore the backup.',
+  },
 };
 
 export type Strings = typeof en;

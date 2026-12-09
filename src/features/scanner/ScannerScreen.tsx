@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { Component, Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -34,6 +35,8 @@ import { hashPhotoArt } from './phash/hashPhoto';
 
 /** With no stable match after this long, try the pHash fallback (photo + artwork). */
 const PHASH_FALLBACK_MS = 1500;
+/** How long a scanner notice stays on screen. */
+const NOTICE_MS = 4000;
 
 export function ScannerScreen() {
   const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
@@ -155,7 +158,8 @@ function ScannerCamera() {
       setCapturing(true);
       if (!silent) setNotice(null);
       try {
-        const file = await photoOutput.capturePhotoToFile({}, {});
+        // The photo is only read, never kept: no shutter sound (where the region allows it).
+        const file = await photoOutput.capturePhotoToFile({ enableShutterSound: false }, {});
         const uri = file.filePath.startsWith('file://') ? file.filePath : `file://${file.filePath}`;
         const [ocr, artHash] = await Promise.all([
           processImageTextRecognition(uri, { language: 'LATIN' }).then((r) => r.text, () => ''),
@@ -188,6 +192,13 @@ function ScannerCamera() {
     const timer = setInterval(() => void capture(true), PHASH_FALLBACK_MS);
     return () => clearInterval(timer);
   }, [cameraActive, hasArtHashes, hit, status, capture]);
+
+  // A notice is a hint, not a state: it goes away by itself.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const dismiss = useCallback(() => {
     setNotice(null);
@@ -226,7 +237,10 @@ function ScannerCamera() {
         <Pressable
           accessibilityLabel={t.scanner.capture}
           disabled={capturing || status === 'loading'}
-          onPress={() => void capture(false)}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            void capture(false);
+          }}
           style={({ pressed }) => [styles.shutter, { bottom: spacing.xl }, pressed && { transform: [{ scale: 0.94 }] }]}>
           {capturing ? <ActivityIndicator color={colors.background} /> : <View style={styles.shutterInner} />}
         </Pressable>

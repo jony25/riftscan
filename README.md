@@ -50,6 +50,7 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 - **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards whose price is rising and falling, and the most valuable ones.
 - **Collection.** Grid or list, search, filters by set, rarity and domain, sorting and total value. Foil copies count at the foil price.
+- **Backup.** Export your collection and decks to a JSON file (Downloads, Google Drive…) and restore it on the same phone or a new one.
 - **Card page.** Image, stats, rules text with icons, normal and foil price, price history and the copies you own (condition, foil, quantity).
 - **Prices.** TCGplayer market prices in USD via [TCGCSV](https://tcgcsv.com). The catalog ships with a baseline; when the phone is online the app downloads the day's prices and adds them to each card's history. Pull down on Home to refresh.
 

@@ -29,12 +29,15 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | **Bilingual UI** (English, or Spanish when the device language is Spanish) via `src/i18n` | ✅ with tests |
 | **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card | ✅ with tests, not yet tested on device |
 | Scanner extras: manual search (saved as a `manual` scan) and scan history screen | ✅ with repo tests, not yet tested on device |
+| Scanner on device: live OCR recognizes real cards (user test, 2026-12-09); the shutter is now silent (`enableShutterSound: false`) | ✅ |
+| **Backup** (Collection → backup button): JSON export to a folder picked with `expo-file-system`, restore replaces collection + decks in one transaction | ✅ with tests, not yet tested on device |
+| App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets) | ✅ |
 | GitHub Actions CI (typecheck, lint, tests on Node 24) | ✅ |
-| Releases: APK attached to GitHub releases (`v1.0.0` on 2026-12-09) | ✅ |
+| Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09) | ✅ |
 | Catalog `art_phash` | ❌ (all `null`) |
 | iOS | ❌ never built |
 
-Current checks: `npm test` (9 suites, 81 tests), `npm run typecheck` and `npm run lint` pass cleanly.
+Current checks: `npm test` (10 suites, 94 tests), `npm run typecheck` and `npm run lint` pass cleanly.
 
 ### Resources
 
@@ -117,10 +120,10 @@ Checklist (write results here or in issues):
 
 ### Low
 9. iOS: `eas build -p ios --profile development` (needs an Apple Developer account to install on a device).
-10. Export/import the collection (CSV/JSON) and backups.
+10. ~~Backups~~ ✅ JSON export/restore (`src/features/backup`, format version `BACKUP_FORMAT`). Left: CSV export for spreadsheets or other apps.
 11. Component tests with `@testing-library/react-native` (CardSheet, AddToCollectionForm, filters).
 12. ~~GitHub Actions CI~~ ✅ `.github/workflows/ci.yml`. Left: build the APK in CI and attach it to releases automatically.
-13. Custom icons/splash (the current ones come from the Expo template).
+13. ~~Custom icons/splash~~ ✅ (2026-12-09). The generator script lives outside the repo; the PNGs in `assets/images` are the source of truth.
 14. Decks: ~~add cards from a deck row~~ ✅ (quick add sheet). Left: import from a deck URL; legality checks (deck size, champion/legend rules).
 15. More UI languages: add a dictionary in `src/i18n` and extend `detectLanguage`.
 

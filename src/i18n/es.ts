@@ -272,4 +272,27 @@ export const es: Strings = {
     saveChanges: 'Guardar cambios',
     saveFailed: 'No se pudo guardar el mazo.',
   },
+
+  backup: {
+    button: 'Copia de seguridad',
+    title: 'Copia de seguridad',
+    intro:
+      'Guarda tu colección y tus mazos en un archivo, y recupéralos en este móvil o en uno nuevo. No incluye los precios ni el catálogo de cartas: la app ya los tiene.',
+    export: 'Exportar copia',
+    exportHint: 'Elige una carpeta, como Descargas o Google Drive.',
+    import: 'Restaurar una copia',
+    importHint: 'Sustituye tu colección y tus mazos por los del archivo.',
+    exported: (fileName) => `Guardada como ${fileName}.`,
+    exportFailed: 'No se pudo guardar la copia.',
+    confirmTitle: '¿Restaurar esta copia?',
+    confirmText: (copies, decks) =>
+      `El archivo tiene ${copies} ${plural(copies, 'carta', 'cartas')} y ${decks} ${plural(decks, 'mazo', 'mazos')}. Se sustituirán tu colección y tus mazos actuales.`,
+    confirm: 'Restaurar',
+    restored: (copies, decks) =>
+      `Restauradas ${copies} ${plural(copies, 'carta', 'cartas')} y ${decks} ${plural(decks, 'mazo', 'mazos')}.`,
+    skipped: (n) => ` Se ${n === 1 ? 'ha omitido 1 entrada' : `han omitido ${n} entradas`}: cartas desconocidas.`,
+    invalid: 'Este archivo no es una copia de RiftScan o está dañado.',
+    newer: 'Esta copia se hizo con una versión más nueva de RiftScan. Actualiza la app para restaurarla.',
+    importFailed: 'No se pudo restaurar la copia.',
+  },
 };
