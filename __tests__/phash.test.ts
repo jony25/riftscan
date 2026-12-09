@@ -8,8 +8,12 @@ import {
 import {
   computePHash,
   hammingDistance,
+  CARD_PLACEMENTS,
   hashCardArt,
+  hashCardArtPlacements,
+  hammingDistanceBits,
   isValidPHash,
+  pHashBits,
   resizeAreaAverage,
 } from '@/features/scanner/phash/phash';
 import { CARD_ASPECT_RATIO } from '@/theme/dimensions';
@@ -65,6 +69,32 @@ describe('pHash', () => {
     expect(hammingDistance(base, hashCardArt(pattern(192, 268, 1), 192, 268))).toBeLessThanOrEqual(6);
   });
 
+  it('finds a card that does not fill the guide frame', () => {
+    // The card takes 88% of the frame, a bit down and to the right, on a dark table.
+    const [cw, ch] = [288, 396];
+    const card = pattern(cw, ch, 1);
+    const [fw, fh] = [320, 440];
+    const frame = new Uint8Array(fw * fh * 4).fill(30);
+    const [ox, oy] = [24, 30];
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        const s = (y * cw + x) * 4;
+        const d = ((y + oy) * fw + (x + ox)) * 4;
+        frame.set(card.subarray(s, s + 4), d);
+      }
+    }
+    const catalog = hashCardArt(card, cw, ch);
+    expect(hammingDistance(catalog, hashCardArt(frame, fw, fh))).toBeGreaterThan(10);
+    const hashes = hashCardArtPlacements(frame, fw, fh);
+    expect(hashes.length).toBeLessThanOrEqual(CARD_PLACEMENTS.length);
+    expect(Math.min(...hashes.map((h) => hammingDistance(catalog, h)))).toBeLessThanOrEqual(6);
+  });
+
+  it('hashes the whole frame like the catalog at the first placement', () => {
+    const img = pattern(192, 268, 3);
+    expect(hashCardArtPlacements(img, 192, 268)[0]).toBe(hashCardArt(img, 192, 268));
+  });
+
   it('tells different artworks apart', () => {
     const a = hashCardArt(pattern(320, 440, 1), 320, 440);
     const b = hashCardArt(pattern(320, 440, 4), 320, 440);
@@ -79,6 +109,8 @@ describe('pHash', () => {
     expect(hammingDistance('0000000000000000', '0000000000000000')).toBe(0);
     expect(hammingDistance('0000000000000000', 'ffffffffffffffff')).toBe(64);
     expect(hammingDistance('000000000000000f', '0000000000000001')).toBe(3);
+    const pairs = [['0f0f0f0f0f0f0f0f', 'f0f0f0f0f0f0f0f0'], ['ffffffff00000000', '8000000000000001'], ['0123456789abcdef', 'fedcba9876543210']];
+    for (const [a, b] of pairs) expect(hammingDistanceBits(pHashBits(a), pHashBits(b))).toBe(hammingDistance(a, b));
   });
 
   it('resizeAreaAverage averages blocks', () => {
@@ -97,6 +129,26 @@ describe('pHash matching', () => {
   it('picks the closest within the threshold', () => {
     const m = matchByPHash('0f0f0f0f0f0f0f0e', index);
     expect(m).toEqual({ cardId: 'AWK-007', method: 'phash', confidence: 1 - 1 / 64 });
+  });
+
+  it('uses the closest of several photo hashes', () => {
+    const m = matchByPHash(['aaaaaaaaaaaaaaaa', 'ffff0000ffff0003'], index);
+    expect(m).toEqual({ cardId: 'AWK-001', method: 'phash', confidence: 1 - 2 / 64 });
+    expect(matchByPHash([], index)).toBeNull();
+  });
+
+  it('asks for confirmation when another card is almost as close', () => {
+    const near: CardMatchEntry[] = [
+      ...index,
+      { id: 'AWK-050', setCode: 'AWK', collectorNumber: '050', nameNormalized: 'other card', artPhash: '0f0f0f0f0f0f0f0c' },
+      // Same name (a reprint with the same art) never makes it ambiguous.
+      { id: 'SHF-099', setCode: 'SHF', collectorNumber: '099', nameNormalized: 'cinderborn warlord', artPhash: '0f0f0f0f0f0f0f0f' },
+    ];
+    const m = matchByPHash('0f0f0f0f0f0f0f0f', near);
+    expect(m?.cardId).toBe('AWK-007');
+    expect(m!.confidence).toBeLessThan(0.6);
+    const sure = matchByPHash('0f0f0f0f0f0f0f0f', near.filter((e) => e.id !== 'AWK-050'));
+    expect(sure?.confidence).toBe(1);
   });
 
   it('rejects distances above 10 and tolerates a null art_phash', () => {

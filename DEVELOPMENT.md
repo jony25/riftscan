@@ -34,10 +34,11 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets) | ✅ |
 | GitHub Actions CI (typecheck, lint, tests on Node 24) | ✅ |
 | Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09) | ✅ |
-| Catalog `art_phash` | ❌ (all `null`) |
+| Catalog `art_phash`: 1253 cards (all but the 67 landscape Battlefields), from 372 px JPEGs of the catalog images | ✅ simulated, not yet tested on device |
+| pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?" | ✅ with tests |
 | iOS | ❌ never built |
 
-Current checks: `npm test` (10 suites, 94 tests), `npm run typecheck` and `npm run lint` pass cleanly.
+Current checks: `npm test` (10 suites, 98 tests), `npm run typecheck` and `npm run lint` pass cleanly.
 
 ### Resources
 
@@ -106,7 +107,7 @@ Checklist (write results here or in issues):
 ### High
 1. **Device test results** (section 3) and fixes.
 2. ~~Real catalog~~ ✅ (2026-12-08, `npm run catalog:import`). Left: check the printed code format on physical cards (section 3).
-3. **`art_phash` for the real catalog:** download images to a local folder (outside the repo) and run `npm run phash:catalog -- <folder> --write`. Calibrate `ART_REGION` in `phash/phash.ts` with real cards and validate distance ≤ 10 with foil photos.
+3. ~~`art_phash` for the real catalog~~ ✅ (2026-12-09). Left: confirm with real foil photos on the device (scan history shows the `phash` method), and Battlefields (landscape: would need a rotated hash).
 
 ### Medium
 4. ~~Champion names on two lines~~ ✅ `parseCardText` adds the join of two consecutive lines as a candidate ("VI" + "Piltover Enforcer"). Confirm on device.
@@ -130,6 +131,8 @@ Checklist (write results here or in issues):
 ---
 
 ## 5. Decisions and lessons learned
+
+- **pHash and framing (2026-12-09):** simulated on 200 catalog cards, a single hash of the whole guide frame misses most real-looking photos (card at 92% of the frame or 3% off-centre is already > 10 bits away), while different cards stay ≥ 12 bits apart. Hashing 36 placements (`CARD_PLACEMENTS`) recognizes them all with no false matches, and non-card images stay ≥ 14 bits away. Heavy glare is still the weak case. To redo the catalog: download the images with the CDN resize (`?w=372&fm=jpg`, ~80 MB instead of ~1 GB), name them by card id with `*` written as `_`, and run `npm run phash:catalog -- <folder> --write`.
 
 - **Catalog (Riftcodex):** `scripts/import-catalog.mjs` downloads `/cards` (paginated) and `/sets` and rewrites `cards.seed.json` (one card per line; bumps `catalogVersion` only when something changes; keeps `artPhash` and prices by id). API quirks:
   - **Duplicate records**: the API returns old versions of some cards (no `tcgplayer_id`, sometimes with the champion missing from the name). They're dropped when there's one with a `tcgplayer_id` for the same `riftbound_id` + image.

@@ -99,6 +99,24 @@ export function hammingDistance(a: string, b: string): number {
   return d;
 }
 
+/** A 64-bit hash as two 32-bit halves, for comparing many hashes fast. */
+export type PHashBits = readonly [number, number];
+
+export function pHashBits(hex: string): PHashBits {
+  return [parseInt(hex.slice(0, 8), 16) | 0, parseInt(hex.slice(8, 16), 16) | 0];
+}
+
+function popcount32(v: number): number {
+  v -= (v >>> 1) & 0x55555555;
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+  return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+}
+
+/** Same as `hammingDistance`, on hashes already converted with `pHashBits`. */
+export function hammingDistanceBits(a: PHashBits, b: PHashBits): number {
+  return popcount32(a[0] ^ b[0]) + popcount32(a[1] ^ b[1]);
+}
+
 export function isValidPHash(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{16}$/.test(value);
 }
@@ -165,16 +183,52 @@ export function hashRgba(rgba: ArrayLike<number>, width: number, height: number)
   return computePHash(resizeAreaAverage(toGrayscale(rgba, width, height), width, height));
 }
 
-/** Artwork pHash from the RGBA image of a full card (straight and cropped). */
+/** pHash of the artwork of a card that fills `card` (fractions of the image) in a gray image. */
+function hashArtInGray(gray: ArrayLike<number>, width: number, height: number, card: Region, art: Region): string {
+  const x0 = Math.max(0, (card.x + art.x * card.width) * width);
+  const y0 = Math.max(0, (card.y + art.y * card.height) * height);
+  const x1 = Math.min(width, (card.x + (art.x + art.width) * card.width) * width);
+  const y1 = Math.min(height, (card.y + (art.y + art.height) * card.height) * height);
+  const region: Region = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  const w = Math.max(1, Math.min(width - Math.round(x0), Math.round(region.width)));
+  const h = Math.max(1, Math.min(height - Math.round(y0), Math.round(region.height)));
+  return computePHash(resizeAreaAverage(cropGray(gray, width, region), w, h));
+}
+
+const FULL_IMAGE: Region = { x: 0, y: 0, width: 1, height: 1 };
+
+/** Artwork pHash from the RGBA image of a full card (straight and cropped). Used for the catalog. */
 export function hashCardArt(rgba: ArrayLike<number>, width: number, height: number, art: Region = ART_REGION): string {
-  const region: Region = {
-    x: art.x * width,
-    y: art.y * height,
-    width: art.width * width,
-    height: art.height * height,
-  };
-  const cropped = cropGray(toGrayscale(rgba, width, height), width, region);
-  const w = Math.max(1, Math.round(region.width));
-  const h = Math.max(1, Math.round(region.height));
-  return computePHash(resizeAreaAverage(cropped, w, h));
+  return hashArtInGray(toGrayscale(rgba, width, height), width, height, FULL_IMAGE, art);
+}
+
+/**
+ * Where the card may sit inside the captured guide frame (fractions of the frame).
+ * People rarely fill the frame exactly, and a few percent of scale or offset is enough
+ * to push the hash past the threshold, so a photo is hashed at every placement
+ * (the first one is the whole frame, as the catalog images are).
+ */
+export const CARD_PLACEMENTS: readonly Region[] = (() => {
+  const placements: Region[] = [];
+  for (const scale of [1, 0.95, 0.9, 0.85]) {
+    for (const dy of [0, -0.03, 0.03]) {
+      for (const dx of [0, -0.03, 0.03]) {
+        const margin = (1 - scale) / 2;
+        placements.push({ x: margin + dx, y: margin + dy, width: scale, height: scale });
+      }
+    }
+  }
+  return placements;
+})();
+
+/** Artwork pHashes of a photo of the guide frame, one per placement (no repeats). */
+export function hashCardArtPlacements(
+  rgba: ArrayLike<number>,
+  width: number,
+  height: number,
+  placements: readonly Region[] = CARD_PLACEMENTS,
+  art: Region = ART_REGION,
+): string[] {
+  const gray = toGrayscale(rgba, width, height);
+  return [...new Set(placements.map((card) => hashArtInGray(gray, width, height, card, art)))];
 }

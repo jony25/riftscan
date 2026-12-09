@@ -2,7 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 
 import { needsRotation, viewRectToPhoto } from '../geometry';
-import { hashCardArt, type Region } from './phash';
+import { hashCardArtPlacements, type Region } from './phash';
 
 /** Width the card crop is scaled down to before decoding it in JS. */
 const CARD_DECODE_WIDTH = 192;
@@ -13,13 +13,13 @@ interface Size {
 }
 
 /**
- * Camera photo → artwork pHash.
+ * Camera photo → artwork pHashes (one per possible card placement inside the guide frame).
  * 1. Crops the guide frame area (converted from view coordinates to photo pixels).
  * 2. Scales it down to ~192 px wide natively (expo-image-manipulator) and exports a JPEG.
  * 3. Decodes it in JS (jpeg-js) and computes the artwork pHash with `hashCardArt`,
- *    the same function `scripts/compute-art-phash.mjs` uses for the catalog.
+ *    at every `CARD_PLACEMENTS` (same art crop and hash as `scripts/compute-art-phash.mjs`).
  */
-export async function hashPhotoArt(photoUri: string, view: Size, guide: Region): Promise<string> {
+export async function hashPhotoArt(photoUri: string, view: Size, guide: Region): Promise<string[]> {
   const original = await ImageManipulator.manipulate(photoUri).renderAsync();
   let photo: Size = { width: original.width, height: original.height };
 
@@ -38,7 +38,7 @@ export async function hashPhotoArt(photoUri: string, view: Size, guide: Region):
   if (!saved.base64) throw new Error('Could not read the cropped image');
 
   const jpeg = decode(base64ToBytes(saved.base64), { useTArray: true, formatAsRGBA: true });
-  return hashCardArt(jpeg.data, jpeg.width, jpeg.height);
+  return hashCardArtPlacements(jpeg.data, jpeg.width, jpeg.height);
 }
 
 function base64ToBytes(b64: string): Uint8Array {

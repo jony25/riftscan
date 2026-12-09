@@ -101,7 +101,8 @@ class ScannerErrorBoundary extends Component<{ children: ReactNode }, BoundarySt
 function ScannerCamera() {
   const device = useCameraDevice('back');
   const insets = useSafeAreaInsets();
-  const { status, progress, hit, hasArtHashes, onLiveText, onCapture, chooseCard, reset, isLocked } = useCardScanner();
+  const { status, progress, hit, hasArtHashes, onLiveText, onCapture, chooseCard, reset, isLocked, seesText } =
+    useCardScanner();
   const [capturing, setCapturing] = useState(false);
   const capturingRef = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -161,16 +162,16 @@ function ScannerCamera() {
         // The photo is only read, never kept: no shutter sound (where the region allows it).
         const file = await photoOutput.capturePhotoToFile({ enableShutterSound: false }, {});
         const uri = file.filePath.startsWith('file://') ? file.filePath : `file://${file.filePath}`;
-        const [ocr, artHash] = await Promise.all([
+        const [ocr, artHashes] = await Promise.all([
           processImageTextRecognition(uri, { language: 'LATIN' }).then((r) => r.text, () => ''),
           hasArtHashes && view.width > 0
             ? hashPhotoArt(uri, view, guide).catch((e: unknown) => {
                 console.warn('[scanner] pHash failed', e);
-                return null;
+                return [];
               })
-            : Promise.resolve(null),
+            : Promise.resolve([]),
         ]);
-        const found = await onCapture({ text: ocr, artHash });
+        const found = await onCapture({ text: ocr, artHashes });
         if (!found && !silent) setNotice(t.scanner.notRecognized);
       } catch (e) {
         if (!silent) setNotice(t.scanner.captureFailed);
@@ -186,12 +187,15 @@ function ScannerCamera() {
   );
 
   // pHash fallback (foils/glare): if OCR doesn't stabilize in ~1.5 s, take a photo automatically.
+  // Only while the live OCR sees some text: no photos of an empty table.
   const cameraActive = focused && appActive;
   useEffect(() => {
     if (!cameraActive || !hasArtHashes || hit || status === 'loading') return;
-    const timer = setInterval(() => void capture(true), PHASH_FALLBACK_MS);
+    const timer = setInterval(() => {
+      if (seesText()) void capture(true);
+    }, PHASH_FALLBACK_MS);
     return () => clearInterval(timer);
-  }, [cameraActive, hasArtHashes, hit, status, capture]);
+  }, [cameraActive, hasArtHashes, hit, status, capture, seesText]);
 
   // A notice is a hint, not a state: it goes away by itself.
   useEffect(() => {

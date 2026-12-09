@@ -31,13 +31,15 @@ export interface ScanHit {
 export interface CaptureInput {
   /** OCR text of the photo ('' if none). */
   text: string;
-  /** pHash of the artwork, or null if it wasn't computed. */
-  artHash: string | null;
+  /** Artwork pHashes of the photo (one per card placement), empty if not computed. */
+  artHashes: string[];
 }
 
 /** Minimum interval between readings processed on the JS thread (≈ 5 per second). */
 const MIN_INTERVAL_MS = 200;
 export const LOW_CONFIDENCE = 0.6;
+/** The automatic pHash photo only runs if the live OCR saw text this recently. */
+const RECENT_TEXT_MS = 2000;
 
 /**
  * Orchestrates recognition on the JS thread:
@@ -50,6 +52,7 @@ export function useCardScanner() {
   const stabilizer = useRef(new Stabilizer());
   const lastProcessed = useRef(0);
   const locked = useRef(false);
+  const lastTextAt = useRef(0);
 
   const [status, setStatus] = useState<ScanStatus>('loading');
   const [progress, setProgress] = useState(0);
@@ -70,7 +73,7 @@ export function useCardScanner() {
   }, [db]);
 
   const lock = useCallback(
-    async (match: MatchResult, rawText: string, parsed: ParsedCardText, artHash: string | null) => {
+    async (match: MatchResult, rawText: string, parsed: ParsedCardText, artHashes: string[]) => {
       locked.current = true;
       const card = await getCardById(db, match.cardId);
       if (!card) {
@@ -80,7 +83,7 @@ export function useCardScanner() {
       const lowConfidence = match.confidence < LOW_CONFIDENCE;
       let candidates: Card[] = [];
       if (lowConfidence && indexRef.current) {
-        const ids = rankCandidates(parsed, indexRef.current, card.id, artHash);
+        const ids = rankCandidates(parsed, indexRef.current, card.id, artHashes);
         candidates = await getCardsByIds(db, ids);
       }
       setStatus('locked');
@@ -102,6 +105,7 @@ export function useCardScanner() {
       const index = indexRef.current;
       if (!index || locked.current) return;
       const now = Date.now();
+      lastTextAt.current = now;
       if (now - lastProcessed.current < MIN_INTERVAL_MS) return;
       lastProcessed.current = now;
 
@@ -111,20 +115,20 @@ export function useCardScanner() {
       const p = stabilizer.current.progress();
       setProgress(p);
       setStatus(p > 0 ? 'detecting' : 'searching');
-      if (confirmed && match) void lock(match, text, parsed, null);
+      if (confirmed && match) void lock(match, text, parsed, []);
     },
     [lock],
   );
 
   /** Capture (photo): a single OCR + pHash reading, no stabilizer. Returns whether it matched. */
   const onCapture = useCallback(
-    async ({ text, artHash }: CaptureInput): Promise<boolean> => {
+    async ({ text, artHashes }: CaptureInput): Promise<boolean> => {
       const index = indexRef.current;
       if (!index || locked.current) return false;
       const parsed = parseCardText(text);
-      const match = combineMatches(matchCard(parsed, index), artHash ? matchByPHash(artHash, index) : null);
+      const match = combineMatches(matchCard(parsed, index), matchByPHash(artHashes, index));
       if (!match) return false;
-      await lock(match, text, parsed, artHash);
+      await lock(match, text, parsed, artHashes);
       return true;
     },
     [lock],
@@ -151,5 +155,8 @@ export function useCardScanner() {
   /** Is the scanner locked on a result? (synchronous read for callbacks). */
   const isLocked = useCallback(() => locked.current, []);
 
-  return { status, progress, hit, hasArtHashes, onLiveText, onCapture, chooseCard, reset, isLocked };
+  /** Has the live OCR seen any text lately? (something card-like in front of the camera). */
+  const seesText = useCallback(() => Date.now() - lastTextAt.current < RECENT_TEXT_MS, []);
+
+  return { status, progress, hit, hasArtHashes, onLiveText, onCapture, chooseCard, reset, isLocked, seesText };
 }

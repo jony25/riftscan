@@ -3,7 +3,7 @@ import { makeCardId, padCollectorNumber } from '@/utils/normalize';
 import { maxSimilarity, similarity } from '@/utils/levenshtein';
 
 import type { ParsedCardText } from '../ocr/parseCardText';
-import { hammingDistance, isValidPHash } from '../phash/phash';
+import { hammingDistanceBits, isValidPHash, pHashBits, type PHashBits } from '../phash/phash';
 
 export interface MatchResult {
   cardId: string;
@@ -14,6 +14,10 @@ export interface MatchResult {
 export const NAME_SIMILARITY_THRESHOLD = 0.8;
 /** Maximum Hamming distance (out of 64 bits) to accept a pHash match. */
 export const PHASH_MAX_DISTANCE = 10;
+/** A different card this close to the best pHash match (in bits) makes it ambiguous. */
+const PHASH_MIN_MARGIN = 3;
+/** Confidence of an ambiguous pHash match: below the scanner's 0.6, so it asks "Is this the card?". */
+const PHASH_AMBIGUOUS_CONFIDENCE = 0.55;
 const CODE_CONFIDENCE = 0.95;
 const NAME_CONFIDENCE_FACTOR = 0.9;
 /** Minimum similarity to offer a card as a candidate in "Is this the card?". */
@@ -59,18 +63,36 @@ export function matchCard(parsed: ParsedCardText, index: readonly CardMatchEntry
   };
 }
 
-/** Match by artwork pHash: the closest card within distance ≤ 10. Confidence = 1 − d/64. */
-export function matchByPHash(hash: string, index: readonly CardMatchEntry[]): MatchResult | null {
-  let best: { id: string; distance: number } | null = null;
+/** Smallest distance from any of the photo's hashes (one per card placement) to `artPhash`. */
+function minDistance(hashes: readonly PHashBits[], artPhash: string): number {
+  const art = pHashBits(artPhash);
+  let min = 64;
+  for (const h of hashes) min = Math.min(min, hammingDistanceBits(h, art));
+  return min;
+}
+
+/**
+ * Match by artwork pHash: the closest card within distance ≤ 10. Confidence = 1 − d/64.
+ * `hashes` are the photo's hashes at several card placements; the closest one counts.
+ * If another card (with a different name: reprints share the art) is almost as close,
+ * the confidence drops below the scanner's threshold so the user confirms the card.
+ */
+export function matchByPHash(hashes: string | readonly string[], index: readonly CardMatchEntry[]): MatchResult | null {
+  const list = (typeof hashes === 'string' ? [hashes] : hashes).filter(isValidPHash).map(pHashBits);
+  if (list.length === 0) return null;
+  const scored: { entry: CardMatchEntry; distance: number }[] = [];
   for (const entry of index) {
-    if (!isValidPHash(entry.artPhash)) continue;
-    const distance = hammingDistance(hash, entry.artPhash);
-    if (!best || distance < best.distance || (distance === best.distance && entry.id < best.id)) {
-      best = { id: entry.id, distance };
-    }
+    if (isValidPHash(entry.artPhash)) scored.push({ entry, distance: minDistance(list, entry.artPhash) });
   }
+  scored.sort((a, b) => a.distance - b.distance || (a.entry.id < b.entry.id ? -1 : 1));
+  const best = scored[0];
   if (!best || best.distance > PHASH_MAX_DISTANCE) return null;
-  return { cardId: best.id, method: 'phash', confidence: 1 - best.distance / 64 };
+  const rival = scored.find((s) => s.entry.nameNormalized !== best.entry.nameNormalized);
+  let confidence = 1 - best.distance / 64;
+  if (rival && rival.distance - best.distance < PHASH_MIN_MARGIN) {
+    confidence = Math.min(confidence, PHASH_AMBIGUOUS_CONFIDENCE);
+  }
+  return { cardId: best.entry.id, method: 'phash', confidence };
 }
 
 /** If OCR and pHash disagree, the higher confidence wins. */
@@ -96,9 +118,10 @@ export function rankCandidates(
   parsed: ParsedCardText,
   index: readonly CardMatchEntry[],
   primaryId: string,
-  artHash: string | null = null,
+  artHashes: readonly string[] = [],
   limit = 3,
 ): string[] {
+  const photo = artHashes.filter(isValidPHash).map(pHashBits);
   const scores = new Map<string, number>();
   const bump = (id: string, score: number) => scores.set(id, Math.max(scores.get(id) ?? 0, score));
 
@@ -108,8 +131,8 @@ export function rankCandidates(
       const s = similarity(name, entry.nameNormalized);
       if (s >= CANDIDATE_MIN_SIMILARITY) bump(entry.id, s);
     }
-    if (artHash && isValidPHash(entry.artPhash)) {
-      const d = hammingDistance(artHash, entry.artPhash);
+    if (photo.length > 0 && isValidPHash(entry.artPhash)) {
+      const d = minDistance(photo, entry.artPhash);
       if (d <= PHASH_MAX_DISTANCE * 2) bump(entry.id, 1 - d / 64);
     }
   }
