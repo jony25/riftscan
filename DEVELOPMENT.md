@@ -39,6 +39,7 @@ Current checks: `npm test` (9 suites, 81 tests), `npm run typecheck` and `npm ru
 ### Resources
 
 - **Releases:** https://github.com/jony25/riftscan/releases. The APK is the local release build (arm64-v8a, signed with the debug keystore: fine for sideloading, not for the Play Store). Bump `version` in `app.json` and `package.json` before tagging the next one.
+- **README images** (`docs/images/`): screenshots from a 1080×2400 phone with the status and gesture bars cropped, rounded corners, 540 px wide; `banner.png` is 1280×640, which also fits GitHub's social preview. Take them in English without changing the phone's language: `adb shell cmd locale set-app-locales com.riftscan.app --locales en-US` (Android 13+), then `--locales '""'` to undo it.
 
 - **Repository:** https://github.com/jony25/riftscan (public, `main` branch).
 - **Expo / EAS:** project `@withjony/riftscan` (projectId in `app.json`). Android development keystore stored in EAS ("Build Credentials … (default)").

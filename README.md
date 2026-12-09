@@ -1,32 +1,134 @@
-# RiftScan
+<div align="center">
 
-[![CI](https://github.com/jony25/riftscan/actions/workflows/ci.yml/badge.svg)](https://github.com/jony25/riftscan/actions/workflows/ci.yml)
+<img src="docs/images/banner.png" alt="RiftScan: scan your Riftbound cards" width="100%">
 
-**Offline card scanner and collection manager for Riftbound, the League of Legends TCG.** Point your phone at a card: RiftScan recognizes it on the device, shows its details and TCGplayer price, and adds it to your collection. Paste a decklist to see which cards you already own and which ones you still need.
+<h3>Offline card scanner and collection manager for Riftbound, the League of Legends TCG</h3>
 
-> Free, non-commercial fan project. See the [legal notice](#legal-notice).
+Point your phone at a card: RiftScan recognizes it on the device, shows its details and TCGplayer price,<br>
+and adds it to your collection. Paste a decklist to see which cards you already own and which ones you still need.
 
-## Download
+<br>
 
-Android APKs are attached to each [release](https://github.com/jony25/riftscan/releases) (64-bit ARM phones, Android 7+). Download `RiftScan-<version>.apk` on the phone, open it and allow installing from that source. It isn't on the Play Store, and there's no iOS build yet.
+<a href="https://github.com/jony25/riftscan/releases/latest"><img src="https://img.shields.io/badge/Download%20APK-Android%207%2B-D6B46C?style=for-the-badge&logo=android&logoColor=white&labelColor=11151C" alt="Download the APK for Android 7+" height="36"></a>
+
+[![Latest release](https://img.shields.io/github/v/release/jony25/riftscan?style=flat-square&label=release&color=D6B46C&labelColor=11151C)](https://github.com/jony25/riftscan/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/jony25/riftscan/ci.yml?branch=main&style=flat-square&label=CI&labelColor=11151C)](https://github.com/jony25/riftscan/actions/workflows/ci.yml)
+[![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-F3F5F8?style=flat-square&logo=expo&logoColor=white&labelColor=11151C)](https://expo.dev)
+[![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white&labelColor=11151C)](tsconfig.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-34D399?style=flat-square&labelColor=11151C)](LICENSE)
+
+[Screenshots](#screenshots) · [Features](#features) · [How it works](#how-it-works) · [Install](#install) · [Build it yourself](#build-it-yourself) · [Development](#development)
+
+</div>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/images/screen-home.png" alt="Home screen" width="100%"></td>
+    <td align="center" width="25%"><img src="docs/images/screen-card.png" alt="Card page" width="100%"></td>
+    <td align="center" width="25%"><img src="docs/images/screen-deck.png" alt="Deck with owned and missing cards" width="100%"></td>
+    <td align="center" width="25%"><img src="docs/images/screen-collection.png" alt="Collection" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Home</b><br><sub>Search, collection value and the most valuable cards</sub></td>
+    <td align="center"><b>Card page</b><br><sub>Rules text, normal and foil price, price history</sub></td>
+    <td align="center"><b>Decks</b><br><sub>Owned vs missing, and the cost to complete</sub></td>
+    <td align="center"><b>Collection</b><br><sub>Grid or list, filters and total value</sub></td>
+  </tr>
+</table>
 
 ## Features
 
-- **Scanner.** Full-screen camera with a card-shaped guide frame (63 × 88 mm).
-  - Live on-device OCR (Google ML Kit) of the collector code (`OGN · 042/298`) or, if it's hidden, the card name.
-  - A stabilizer confirms when the same card shows up in 3 of the last 5 readings → haptic feedback and the card sheet opens.
-  - Artwork **perceptual hash (pHash)** fallback for foils and glare.
-  - Low confidence → "Is this the card?" with the 3 most likely candidates.
-- **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. Shows your collection value, the cards whose price is **rising and falling**, and the most valuable ones.
-- **Collection.** Grid or list, search, filters by set, rarity and domain, sorting and **total value** (foil copies use the foil price).
-- **Decks.** Paste a decklist from Cardmarket, Piltover Archive or any deckbuilder (`3 Card name`, `3x Card name`, section headers, `OGN-012` codes…). RiftScan matches every line against the catalog (it tolerates typos) and shows, card by card, **how many you own and how many are missing**, which printings you have (set, number, foil) so you can find them in your binder, the cost to complete the deck, and a "Share missing" list ready to paste into a store's wants list. Tap a card to add the copies you just got.
-- **Scan history and manual search.** Buttons beside the shutter open everything you've scanned, or let you find a card by name when the camera can't read it.
-- **Card page.** Image, stats, rules text with icons, normal/foil price, price history chart and the copies you own (condition, foil, quantity).
-- **Prices.** TCGplayer market prices in USD via [TCGCSV](https://tcgcsv.com). The catalog ships with a baseline and the app downloads the day's prices when online (pull to refresh on Home).
-- **Offline first.** Everything lives in a local SQLite database, including the **real Riftbound catalog** (1320 cards, from [Riftcodex](https://riftcodex.com)). Only price updates and card images need a connection.
-- **Bilingual UI.** Spanish when the device language is Spanish, English otherwise.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Stack
+### 📷 Scanner
+
+A full-screen camera with a card-shaped guide frame (63 × 88 mm). On-device OCR (Google ML Kit) reads the collector code (`OGN · 042/298`) or, if it's hidden, the card name. When the same card shows up in 3 of the last 5 readings, the phone vibrates and the card sheet opens. Doubtful reads ask *"Is this the card?"* with the 3 most likely candidates.
+
+</td>
+<td width="50%" valign="top">
+
+### 🃏 Decks
+
+Paste a decklist from Cardmarket, Piltover Archive or any deckbuilder (`3 Card name`, `3x Card name`, section headers, `OGN-012` codes…). Every line is matched against the catalog, typos included. Card by card you see **how many you own and how many are missing**, which printings you have so you can find them in your binder, the cost to complete the deck, and a *Share missing* list ready for a store's wants list.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🏠 Home
+
+Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards whose price is **rising and falling**, and the most valuable ones.
+
+</td>
+<td valign="top">
+
+### 🗂️ Collection
+
+Grid or list, search, filters by set, rarity and domain, sorting and **total value**. Foil copies count at the foil price.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 💵 Prices
+
+TCGplayer market prices in USD via [TCGCSV](https://tcgcsv.com). The catalog ships with a baseline; when the phone is online the app downloads the day's prices and keeps a **price history** for every card. Pull down on Home to refresh.
+
+</td>
+<td valign="top">
+
+### 🔎 Card page, history and search
+
+Image, stats, rules text with icons, normal and foil price, and the copies you own (condition, foil, quantity). Beside the shutter, the **scan history** lists everything you've scanned, and **manual search** finds the card when the camera can't read it.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 📴 Offline first
+
+Everything lives in a local SQLite database, including the **real Riftbound catalog** (1320 cards, from [Riftcodex](https://riftcodex.com)). Only price updates and card images need a connection.
+
+</td>
+<td valign="top">
+
+### 🌐 English and Spanish
+
+The app speaks Spanish when the phone is set to Spanish, and English otherwise. Dates and prices are formatted to match.
+
+</td>
+</tr>
+</table>
+
+## How it works
+
+Recognition runs entirely on the phone. About four times per second, a Vision Camera frame output runs OCR on the area inside the guide frame:
+
+```mermaid
+flowchart LR
+    cam["Camera frame<br/>~4 per second"] --> ocr["ML Kit OCR<br/>inside the guide frame"]
+    ocr --> code{"Collector code?<br/>OGN · 042/298"}
+    code -->|found| exact["Exact lookup<br/>confidence 0.95"]
+    code -->|not found| fuzzy["Fuzzy name match<br/>similarity ≥ 0.8"]
+    exact --> stable["Stabilizer<br/>same card in 3 of 5 reads"]
+    fuzzy --> stable
+    stable --> sheet["Card sheet<br/>+ haptic feedback"]
+    cam -.->|"no stable match after ~1.5 s"| phash["Photo → artwork pHash<br/>Hamming distance ≤ 10"]
+    phash --> sheet
+```
+
+- Matches below 60 % confidence open *"Is this the card?"* with the three best candidates.
+- The **perceptual hash (pHash)** fallback is for foils and glare, where text is hard to read. It switches on once the catalog includes artwork hashes (`npm run phash:catalog`, see [Development](#development)).
+- Ownership in decks is counted **by card name**, so any printing counts (normal or foil, any set).
+
+### Stack
 
 | Area | Choice |
 |---|---|
@@ -37,11 +139,26 @@ Android APKs are attached to each [release](https://github.com/jony25/riftscan/r
 | Storage | expo-sqlite with versioned migrations |
 | Tests | Jest (jest-expo) with an in-memory `node:sqlite` adapter for the repositories |
 
-Current status, the device test checklist, the to-do list and lessons learned are in [DEVELOPMENT.md](DEVELOPMENT.md).
+## Install
 
-RiftScan needs a **development build**: Vision Camera and ML Kit don't run in Expo Go.
+1. On your Android phone, download `RiftScan-<version>.apk` from the **[latest release](https://github.com/jony25/riftscan/releases/latest)**.
+2. Open it and allow installing apps from that source.
+3. Open RiftScan and allow camera access when it asks.
 
-## Getting started (Android on Windows)
+Needs Android 7 or newer on a 64-bit ARM phone (practically every phone from the last few years).
+
+> [!NOTE]
+> RiftScan isn't on the Play Store, and there's no iOS build yet. The APK is signed with a development key: if you installed a RiftScan build from somewhere else, uninstall it first.
+
+## Build it yourself
+
+> [!IMPORTANT]
+> RiftScan needs a **development build**: Vision Camera and ML Kit don't run in Expo Go.
+
+<details>
+<summary><b>Android on Windows</b>: one-time setup, build and day-to-day development</summary>
+
+<br>
 
 One-time setup:
 
@@ -74,23 +191,35 @@ and open the app on the phone (same Wi-Fi). JS/TS changes reload instantly; you 
 
 A standalone release APK and other options are described in [DEVELOPMENT.md](DEVELOPMENT.md#2-how-to-resume).
 
-### Cloud builds (EAS)
+</details>
+
+<details>
+<summary><b>Cloud builds (EAS)</b>: also the only way to build for iOS from Windows</summary>
+
+<br>
 
 ```powershell
 npx eas-cli build --profile development --platform android
 ```
 
-The free plan stops builds at 45 minutes; the `development` profile only builds `arm64-v8a` to fit. From Windows, this is also the only way to build for iOS.
+The free plan stops builds at 45 minutes; the `development` profile only builds `arm64-v8a` to fit.
 
-## Trying the scanner
+</details>
 
-Point the camera at a physical Riftbound card (or a photo on another screen). Without cards at hand, written text with a code also works:
+<details>
+<summary><b>Try the scanner without cards</b></summary>
+
+<br>
+
+Point the camera at a physical Riftbound card or a photo on another screen. Written text with a code also works:
 
 | Text | Card |
 |---|---|
 | `UNL · 121/219` | Bewitching Spirit |
 | `UNL · 229*/219` | Vi - Piltover Enforcer (signed) |
 | `Bewitching Spirit` | by name |
+
+</details>
 
 ## Development
 
@@ -105,6 +234,28 @@ npm run lint        # expo lint (includes React Compiler rules)
 - **pHash fallback**: `npm run phash:catalog -- <folder-with-jpgs> --write` (full-card images named like `OGN-007.jpg`, kept outside the repo).
 - **UI text** lives in `src/i18n/en.ts` and `src/i18n/es.ts`; never inline strings in components. A key missing from `es.ts` is a type error.
 
+<details>
+<summary><b>Project structure</b></summary>
+
+<br>
+
+```
+app/            expo-router routes (they only compose screens)
+src/
+  db/           SQLite client, migrations, repositories and the catalog seed
+  features/     home, scanner, card-detail, collection, decks, prices
+  components/   shared UI: CardImage, BottomSheet, Icon, SearchField…
+  i18n/         en.ts and es.ts dictionaries
+  theme/        colors, spacing, typography
+  utils/        normalization, Levenshtein, currency and date formatting
+scripts/        catalog, price and pHash import tools
+__tests__/      Jest tests for the pure logic and the repositories
+```
+
+</details>
+
+Current status, the device test checklist, the to-do list and lessons learned are in [DEVELOPMENT.md](DEVELOPMENT.md).
+
 ## Legal notice
 
 RiftScan isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
@@ -113,4 +264,4 @@ Card data: [Riftcodex](https://riftcodex.com). Prices: TCGplayer via [TCGCSV](ht
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). A free, non-commercial fan project.
