@@ -4,7 +4,13 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **Radiance**: the 219 cards of the latest set (including showcase variants), with prices and artwork recognition. The catalog now has 1539 cards.
+
 ### Changed
+
+- Card descriptions use Riftbound's own icons, the ones printed on the cards: energy numbers, domain runes, might and exhaust. They load like the card images and fall back to simple symbols if they can't. Keywords with a number (*Assault 2*, *Level 6*) are highlighted too.
 
 - **A more polished look.** The app now uses the Inter typeface with a consistent type scale, and every tab opens with the same large title. Content fades out under the status bar instead of running into the clock. Prices are shown in plain white and gold is kept for buttons, selections and progress, so it stands out where it matters. Card art has rounded corners in proportion to its size and a soft shadow.
 - The card page leads with a large image over a glow in the card's domain color, followed by its name, set, rarity and stats.
@@ -14,6 +20,7 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- Card descriptions keep their line breaks and lists ("Choose one —" options on their own lines) instead of running everything together, and no longer show stray codes like "&gt;" or "[NO TEXT]".
 - New prices show up as soon as TCGplayer publishes them (around 20:00 UTC) instead of up to 12 hours later, also when the app was left open in the background. Home says "Today's prices" or "Yesterday's prices" instead of a bare date.
 
 ## [1.2.0] - 2026-12-10

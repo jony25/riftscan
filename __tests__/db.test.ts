@@ -103,6 +103,10 @@ describe('real catalog (Riftcodex)', () => {
     expect(legend?.name).toBe('Vi - Piltover Enforcer');
     expect(legend?.domain).toBe('Fury');
     expect(legend?.domainSecondary).toBe('Order');
+    // Radiance comes from the official gallery: legends named after their champion, priced on TCGplayer.
+    const radiance = await getCardById(db, 'RAD-175');
+    expect(radiance?.name).toBe("Evelynn - Agony's Embrace");
+    expect(radiance?.tcgplayerId).not.toBeNull();
   });
 
   it('the domain filter includes the secondary domain', async () => {

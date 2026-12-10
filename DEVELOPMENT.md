@@ -15,7 +15,7 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 |---|---|
 | Expo SDK 58 / RN 0.88 / strict TS project, expo-router routes | ✅ |
 | SQLite: migrations `001_init` … `004_decks`, repositories | ✅ with tests |
-| **Real catalog**: 1320 cards, 8 sets (OGN, OGS, SFD, UNL, VEN + promos OPP, PR, JDG) imported from Riftcodex | ✅ with tests |
+| **Real catalog**: 1539 cards, 9 sets (OGN, OGS, SFD, UNL, VEN, RAD + promos OPP, PR, JDG) from Riftcodex, plus Riot's official gallery for sets Riftcodex lacks (RAD) | ✅ with tests |
 | OCR parser, matcher (code/name), 3-of-5 stabilizer | ✅ with tests |
 | pHash (DCT, Hamming, artwork crop), guide frame geometry | ✅ with tests |
 | Scanner screen: live OCR (frame output), capture button and automatic pHash fallback, both read from the camera frames (no photos) | ✅ partly tested on device |
@@ -36,7 +36,7 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets) | ✅ |
 | GitHub Actions CI (Prettier check, typecheck, lint, tests on Node 24); Dependabot for the actions; issue/PR templates, CONTRIBUTING.md, CHANGELOG.md | ✅ |
 | Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09, `v1.2.0` on 2026-12-10) | ✅ |
-| Catalog `art_phash`: 1253 cards (all but the 67 landscape Battlefields), from 372 px JPEGs of the catalog images | ✅ simulated, not yet tested on device |
+| Catalog `art_phash`: 1461 cards (all but the 78 landscape Battlefields), from 372 px JPEGs of the catalog images | ✅ simulated, not yet tested on device |
 | pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?"; input is a 128 px gray sample of the frame's luma plane (`phash/frameSample.ts`) | ✅ with tests, not yet tested with real foils |
 | iOS | ❌ never built |
 
@@ -115,11 +115,11 @@ Checklist (write results here or in issues):
 
 ### Medium
 4. ~~Champion names on two lines~~ ✅ `parseCardText` adds the join of two consecutive lines as a candidate ("VI" + "Piltover Enforcer"). Confirm on device.
-4b. ~~Icons in rules text~~ ✅ `utils/rulesText.ts` + `RulesText.tsx` (energy, runes per domain, might, exhaust, `[Keywords]`). Left: Riftcodex text loses line breaks (`…)As this…`).
-4c. ~~Startup with 1320 cards~~ ✅ the seed inserts in batches of rows per `INSERT`. Measure the real time on the phone.
+4b. ~~Icons in rules text~~ ✅ `utils/rulesText.ts` + `RulesText.tsx`: Riot's official glyphs (energy, runes per domain, might, exhaust) and `[Keywords]`; line breaks come from the HTML. Left: check on device how the inline glyphs line up with the text, and keywords as the printed colored tags.
+4c. ~~Startup with 1539 cards~~ ✅ the seed inserts in batches of rows per `INSERT`. Measure the real time on the phone.
 4d. ~~Photo orientation in pHash~~ ✅ obsolete: the artwork is read from frames that CameraX rotates upright (`enablePhysicalBufferRotation`).
 5. **OCR only inside the guide frame:** `react-native-vision-camera-mlkit` accepts `roi`; limiting it to the `guideFrame` rectangle reduces noise and CPU. The view → frame conversion now exists (`viewRectToImage`, already used for the artwork sample).
-6. ~~Real prices~~ ✅ TCGplayer via TCGCSV (USD). Left: EUR prices (Cardmarket has no free public API) and the RAD (Radiance) set, which is on TCGCSV but not yet on Riftcodex.
+6. ~~Real prices~~ ✅ TCGplayer via TCGCSV (USD). Left: EUR prices (Cardmarket has no free public API). ~~RAD (Radiance)~~ ✅ from the official gallery.
 7. ~~Manual search~~ ✅ on Home and from the scanner (search button beside the shutter, recorded as `method = 'manual'`).
 8. ~~Scan history~~ ✅ `scan-history` screen (history button beside the shutter).
 
@@ -168,6 +168,8 @@ Checklist (write results here or in issues):
 - **Lint (React Compiler):** forbids reading/writing refs during render and synchronous `setState` in effects. Patterns used: animated values with `useState(() => new Animated.Value(...))`, reloads with a `version` counter, form resets with `key={card.id}`, state derived during render (`if (visible && !mounted) setMounted(true)`).
 - **DB tests** use in-memory `node:sqlite` (`__tests__/helpers/nodeDb.ts`) through the `Db` interface; repositories never receive `SQLiteDatabase` directly.
 - **pHash:** the DCT normalization factors are omitted; it's consistent because the catalog (`scripts/compute-art-phash.mjs`) and the app use the same `hashCardArt`. Don't change one without regenerating the `art_phash` values.
+- **Official gallery as a second source (2026-12-10).** Riftcodex lagged a whole set behind (no RAD, released 2026-10-23). `riftbound.leagueoflegends.com/en-us/card-gallery/` embeds every card as JSON in `__NEXT_DATA__` (rules HTML with the same `:rb_…:` tokens, image on the same Sanity CDN). `scripts/lib/officialGallery.mjs` turns those cards into Riftcodex-shaped items for the sets Riftcodex doesn't have; `tcgplayerId` comes from the TCGCSV group with the same abbreviation, matched by printed number (`175/167`, `R01a`, `SP1/005`). Gallery quirks: a few cards have no type/domain (TCGplayer's `Card Type`/`Domain` fill them; `DOMAIN_FIXES` for the two neither has), champion units are `name` + `subtitle`, legends only carry the title with the champion among the tags (next to e.g. `Yordle`), and alt-art showcases are rarity `Showcase` (Riftcodex says so for every set but VEN). Validated on the 1180 cards both sources share: only Riftcodex's own slips differ.
+- **Rules text from HTML (2026-12-10).** Riftcodex's `text.plain` drops `<br />` and list items (`…resolve.)Choose one —Draw 1.`) and keeps `&gt;`; the importer now converts `text.rich` (`htmlToText`: new lines, `• ` items, decoded entities). `[>]` after a keyword is the arrow end of its printed tag (`[Empowered][>]`). Rules glyphs are Riot's SVGs from `assetcdn.rgpub.io/…/riot-glyphs/rb/latest/` (`energy_0`…`energy_12`, `rune_<domain>`, `rune_rainbow`, `might`, `exhaust`), drawn inline with expo-image; Android puts inline views on the baseline, so they're nudged down 18% of their size.
 - **Prices (TCGCSV, 2026-12-09).** TCGCSV publishes TCGplayer prices daily as keyless JSON: Riftbound is category 89; `/tcgplayer/89/groups`, `/tcgplayer/89/{groupId}/prices` and `/last-updated.txt`. Riftcodex's `tcgplayer_id` is the `productId`. Each product has one row per `subTypeName` (`Normal`/`Foil`); `marketPrice` is used, else `midPrice`, else `lowPrice`. Everything in **USD**. `features/prices/tcgcsv.ts` can't have imports: Node 26 imports it directly from `scripts/import-prices.mjs`.
 - **Trends** need two days of prices: the seed provides the baseline and the app adds a day each time it downloads. Until then Home shows "Trends on the way" and the most valuable cards.
 - **Tabs:** the scanner is `/scan`, Home is `/`. The camera only runs while its tab is focused.

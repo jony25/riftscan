@@ -64,7 +64,7 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 ### Everywhere
 
-- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1320 cards, from [Riftcodex](https://riftcodex.com)). Only price updates and card images need a connection.
+- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1539 cards, from [Riftcodex](https://riftcodex.com) and Riot's official card gallery). Only price updates and card images need a connection.
 - **English and Spanish.** The app speaks Spanish when the phone is set to Spanish, and English otherwise. Dates and prices are formatted to match.
 
 ## How it works
@@ -187,7 +187,7 @@ npm run lint        # expo lint (includes React Compiler rules)
 npm run format      # Prettier
 ```
 
-- **Update the catalog** (new sets, errata): `npm run catalog:import` (add `-- --dry-run` to preview). It regenerates `src/db/seed/cards.seed.json` from Riftcodex and bumps `catalogVersion`; the app applies it on startup without touching the collection or the decks. Card images are never committed: the app loads them from `imageUrl`.
+- **Update the catalog** (new sets, errata): `npm run catalog:import` (add `-- --dry-run` to preview). It regenerates `src/db/seed/cards.seed.json` from Riftcodex (and Riot's official card gallery for sets Riftcodex doesn't have yet) and bumps `catalogVersion`; the app applies it on startup without touching the collection or the decks. Card images are never committed: the app loads them from `imageUrl`.
 - **Refresh the baseline prices**: `npm run prices:import` (or `-- --dry-run`). The app already downloads the day's prices by itself; this only renews the baseline shipped with the catalog.
 - **Artwork hashes**: `npm run phash:catalog -- <folder-with-jpgs> --write` recomputes them after a catalog update (full-card images named like `OGN-007.jpg`, `*` written as `_`, kept outside the repo).
 - **UI text** lives in `src/i18n/en.ts` and `src/i18n/es.ts`; never inline strings in components. A key missing from `es.ts` is a type error.
@@ -218,7 +218,7 @@ Current status, the device test checklist, the to-do list and lessons learned ar
 
 RiftScan isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
-Card data: [Riftcodex](https://riftcodex.com). Prices: TCGplayer via [TCGCSV](https://tcgcsv.com); they are indicative estimates in USD.
+Card data: [Riftcodex](https://riftcodex.com) and the official [Riftbound card gallery](https://riftbound.leagueoflegends.com/en-us/card-gallery/). Prices: TCGplayer via [TCGCSV](https://tcgcsv.com); they are indicative estimates in USD.
 
 ## License
 

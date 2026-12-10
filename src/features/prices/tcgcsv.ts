@@ -17,6 +17,8 @@ export interface TcgcsvGroup {
   groupId: number;
   abbreviation: string | null;
   name: string;
+  /** ISO date and time the set was published on TCGplayer. */
+  publishedOn?: string;
 }
 
 export interface TcgcsvPriceRecord {
@@ -36,6 +38,7 @@ export interface ProductPrice {
 
 export const groupsUrl = (): string => `${TCGCSV_BASE}/${RIFTBOUND_CATEGORY_ID}/groups`;
 export const pricesUrl = (groupId: number): string => `${TCGCSV_BASE}/${RIFTBOUND_CATEGORY_ID}/${groupId}/prices`;
+export const productsUrl = (groupId: number): string => `${TCGCSV_BASE}/${RIFTBOUND_CATEGORY_ID}/${groupId}/products`;
 export const lastUpdatedUrl = (): string => 'https://tcgcsv.com/last-updated.txt';
 
 function isFiniteNumber(v: unknown): v is number {

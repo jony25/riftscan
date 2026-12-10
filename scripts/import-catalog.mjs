@@ -2,10 +2,12 @@
 /**
  * Imports the real Riftbound catalog from Riftcodex (https://api.riftcodex.com, open JSON, no key)
  * and writes `src/db/seed/cards.seed.json` in the format `parseSeedFile` validates.
+ * Sets Riftcodex doesn't have yet come from Riot's official card gallery instead
+ * (`lib/officialGallery.mjs`), with their `tcgplayerId` matched by printed number on TCGCSV.
  *
  *   npm run catalog:import               # download, compare and write (bumps catalogVersion on changes)
  *   npm run catalog:import -- --dry-run  # report only
- *   npm run catalog:import -- --from <folder>   # use already downloaded JSON pages (p1.json, p2.json…)
+ *   npm run catalog:import -- --from <folder>   # use already downloaded JSON pages (p1.json, p2.json…), Riftcodex only
  *
  * - Keeps `artPhash` and prices from the current seed for cards that already existed (same id).
  *   Prices are filled by `npm run prices:import` (TCGCSV), which uses `tcgplayerId`.
@@ -16,6 +18,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { groupsUrl, parseGroupsResponse, productsUrl, TCGCSV_HEADERS } from '../src/features/prices/tcgcsv.ts';
+import { championNames, GALLERY_URL, htmlToText, officialToItem, parseGalleryHtml } from './lib/officialGallery.mjs';
 import { readSeed, writeSeed } from './lib/seedFile.mjs';
 
 const API = 'https://api.riftcodex.com';
@@ -31,10 +35,58 @@ const dryRun = args.includes('--dry-run');
 const fromIdx = args.indexOf('--from');
 const fromDir = fromIdx >= 0 ? args[fromIdx + 1] : null;
 
-async function getJson(url) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'riftscan-catalog-import', Accept: 'application/json' } });
+async function getJson(url, headers = { 'User-Agent': 'riftscan-catalog-import', Accept: 'application/json' }) {
+  const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
   return res.json();
+}
+
+/** Domains neither the official gallery nor TCGplayer give, read from the printed card. */
+const DOMAIN_FIXES = { 'RAD-009/167': ['Fury'], 'RAD-121/167': ['Order'] };
+
+/**
+ * Cards of the sets Riftcodex doesn't have, from the official gallery, as Riftcodex-like items.
+ * Their `tcgplayer_id` comes from the TCGCSV group with the same abbreviation, matched by the
+ * printed number ('175/167', 'R01a', 'SP1/005'), which is also where the release date comes from.
+ * The gallery leaves the type and domain of a few cards empty: TCGplayer's product fills them.
+ */
+async function fetchMissingSets(knownSets) {
+  const res = await fetch(GALLERY_URL, { headers: { 'User-Agent': 'riftscan-catalog-import', Accept: 'text/html' } });
+  if (!res.ok) throw new Error(`${GALLERY_URL} → HTTP ${res.status}`);
+  const gallery = parseGalleryHtml(await res.text());
+  const champions = championNames(gallery);
+  const items = gallery
+    .map((card) => officialToItem(card, champions))
+    .filter((item) => item.set.set_id && !knownSets.has(item.set.set_id));
+  const sets = new Map();
+  if (!items.length) return { items, sets };
+
+  const groups = parseGroupsResponse(await getJson(groupsUrl(), TCGCSV_HEADERS));
+  for (const code of new Set(items.map((i) => i.set.set_id))) {
+    const group = groups.find((g) => g.abbreviation === code);
+    const products = new Map();
+    if (group) {
+      for (const p of (await getJson(productsUrl(group.groupId), TCGCSV_HEADERS)).results ?? []) {
+        const data = Object.fromEntries((p.extendedData ?? []).map((e) => [e.name, e.value]));
+        if (data.Number && !products.has(data.Number)) products.set(data.Number, { id: p.productId, data });
+      }
+    }
+    const setItems = items.filter((i) => i.set.set_id === code);
+    for (const item of setItems) {
+      const product = products.get(item.publicCode.slice(code.length + 1));
+      item.tcgplayer_id = product?.id ?? null;
+      const c = item.classification;
+      if (!c.type && product?.data['Card Type']) c.type = product.data['Card Type'];
+      if (!c.domain.length && product?.data.Domain) c.domain = product.data.Domain.split(';').map((d) => d.trim());
+      if (!c.domain.length && DOMAIN_FIXES[item.publicCode]) c.domain = DOMAIN_FIXES[item.publicCode];
+    }
+    const priced = setItems.filter((i) => i.tcgplayer_id).length;
+    console.log(
+      `Official gallery: ${code} ${setItems[0].set.name} · ${setItems.length} cards · ${priced} on TCGplayer`,
+    );
+    sets.set(code, { name: setItems[0].set.name, releaseDate: group?.publishedOn?.slice(0, 10) ?? null });
+  }
+  return { items, sets };
 }
 
 async function fetchAllCards() {
@@ -104,6 +156,8 @@ const intOrNull = (v) => (Number.isInteger(v) ? v : null);
 /** tcgplayer_id comes as text ('685522'). */
 const idOrNull = (v) => (/^\d+$/.test(String(v ?? '')) ? Number(v) : null);
 const textOrNull = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+/** Rules text, without Riftcodex's '[NO TEXT]' placeholder (basic runes). */
+const rulesOrNull = (v) => (v && v !== '[NO TEXT]' ? v : null);
 
 function mapCard(item, errors) {
   const parsed = parseRiftboundId(item.riftbound_id);
@@ -130,7 +184,8 @@ function mapCard(item, errors) {
       energyCost: intOrNull(item.attributes?.energy),
       powerCost: intOrNull(item.attributes?.power),
       might: intOrNull(item.attributes?.might),
-      rulesText: textOrNull(item.text?.plain),
+      // From the HTML when there is one: Riftcodex's plain text glues lines together and keeps '&gt;'.
+      rulesText: rulesOrNull(item.text?.rich ? htmlToText(item.text.rich) : textOrNull(item.text?.plain)),
       artist: textOrNull(item.media?.artist),
       imageUrl: textOrNull(item.media?.image_url),
       tcgplayerId: idOrNull(item.tcgplayer_id),
@@ -163,8 +218,12 @@ async function main() {
 
   const [rawItems, setsRes] = await Promise.all([fetchAllCards(), fromDir ? { items: [] } : getJson(`${API}/sets`)]);
 
-  const items = dedupe(rawItems);
-  if (items.length !== rawItems.length) console.log(`Dropped API duplicates: ${rawItems.length - items.length}`);
+  const riftcodexItems = dedupe(rawItems);
+  if (riftcodexItems.length !== rawItems.length)
+    console.log(`Dropped API duplicates: ${rawItems.length - riftcodexItems.length}`);
+  const knownSets = new Set(riftcodexItems.map((i) => String(i.set?.set_id ?? '').toUpperCase()));
+  const official = fromDir ? { items: [], sets: new Map() } : await fetchMissingSets(knownSets);
+  const items = [...riftcodexItems, ...official.items];
 
   const errors = [];
   const mapped = items.map((item) => ({ item, ...mapCard(item, errors) }));
@@ -226,10 +285,13 @@ async function main() {
   const sets = [...totalsBySet.keys()].sort().map((code) => {
     const api = apiSets.get(code);
     const old = oldSets.get(code);
+    const extra = official.sets.get(code);
     return {
       code,
-      name: api?.name ?? old?.name ?? code,
-      releaseDate: api?.published_on ? String(api.published_on).slice(0, 10) : (old?.releaseDate ?? null),
+      name: api?.name ?? extra?.name ?? old?.name ?? code,
+      releaseDate: api?.published_on
+        ? String(api.published_on).slice(0, 10)
+        : (old?.releaseDate ?? extra?.releaseDate ?? null),
       totalCards: printedTotal(totalsBySet.get(code), api?.card_count ?? totalsBySet.get(code).length),
     };
   });
@@ -239,7 +301,7 @@ async function main() {
 
   const removed = [...previous.keys()].filter((id) => !seen.has(id));
   const added = cards.filter((c) => !previous.has(cardId(c))).length;
-  console.log(`Riftcodex: ${cards.length} cards in ${sets.length} sets (${sets.map((s) => s.code).join(', ')}).`);
+  console.log(`Catalog: ${cards.length} cards in ${sets.length} sets (${sets.map((s) => s.code).join(', ')}).`);
   console.log(
     `New: ${added} · Removed: ${removed.length} · catalogVersion ${current.catalogVersion} → ${catalogVersion}`,
   );
