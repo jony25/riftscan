@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
 import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Card, DeckListItem } from '@/types/domain';

@@ -1,9 +1,10 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
 import { restoreBackup } from '@/db/repositories/backup.repo';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';

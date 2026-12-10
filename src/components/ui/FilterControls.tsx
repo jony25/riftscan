@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectionHaptic } from '@/utils/haptics';

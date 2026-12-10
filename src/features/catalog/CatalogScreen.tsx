@@ -6,24 +6,25 @@ import {
   FlatList,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CardListRow } from '@/components/CardListRow';
 import { LegalNotice } from '@/components/LegalNotice';
 import { Button } from '@/components/ui/Button';
 import type { ViewMode } from '@/components/ui/FilterControls';
 import { Icon } from '@/components/ui/Icon';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { StatusBarScrim } from '@/components/ui/StatusBarScrim';
+import { Text } from '@/components/ui/Text';
 import type { CatalogFilters as Filters, CatalogSort } from '@/db/repositories/catalog.repo';
 import { QuickAddSheet } from '@/features/card-detail/QuickAddSheet';
 import { t } from '@/i18n';
-import { CARD_ASPECT_RATIO, colors, radius, spacing, typography } from '@/theme';
+import { CARD_ASPECT_RATIO, cardCornerRadius, colors, radius, shadow, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
 import { formatCount } from '@/utils/currency';
 import { selectionHaptic } from '@/utils/haptics';
@@ -41,7 +42,6 @@ const TOP_BUTTON_AFTER = 1200;
 
 /** Every card in the catalog: search, filters, sort by price/name/number, owned badges. */
 export function CatalogScreen() {
-  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const tileWidth = (width - spacing.lg * 2 - spacing.md * (COLUMNS - 1)) / COLUMNS;
 
@@ -89,20 +89,17 @@ export function CatalogScreen() {
   const filtered = extraFilters || activeFilterCount(filters) > 0;
 
   const header = (
-    <View style={{ paddingTop: insets.top + spacing.md }}>
-      <View style={styles.titleBlock}>
-        <Text style={styles.overline}>RiftScan</Text>
-        <View style={styles.titleRow}>
-          <Text style={styles.title} accessibilityRole="header">
-            {t.catalog.title}
-          </Text>
-          {!loading && (
+    <View>
+      <ScreenHeader
+        title={t.catalog.title}
+        accessory={
+          loading ? null : (
             <Text style={styles.titleCount}>
               {formatCount(counts.total)} {t.common.cards(counts.total)}
             </Text>
-          )}
-        </View>
-      </View>
+          )
+        }
+      />
       <CompletionCard label={completionLabel} counts={counts} loading={loading} />
       <CatalogFilters
         filters={filters}
@@ -118,7 +115,11 @@ export function CatalogScreen() {
     <View style={styles.skeletonGrid}>
       {Array.from({ length: 9 }, (_, i) => (
         <View key={i} style={{ width: tileWidth, gap: spacing.sm }}>
-          <Skeleton width={tileWidth} height={tileWidth / CARD_ASPECT_RATIO} />
+          <Skeleton
+            width={tileWidth}
+            height={tileWidth / CARD_ASPECT_RATIO}
+            borderRadius={cardCornerRadius(tileWidth)}
+          />
           <Skeleton width={tileWidth * 0.8} height={12} borderRadius={radius.sm} />
         </View>
       ))}
@@ -194,6 +195,7 @@ export function CatalogScreen() {
       </Animated.View>
 
       <QuickAddSheet card={quickAdd} onClose={() => setQuickAdd(null)} onAdded={refreshOwned} />
+      <StatusBarScrim />
     </View>
   );
 }
@@ -201,10 +203,6 @@ export function CatalogScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: spacing.xxl },
-  titleBlock: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
-  overline: { ...typography.overline, color: colors.primary },
-  title: { ...typography.display, color: colors.text },
   titleCount: { ...typography.callout, color: colors.textMuted, ...typography.numeric },
   gridRow: { gap: spacing.md, paddingHorizontal: spacing.lg, marginBottom: spacing.lg },
   listItem: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
@@ -217,7 +215,7 @@ const styles = StyleSheet.create({
   },
   empty: { alignItems: 'center', gap: spacing.md, padding: spacing.xl, paddingTop: spacing.xxl },
   emptyTitle: { ...typography.headline, color: colors.text },
-  muted: { ...typography.callout, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
+  muted: { ...typography.callout, color: colors.textMuted, textAlign: 'center' },
   footerSpinner: { marginVertical: spacing.xl },
   topButtonWrap: { position: 'absolute', right: spacing.lg, bottom: spacing.lg },
   topButton: {
@@ -227,11 +225,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    ...shadow.button,
   },
   pressed: { opacity: 0.8 },
 });

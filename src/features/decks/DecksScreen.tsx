@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { StatusBarScrim } from '@/components/ui/StatusBarScrim';
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -13,7 +16,6 @@ import { useDecks } from './hooks/useDecks';
 
 /** Decks tab: your imported decklists and how close you are to completing each one. */
 export function DecksScreen() {
-  const insets = useSafeAreaInsets();
   const { decks, covers, loading } = useDecks();
   const openEditor = () => router.push('/deck-editor');
 
@@ -22,20 +24,25 @@ export function DecksScreen() {
       <FlatList
         data={decks}
         keyExtractor={(d) => String(d.id)}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
+        contentContainerStyle={styles.content}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <View style={styles.titleBlock}>
-              <Text style={styles.overline}>RiftScan</Text>
-              <Text style={styles.title} accessibilityRole="header">
-                {t.decks.title}
-              </Text>
-            </View>
-            {decks.length > 0 && (
-              <Button label={`+ ${t.decks.newDeck}`} onPress={openEditor} style={styles.newButton} />
-            )}
-          </View>
+          <ScreenHeader
+            title={t.decks.title}
+            style={styles.header}
+            accessory={
+              decks.length > 0 ? (
+                <PressableScale
+                  onPress={openEditor}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.decks.newDeck}
+                  style={styles.newButton}>
+                  <Icon name="add" size={18} color={colors.onPrimary} />
+                  <Text style={styles.newButtonText}>{t.decks.newDeckShort}</Text>
+                </PressableScale>
+              ) : null
+            }
+          />
         }
         ListEmptyComponent={
           loading ? (
@@ -62,6 +69,7 @@ export function DecksScreen() {
           />
         )}
       />
+      <StatusBarScrim />
     </View>
   );
 }
@@ -69,11 +77,19 @@ export function DecksScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  header: { paddingBottom: spacing.lg, gap: spacing.lg },
-  titleBlock: {},
-  overline: { ...typography.overline, color: colors.primary },
-  title: { ...typography.display, color: colors.text },
-  newButton: { alignSelf: 'stretch' },
+  // The list already has the screen gutter.
+  header: { paddingHorizontal: 0 },
+  newButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    height: 40,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  newButtonText: { ...typography.callout, fontWeight: '600', color: colors.onPrimary },
   skeletons: { gap: spacing.sm },
   empty: { alignItems: 'center', gap: spacing.md, padding: spacing.lg, paddingTop: spacing.xxl },
   emptyIcon: {
@@ -85,6 +101,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryMuted,
   },
   emptyTitle: { ...typography.headline, color: colors.text },
-  muted: { ...typography.callout, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
+  muted: { ...typography.callout, color: colors.textMuted, textAlign: 'center' },
   emptyButton: { alignSelf: 'stretch', marginTop: spacing.sm },
 });

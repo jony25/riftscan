@@ -1,23 +1,18 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Keyboard,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CardListRow } from '@/components/CardListRow';
 import { LegalNotice } from '@/components/LegalNotice';
 import { Icon } from '@/components/ui/Icon';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SearchField } from '@/components/ui/SearchField';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { StatusBarScrim } from '@/components/ui/StatusBarScrim';
+import { Text } from '@/components/ui/Text';
 import { QuickAddSheet } from '@/features/card-detail/QuickAddSheet';
 import { usePriceRefresh } from '@/features/prices/usePriceRefresh';
 import { t } from '@/i18n';
@@ -36,6 +31,8 @@ const TREND_OPTIONS = [
   { value: 'rising', label: t.home.rising },
   { value: 'falling', label: t.home.falling },
 ] as const;
+
+const BRAND_MARK = require('../../../assets/images/icon.png');
 
 const openCard = (card: Card) => router.push({ pathname: '/card/[id]', params: { id: card.id } });
 
@@ -56,22 +53,20 @@ export function HomeScreen() {
   const goCollection = useCallback(() => router.navigate('/collection'), []);
 
   const header = (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-      <View style={styles.brandRow}>
-        <View>
-          <Text style={styles.overline}>RiftScan</Text>
-          <Text style={styles.title} accessibilityRole="header">
-            {t.home.title}
-          </Text>
-        </View>
-        <PriceStatus date={data?.latestPriceDate ?? null} status={prices.status} />
-      </View>
-      <SearchField
-        value={query}
-        onChangeText={setQuery}
-        placeholder={t.home.searchPlaceholder}
-        accessibilityLabel={t.home.searchLabel}
+    <View>
+      <ScreenHeader
+        title={t.home.brand}
+        leading={<Image source={BRAND_MARK} style={styles.brandMark} accessibilityIgnoresInvertColors />}
+        accessory={<PriceStatus date={data?.latestPriceDate ?? null} status={prices.status} />}
       />
+      <View style={styles.searchWrap}>
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t.home.searchPlaceholder}
+          accessibilityLabel={t.home.searchLabel}
+        />
+      </View>
     </View>
   );
 
@@ -113,6 +108,7 @@ export function HomeScreen() {
           keyboardDismissMode="on-drag"
         />
         <QuickAddSheet card={quickAdd} onClose={closeQuickAdd} onAdded={onAdded} />
+        <StatusBarScrim />
       </View>
     );
   }
@@ -143,6 +139,7 @@ export function HomeScreen() {
         <LegalNotice />
       </ScrollView>
       <QuickAddSheet card={quickAdd} onClose={closeQuickAdd} onAdded={onAdded} />
+      <StatusBarScrim />
     </View>
   );
 }
@@ -176,8 +173,6 @@ function Dashboard({
             <View style={styles.flex}>
               <SectionHeader
                 title={t.home.trends}
-                icon={trendDirection === 'rising' ? 'up' : 'down'}
-                iconColor={trendDirection === 'rising' ? colors.success : colors.danger}
                 subtitle={trends?.fromDate ? t.home.trendsSince(formatShortDate(trends.fromDate, false)) : null}
               />
             </View>
@@ -195,7 +190,9 @@ function Dashboard({
 
       {!loading && !hasTrends && (
         <View style={styles.notice}>
-          <Icon name="history" size={22} color={colors.primary} />
+          <View style={styles.noticeIcon}>
+            <Icon name="history" size={20} color={colors.primary} />
+          </View>
           <View style={styles.flex}>
             <Text style={styles.noticeTitle}>{t.home.trendsPendingTitle}</Text>
             <Text style={styles.noticeText}>{t.home.trendsPendingText}</Text>
@@ -207,7 +204,6 @@ function Dashboard({
         <View style={styles.sectionHeaderPad}>
           <SectionHeader
             title={t.home.mostValuable}
-            icon="value"
             subtitle={t.home.mostValuableSubtitle}
             actionLabel={t.home.seeAll}
             onAction={() => router.navigate({ pathname: '/cards', params: { sort: 'price_desc', at: Date.now() } })}
@@ -245,10 +241,8 @@ function RowSeparator() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.lg },
-  brandRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  overline: { ...typography.overline, color: colors.primary },
-  title: { ...typography.display, color: colors.text },
+  brandMark: { width: 36, height: 36, borderRadius: 10 },
+  searchWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   status: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -258,8 +252,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    marginBottom: 4,
+    borderColor: colors.hairline,
   },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   statusText: { ...typography.caption, color: colors.textSecondary },
@@ -274,12 +267,20 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.primary,
+    borderColor: colors.hairline,
+  },
+  noticeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primaryMuted,
   },
   noticeTitle: { ...typography.subtitle, color: colors.text, marginBottom: 2 },
-  noticeText: { ...typography.callout, color: colors.textSecondary, lineHeight: 20 },
+  noticeText: { ...typography.callout, color: colors.textSecondary },
   resultsContent: { paddingBottom: spacing.xxl },
   resultsCount: {
     ...typography.overline,

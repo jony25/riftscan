@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { colors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceAlt,
   },
   priceLabel: { ...typography.overline, color: colors.textMuted },
-  priceValue: { ...typography.headline, color: colors.primary, ...typography.numeric },
+  priceValue: { ...typography.headline, color: colors.amount, ...typography.numeric },
   priceNone: { color: colors.textMuted },
   owned: { ...typography.caption, color: colors.textMuted },
   ownedYes: { color: colors.success },

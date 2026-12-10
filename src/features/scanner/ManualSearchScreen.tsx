@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 import { CardListRow } from '@/components/CardListRow';
 import { SearchField } from '@/components/ui/SearchField';
+import { Text } from '@/components/ui/Text';
 import { recordScan } from '@/db/repositories/scans.repo';
 import { useCardSearch } from '@/features/home/hooks/useCardSearch';
 import { t } from '@/i18n';

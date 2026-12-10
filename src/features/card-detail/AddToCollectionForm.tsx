@@ -1,10 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Stepper } from '@/components/ui/Stepper';
+import { Text } from '@/components/ui/Text';
 import { addToCollection } from '@/db/repositories/collection.repo';
 import { t } from '@/i18n';
 import { colors, spacing, typography } from '@/theme';

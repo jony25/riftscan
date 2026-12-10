@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
 import type { CatalogCounts } from '@/db/repositories/catalog.repo';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -48,10 +49,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.hairline,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   label: { ...typography.subtitle, color: colors.text, flexShrink: 1 },
-  count: { ...typography.headline, color: colors.primary, ...typography.numeric },
+  count: { ...typography.headline, color: colors.text, ...typography.numeric },
   pct: { ...typography.caption, color: colors.textMuted },
 });

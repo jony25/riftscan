@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { colors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   meta: { ...typography.caption, color: colors.textMuted, flexShrink: 1 },
   prices: { alignItems: 'flex-end', gap: 2 },
-  price: { ...typography.callout, fontWeight: '700', color: colors.primary, ...typography.numeric },
+  price: { ...typography.callout, fontWeight: '700', color: colors.amount, ...typography.numeric },
   foil: { ...typography.caption, color: colors.textMuted, ...typography.numeric },
   add: {
     width: 36,

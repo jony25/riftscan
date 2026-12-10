@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { t } from '@/i18n';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, fontFamily, radius, spacing, typography } from '@/theme';
 
 import { Icon } from './Icon';
 
@@ -65,7 +65,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surfaceAlt,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.hairline,
   },
-  input: { flex: 1, ...typography.body, color: colors.text, paddingVertical: spacing.sm },
+  // No lineHeight: Android clips TextInput text that sets one.
+  input: {
+    flex: 1,
+    fontFamily,
+    fontSize: typography.body.fontSize,
+    color: colors.text,
+    paddingVertical: spacing.sm,
+  },
 });

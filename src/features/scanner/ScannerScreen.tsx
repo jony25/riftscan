@@ -6,7 +6,6 @@ import {
   Linking,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -22,6 +21,7 @@ import { useTextRecognition } from 'react-native-vision-camera-mlkit';
 import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
 import { CardSheet } from '@/features/card-detail/CardSheet';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';

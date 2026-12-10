@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { Text } from '@/components/ui/Text';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectionHaptic } from '@/utils/haptics';
 
@@ -43,5 +44,5 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  label: { ...typography.caption, color: colors.textMuted },
+  label: { ...typography.caption, fontWeight: '600', color: colors.textSecondary },
 });

@@ -1,8 +1,9 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { Text } from '@/components/ui/Text';
 import { referencePriceCents } from '@/db/repositories/prices.repo';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -70,6 +71,6 @@ const styles = StyleSheet.create({
   ownedText: { fontSize: 11, fontWeight: '800', color: colors.onPrimary },
   name: { ...typography.caption, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginTop: 1 },
-  price: { ...typography.caption, fontWeight: '700', color: colors.primary, ...typography.numeric, flexShrink: 1 },
+  price: { ...typography.caption, fontWeight: '700', color: colors.amount, ...typography.numeric, flexShrink: 1 },
   code: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
 });

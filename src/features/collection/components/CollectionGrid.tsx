@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { colors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { CollectionEntry } from '@/types/domain';
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
   foilText: { fontSize: 12, color: colors.primary },
   tileName: { ...typography.caption, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
   tileMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginTop: 1 },
-  tilePrice: { ...typography.caption, fontWeight: '700', color: colors.primary, ...typography.numeric, flexShrink: 1 },
+  tilePrice: { ...typography.caption, fontWeight: '700', color: colors.amount, ...typography.numeric, flexShrink: 1 },
   tileMeta: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
   row: {
     flexDirection: 'row',
@@ -143,5 +144,5 @@ const styles = StyleSheet.create({
   rowMeta: { ...typography.caption, color: colors.textMuted },
   rowRight: { alignItems: 'flex-end', gap: 2 },
   rowQty: { ...typography.caption, fontWeight: '700', color: colors.textSecondary },
-  rowPrice: { ...typography.callout, fontWeight: '700', color: colors.primary, ...typography.numeric },
+  rowPrice: { ...typography.callout, fontWeight: '700', color: colors.amount, ...typography.numeric },
 });

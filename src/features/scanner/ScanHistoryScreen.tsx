@@ -1,10 +1,11 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
 import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
 import { clearScanHistory, listScanHistory, type ScanHistoryItem } from '@/db/repositories/scans.repo';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';

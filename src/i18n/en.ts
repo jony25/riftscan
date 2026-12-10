@@ -78,6 +78,7 @@ export const en = {
 
   home: {
     title: 'Home',
+    brand: 'RiftScan',
     searchPlaceholder: 'Search cards by name or code',
     searchLabel: 'Search cards',
     searching: 'Searching…',
@@ -248,6 +249,7 @@ export const en = {
   decks: {
     title: 'Decks',
     newDeck: 'New deck',
+    newDeckShort: 'New',
     importDeck: 'Import a decklist',
     emptyTitle: 'No decks yet',
     emptyText:

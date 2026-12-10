@@ -4,6 +4,13 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- **A more polished look.** The app now uses the Inter typeface with a consistent type scale, and every tab opens with the same large title. Content fades out under the status bar instead of running into the clock. Prices are shown in plain white and gold is kept for buttons, selections and progress, so it stands out where it matters. Card art has rounded corners in proportion to its size and a soft shadow.
+- The card page leads with a large image over a glow in the card's domain color, followed by its name, set, rarity and stats.
+- Quieter Home: section titles without icons, a calmer "trends on the way" notice, and the collection value card with a faint gold light.
+- Smaller details: a compact "+ New" button on Decks, sharper segmented controls, readable filter chips and a subtle sheen on primary buttons.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added

@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { PriceChangeBadge } from '@/components/ui/PriceChangeBadge';
+import { Text } from '@/components/ui/Text';
 import type { PricePoint } from '@/db/repositories/prices.repo';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -76,10 +77,7 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
 function Header({ right }: { right?: React.ReactNode }) {
   return (
     <View style={styles.header}>
-      <View style={styles.headerTitle}>
-        <Icon name="chart" size={18} color={colors.primary} />
-        <Text style={styles.title}>{t.priceHistory.title}</Text>
-      </View>
+      <Text style={styles.title}>{t.priceHistory.title}</Text>
       {right}
     </View>
   );
@@ -89,24 +87,32 @@ function Stat({ label, value, highlight = false }: { label: string; value: strin
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel}>{label}</Text>
-      <Text style={[styles.statValue, highlight && { color: colors.primary }]}>{value}</Text>
+      <Text style={[styles.statValue, highlight && styles.statValueStrong]}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  section: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+  },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { ...typography.headline, color: colors.text },
   pending: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  pendingText: { ...typography.callout, color: colors.textMuted, flex: 1, lineHeight: 20 },
+  pendingText: { ...typography.callout, color: colors.textMuted, flex: 1 },
   chart: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   bar: { flex: 1, maxWidth: 28, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -spacing.xs },
   axisText: { ...typography.caption, color: colors.textMuted },
   stats: { flexDirection: 'row', gap: spacing.sm },
-  stat: { flex: 1, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, gap: 2 },
+  // Concentric with the section: radius.lg (18) − padding (lg 16) is too tight, so sm.
+  stat: { flex: 1, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt, gap: 2 },
   statLabel: { ...typography.overline, color: colors.textMuted },
-  statValue: { ...typography.callout, fontWeight: '700', color: colors.text, ...typography.numeric },
+  statValue: { ...typography.callout, fontWeight: '600', color: colors.textSecondary, ...typography.numeric },
+  statValueStrong: { fontWeight: '700', color: colors.text },
 });

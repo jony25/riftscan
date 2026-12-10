@@ -1,7 +1,17 @@
 import { Image } from 'expo-image';
-import { PixelRatio, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { CARD_ASPECT_RATIO, colors, domainColors, radius, rarityColors, spacing } from '@/theme';
+import { Text } from '@/components/ui/Text';
+import {
+  CARD_ASPECT_RATIO,
+  cardCornerRadius,
+  colors,
+  domainColors,
+  radius,
+  rarityColors,
+  spacing,
+  typography,
+} from '@/theme';
 import type { Card } from '@/types/domain';
 import { cardImageUrl } from '@/utils/imageUrl';
 
@@ -18,11 +28,13 @@ interface Props {
 export function CardImage({ card, width, style }: Props) {
   const height = width / CARD_ASPECT_RATIO;
   const small = width < 120;
+  const borderRadius = cardCornerRadius(width);
   return (
     <View
       style={[
         styles.frame,
-        { width, height, borderColor: card.imageUrl ? colors.border : rarityColors[card.rarity] },
+        { width, height, borderRadius },
+        !card.imageUrl && { borderWidth: 1, borderColor: rarityColors[card.rarity] },
         style,
       ]}
       accessibilityRole="image"
@@ -36,6 +48,10 @@ export function CardImage({ card, width, style }: Props) {
           contentFit="cover"
           transition={180}
         />
+      ) : null}
+      {card.imageUrl ? (
+        // Faint inner edge: keeps dark card art from melting into the dark background.
+        <View style={[styles.outline, { borderRadius }]} />
       ) : (
         <View style={[styles.placeholder, { backgroundColor: `${domainColors[card.domain]}26` }]}>
           <View style={[styles.art, { backgroundColor: `${domainColors[card.domain]}55` }]} />
@@ -50,15 +66,16 @@ export function CardImage({ card, width, style }: Props) {
 }
 
 const styles = StyleSheet.create({
-  frame: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceAlt,
+  frame: { overflow: 'hidden', backgroundColor: colors.surfaceAlt },
+  outline: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    pointerEvents: 'none',
   },
   placeholder: { flex: 1, padding: spacing.sm, gap: spacing.sm },
   art: { flex: 1, borderRadius: radius.sm },
-  name: { fontSize: 15, fontWeight: '700', color: colors.text },
-  nameSmall: { fontSize: 11 },
-  id: { fontSize: 11, color: colors.textMuted },
+  name: { ...typography.subtitle, fontWeight: '700', color: colors.text },
+  nameSmall: { ...typography.micro, fontWeight: '700' },
+  id: { ...typography.micro, fontWeight: '500', color: colors.textMuted },
 });

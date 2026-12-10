@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { t } from '@/i18n';
-import { colors } from '@/theme';
+import { colors, fontFamily } from '@/theme';
 import { selectionHaptic } from '@/utils/haptics';
 
 function tabIcon(name: IconName) {
@@ -45,10 +45,10 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   bar: {
     backgroundColor: colors.surface,
-    borderTopColor: colors.border,
+    borderTopColor: colors.hairline,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  label: { fontSize: 11, fontWeight: '600' },
+  label: { fontFamily, fontSize: 11, fontWeight: '600', letterSpacing: 0.1 },
   scanButton: {
     width: 44,
     height: 30,

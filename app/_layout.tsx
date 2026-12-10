@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DB_NAME, initDatabase } from '@/db/client';
 import { t } from '@/i18n';
-import { colors, navigationTheme } from '@/theme';
+import { colors, fontFamily, navigationTheme } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -21,7 +21,7 @@ export default function RootLayout() {
               headerStyle: { backgroundColor: colors.background },
               headerShadowVisible: false,
               headerTintColor: colors.text,
-              headerTitleStyle: { fontWeight: '700' },
+              headerTitleStyle: { fontFamily, fontWeight: '700', fontSize: 17 },
               contentStyle: { backgroundColor: colors.background },
             }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

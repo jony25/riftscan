@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/Text';
 import { referencePriceCents } from '@/db/repositories/prices.repo';
 import { colors, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
@@ -57,5 +58,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginTop: 2,
   },
-  price: { ...typography.callout, fontWeight: '700', color: colors.primary, ...typography.numeric },
+  price: { ...typography.callout, fontWeight: '700', color: colors.amount, ...typography.numeric },
 });

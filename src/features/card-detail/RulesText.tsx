@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, type TextStyle } from 'react-native';
+import { StyleSheet, type TextStyle } from 'react-native';
 
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { colors, domainColors } from '@/theme';
 import { parseRulesText, type RulesSegment } from '@/utils/rulesText';

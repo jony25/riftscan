@@ -1,8 +1,19 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
-import { colors, domainColors, radius, rarityColors, spacing, typography } from '@/theme';
+import {
+  cardCornerRadius,
+  colors,
+  domainColors,
+  gradients,
+  radius,
+  rarityColors,
+  shadow,
+  spacing,
+  typography,
+} from '@/theme';
 import type { Card } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 import { formatShortDate } from '@/utils/date';
@@ -14,49 +25,84 @@ interface Props {
   /** Copies in the collection (null = don't show). */
   owned?: number | null;
   imageWidth?: number;
+  /**
+   * `compact`: image beside the data, for sheets. `hero`: large centered image over a glow
+   * in the card's domain color, for the full card page.
+   */
+  layout?: 'compact' | 'hero';
 }
 
-/** Card sheet: image, data, rules text and estimated prices. */
-export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
+/** Card image, data, rules text and estimated prices. */
+export function CardDetails({ card, owned = null, imageWidth = 132, layout = 'compact' }: Props) {
   const stats = [
     card.energyCost != null && { label: t.card.energy, value: card.energyCost },
     card.powerCost != null && card.powerCost > 0 && { label: t.card.power, value: card.powerCost },
     card.might != null && { label: t.card.might, value: card.might },
   ].filter((s): s is { label: string; value: number } => !!s);
+  const hero = layout === 'hero';
+
+  const badges = (
+    <View style={[styles.badges, hero && styles.centerRow]}>
+      <Badge text={t.labels.rarity[card.rarity]} color={rarityColors[card.rarity]} />
+      <Badge text={t.labels.domain[card.domain]} color={domainColors[card.domain]} />
+      {card.domainSecondary && (
+        <Badge text={t.labels.domain[card.domainSecondary]} color={domainColors[card.domainSecondary]} />
+      )}
+    </View>
+  );
+  const statRow =
+    stats.length > 0 ? (
+      <View style={[styles.stats, hero && styles.centerRow]}>
+        {stats.map((s) => (
+          <View key={s.label} style={styles.stat}>
+            <Text style={styles.statValue}>{s.value}</Text>
+            <Text style={styles.statLabel}>{s.label}</Text>
+          </View>
+        ))}
+      </View>
+    ) : null;
+  const ownedLine =
+    owned != null ? (
+      <Text style={[styles.owned, hero && styles.centerText, owned > 0 && { color: colors.success }]}>
+        {owned > 0 ? t.card.owned(owned) : t.card.notOwned}
+      </Text>
+    ) : null;
+  const meta = (
+    <Text style={[styles.meta, hero && styles.centerText]}>
+      {card.setCode} · #{card.collectorNumber} · {t.labels.type[card.type]}
+    </Text>
+  );
 
   return (
     <View style={styles.container}>
-      <View style={styles.top}>
-        <CardImage card={card} width={imageWidth} />
-        <View style={styles.info}>
-          <Text style={styles.name}>{card.name}</Text>
-          <Text style={styles.meta}>
-            {card.setCode} · #{card.collectorNumber} · {t.labels.type[card.type]}
-          </Text>
-          <View style={styles.badges}>
-            <Badge text={t.labels.rarity[card.rarity]} color={rarityColors[card.rarity]} />
-            <Badge text={t.labels.domain[card.domain]} color={domainColors[card.domain]} />
-            {card.domainSecondary && (
-              <Badge text={t.labels.domain[card.domainSecondary]} color={domainColors[card.domainSecondary]} />
-            )}
+      {hero ? (
+        <View style={styles.hero}>
+          <View style={[styles.glow, { backgroundImage: gradients.glow(domainColors[card.domain]) }]} />
+          <View style={[styles.heroArt, { borderRadius: cardCornerRadius(imageWidth) }]}>
+            <CardImage card={card} width={imageWidth} />
           </View>
-          {stats.length > 0 && (
-            <View style={styles.stats}>
-              {stats.map((s) => (
-                <View key={s.label} style={styles.stat}>
-                  <Text style={styles.statValue}>{s.value}</Text>
-                  <Text style={styles.statLabel}>{s.label}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-          {owned != null && (
-            <Text style={[styles.owned, owned > 0 && { color: colors.success }]}>
-              {owned > 0 ? t.card.owned(owned) : t.card.notOwned}
+          <View style={styles.heroInfo}>
+            <Text style={styles.heroName} accessibilityRole="header">
+              {card.name}
             </Text>
-          )}
+            {meta}
+            {badges}
+            {statRow}
+            {ownedLine}
+          </View>
         </View>
-      </View>
+      ) : (
+        <View style={styles.top}>
+          <CardImage card={card} width={imageWidth} />
+          <View style={styles.info}>
+            <Text style={styles.name}>{card.name}</Text>
+            {meta}
+            {badges}
+            {statRow}
+            {ownedLine}
+          </View>
+        </View>
+      )}
 
       {card.rulesText ? <RulesText text={card.rulesText} style={styles.rules} /> : null}
 
@@ -74,8 +120,9 @@ export function CardDetails({ card, owned = null, imageWidth = 132 }: Props) {
 
 function Badge({ text, color }: { text: string; color: string }) {
   return (
-    <View style={[styles.badge, { borderColor: color, backgroundColor: `${color}22` }]}>
-      <Text style={[styles.badgeText, { color }]}>{text}</Text>
+    <View style={[styles.badge, { backgroundColor: `${color}1F` }]}>
+      <View style={[styles.badgeDot, { backgroundColor: color }]} />
+      <Text style={styles.badgeText}>{text}</Text>
     </View>
   );
 }
@@ -94,42 +141,62 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: spacing.lg },
   info: { flex: 1, gap: spacing.sm },
   name: { ...typography.title, color: colors.text },
-  meta: { ...typography.caption, color: colors.textMuted },
+  hero: { alignItems: 'center', paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: spacing.xl },
+  // Wider than the screen so the glow fades out before the edges.
+  glow: { position: 'absolute', top: -spacing.xxl, left: -spacing.xxl * 2, right: -spacing.xxl * 2, height: 420 },
+  heroArt: { ...shadow.art, backgroundColor: colors.surfaceAlt },
+  heroInfo: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.sm },
+  heroName: { ...typography.display, color: colors.text, textAlign: 'center' },
+  centerRow: { justifyContent: 'center' },
+  centerText: { textAlign: 'center' },
+  meta: { ...typography.callout, color: colors.textMuted, ...typography.numeric },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   badge: {
-    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingLeft: spacing.sm,
+    paddingRight: 10,
+    paddingVertical: 4,
   },
-  badgeText: { ...typography.caption, fontWeight: '600' },
-  stats: { flexDirection: 'row', gap: spacing.md },
-  stat: { alignItems: 'center' },
-  statValue: { ...typography.subtitle, color: colors.text },
-  statLabel: { fontSize: 10, color: colors.textMuted },
-  owned: { ...typography.caption, color: colors.textMuted },
+  badgeDot: { width: 6, height: 6, borderRadius: 3 },
+  badgeText: { ...typography.caption, fontWeight: '600', color: colors.text },
+  stats: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  stat: {
+    minWidth: 64,
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+  },
+  statValue: { ...typography.headline, color: colors.text, ...typography.numeric },
+  statLabel: { ...typography.micro, color: colors.textMuted },
+  owned: { ...typography.callout, color: colors.textMuted },
   rules: {
     ...typography.body,
     color: colors.text,
     backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: radius.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    lineHeight: 21,
+    borderColor: colors.hairline,
   },
   prices: { flexDirection: 'row', gap: spacing.md },
   price: {
     flex: 1,
-    padding: spacing.md,
-    borderRadius: radius.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    gap: 2,
+    borderColor: colors.hairline,
+    gap: spacing.xxs,
   },
   priceLabel: { ...typography.overline, color: colors.textMuted },
-  priceValue: { ...typography.title, color: colors.primary, ...typography.numeric },
+  priceValue: { ...typography.title, color: colors.amount, ...typography.numeric },
   priceNone: { color: colors.textMuted },
-  footnote: { fontSize: 11, lineHeight: 16, color: colors.textMuted },
+  footnote: { ...typography.caption, fontWeight: '400', color: colors.textMuted },
 });

@@ -1,32 +1,33 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/Text';
 import { colors, spacing, typography } from '@/theme';
 
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 
 interface Props {
   title: string;
   subtitle?: string | null;
-  icon?: IconName;
-  iconColor?: string;
   actionLabel?: string;
   onAction?: () => void;
 }
 
-export function SectionHeader({ title, subtitle, icon, iconColor = colors.primary, actionLabel, onAction }: Props) {
+/** Title of a section inside a screen, with an optional "See all"-style link on the right. */
+export function SectionHeader({ title, subtitle, actionLabel, onAction }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.titles}>
-        <View style={styles.titleRow}>
-          {icon && <Icon name={icon} size={18} color={iconColor} />}
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
-        </View>
+        <Text style={styles.title} accessibilityRole="header">
+          {title}
+        </Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       {actionLabel && onAction && (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" style={styles.action}>
+        <Pressable
+          onPress={onAction}
+          hitSlop={12}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
           <Text style={styles.actionText}>{actionLabel}</Text>
           <Icon name="chevron" size={16} color={colors.primary} />
         </Pressable>
@@ -38,9 +39,9 @@ export function SectionHeader({ title, subtitle, icon, iconColor = colors.primar
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.md },
   titles: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { ...typography.headline, color: colors.text },
+  title: { ...typography.section, color: colors.text },
   subtitle: { ...typography.caption, color: colors.textMuted },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  actionText: { ...typography.callout, color: colors.primary },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingBottom: 2 },
+  pressed: { opacity: 0.6 },
+  actionText: { ...typography.callout, fontWeight: '600', color: colors.primary },
 });

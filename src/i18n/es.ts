@@ -78,6 +78,7 @@ export const es: Strings = {
 
   home: {
     title: 'Inicio',
+    brand: 'RiftScan',
     searchPlaceholder: 'Buscar carta por nombre o código',
     searchLabel: 'Buscar cartas',
     searching: 'Buscando…',
@@ -244,6 +245,7 @@ export const es: Strings = {
   decks: {
     title: 'Mazos',
     newDeck: 'Nuevo mazo',
+    newDeckShort: 'Nuevo',
     importDeck: 'Importar una lista',
     emptyTitle: 'Aún no tienes mazos',
     emptyText:

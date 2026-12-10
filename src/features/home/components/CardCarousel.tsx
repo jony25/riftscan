@@ -2,7 +2,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { CardTile } from '@/components/CardTile';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { CARD_ASPECT_RATIO, spacing } from '@/theme';
+import { CARD_ASPECT_RATIO, cardCornerRadius, spacing } from '@/theme';
 import type { Card } from '@/types/domain';
 
 export interface CarouselItem {
@@ -27,7 +27,11 @@ export function CardCarousel({ items, onPress, loading = false }: Props) {
       <View style={[styles.content, styles.row]}>
         {Array.from({ length: SKELETON_COUNT }, (_, i) => (
           <View key={i} style={styles.skeleton}>
-            <Skeleton width={TILE_WIDTH} height={TILE_WIDTH / CARD_ASPECT_RATIO} />
+            <Skeleton
+              width={TILE_WIDTH}
+              height={TILE_WIDTH / CARD_ASPECT_RATIO}
+              borderRadius={cardCornerRadius(TILE_WIDTH)}
+            />
             <Skeleton width={TILE_WIDTH * 0.8} height={12} borderRadius={4} />
             <Skeleton width={TILE_WIDTH * 0.5} height={12} borderRadius={4} />
           </View>

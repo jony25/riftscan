@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { colors, gradients, radius, shadow, spacing, typography } from '@/theme';
 import type { CollectionSummary } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
@@ -59,18 +60,20 @@ export function PortfolioCard({ summary, onOpenCollection, onScan }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // Concentric corners: the scan button's radius (md) + the padding (md) = the card's (xl).
   card: {
     flexDirection: 'row',
     gap: spacing.md,
     marginHorizontal: spacing.lg,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     backgroundColor: colors.surface,
+    backgroundImage: gradients.hero,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.primaryBorder,
     ...shadow.card,
   },
-  main: { flex: 1, gap: spacing.xs, padding: spacing.xs },
+  main: { flex: 1, gap: spacing.xs, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm },
   pressed: { opacity: 0.8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   overline: { ...typography.overline, color: colors.textMuted },
@@ -79,6 +82,7 @@ const styles = StyleSheet.create({
   caption: { ...typography.caption, color: colors.textMuted },
   scan: {
     width: 88,
+    minHeight: 96,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
     alignItems: 'center',

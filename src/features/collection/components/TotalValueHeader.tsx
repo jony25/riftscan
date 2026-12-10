@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { colors, gradients, radius, shadow, spacing, typography } from '@/theme';
 import type { CollectionSummary } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
 
@@ -47,16 +48,17 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     padding: spacing.lg,
     gap: spacing.xs,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     backgroundColor: colors.surface,
+    backgroundImage: gradients.hero,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.primaryBorder,
     ...shadow.card,
   },
   overline: { ...typography.overline, color: colors.textMuted },
   value: { ...typography.display, color: colors.text, ...typography.numeric },
   stats: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
-  divider: { width: 1, height: 14, backgroundColor: colors.border },
+  divider: { width: 1, height: 14, backgroundColor: colors.borderStrong },
   stat: { ...typography.callout, color: colors.textMuted },
   statValue: { color: colors.text, fontWeight: '700', ...typography.numeric },
 });

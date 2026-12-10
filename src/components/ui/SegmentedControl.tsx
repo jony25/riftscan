@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/Text';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectionHaptic } from '@/utils/haptics';
 
@@ -39,12 +40,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: 3,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.hairline,
   },
-  option: { paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: radius.pill },
-  selected: { backgroundColor: colors.surfaceRaised },
+  option: {
+    minHeight: 30,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
+  selected: { backgroundColor: colors.surfaceRaised, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.35)' },
   label: { ...typography.caption, fontWeight: '600', color: colors.textMuted },
   labelSelected: { color: colors.text },
 });
