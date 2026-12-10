@@ -12,7 +12,12 @@ import {
 } from '@/db/repositories/decks.repo';
 import { seedCatalog } from '@/db/seed/seed';
 import { computeDeckProgress, missingCardsList } from '@/features/decks/deckProgress';
-import { createDeckMatcher, formatDecklist, resolveDecklist } from '@/features/decks/matchDecklist';
+import {
+  compareCollectorNumbers,
+  createDeckMatcher,
+  formatDecklist,
+  resolveDecklist,
+} from '@/features/decks/matchDecklist';
 import { parseDecklist } from '@/features/decks/parseDecklist';
 import { normalizeText } from '@/utils/normalize';
 
@@ -114,6 +119,11 @@ describe('matchDecklist', () => {
     expect(matcher.resolve({ name: 'Cinderborn Warlord', setCode: 'SHF', collectorNumber: '100a' })).toBe('SHF-100a');
     expect(matcher.resolve({ name: '', setCode: 'shf', collectorNumber: '33' })).toBe('SHF-033');
     db.close();
+  });
+
+  it('orders collector numbers numerically without locale collation', () => {
+    const sorted = ['010', 'sp1', '9', '010a', 'r01', '2', '229*'].sort(compareCollectorNumbers);
+    expect(sorted).toEqual(['2', '9', '010', '010a', '229*', 'r01', 'sp1']);
   });
 
   it('formats a list that parses back to the same lines', () => {

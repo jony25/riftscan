@@ -76,7 +76,11 @@ async function fetchMissingSets(knownSets) {
       const product = products.get(item.publicCode.slice(code.length + 1));
       item.tcgplayer_id = product?.id ?? null;
       const c = item.classification;
-      if (!c.type && product?.data['Card Type']) c.type = product.data['Card Type'];
+      const tcgType = product?.data['Card Type'];
+      if (!c.type && tcgType) c.type = tcgType;
+      else if (c.type && tcgType && !tcgType.split(/[;,\s]+/).includes(c.type)) {
+        console.warn(`  ${item.publicCode}: the gallery says ${c.type}, TCGplayer says ${tcgType}`);
+      }
       if (!c.domain.length && product?.data.Domain) c.domain = product.data.Domain.split(';').map((d) => d.trim());
       if (!c.domain.length && DOMAIN_FIXES[item.publicCode]) c.domain = DOMAIN_FIXES[item.publicCode];
     }

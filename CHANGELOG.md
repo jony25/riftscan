@@ -4,6 +4,15 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-10
+
+### Fixed
+
+- Home search: only the first letter got through, because the search box was rebuilt when the results appeared.
+- The deck editor took more than 10 seconds to show what it recognized (and to let you save).
+- 23 Radiance cards had the wrong type (gear listed as units, spells as gear…), so the type filter missed them and some "units" showed no might. Riot's gallery mislabels them; the catalog now reads the type printed on the card.
+- Battlefields show the whole card, turned sideways like the printed card, instead of a cropped middle.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
@@ -67,7 +76,8 @@ First public release.
 - Real catalog of 1320 cards from Riftcodex, fully offline except prices and images.
 - English UI, or Spanish when the phone is in Spanish.
 
-[Unreleased]: https://github.com/jony25/riftscan/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/jony25/riftscan/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/jony25/riftscan/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/jony25/riftscan/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jony25/riftscan/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jony25/riftscan/compare/v1.0.0...v1.1.0

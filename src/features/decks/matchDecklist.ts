@@ -25,9 +25,20 @@ function comparePrintings(a: Entry, b: Entry): number {
   if (promo) return promo;
   const plain = Number(!/^\d+$/.test(a.collectorNumber)) - Number(!/^\d+$/.test(b.collectorNumber));
   if (plain) return plain;
-  return (
-    a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, 'en', { numeric: true })
-  );
+  return compareText(a.setCode, b.setCode) || compareCollectorNumbers(a.collectorNumber, b.collectorNumber);
+}
+
+// No localeCompare here: on Android, Hermes builds a Java Collator on every call, and sorting the catalog with it
+// kept the deck editor's preview waiting for over 10 seconds.
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** '9' before '10' before '010a'; numbers without digits up front ('r01', 'sp1') go last, by text. */
+export function compareCollectorNumbers(a: string, b: string): number {
+  const na = Number.parseInt(a, 10);
+  const nb = Number.parseInt(b, 10);
+  if (Number.isNaN(na) || Number.isNaN(nb))
+    return Number(Number.isNaN(na)) - Number(Number.isNaN(nb)) || compareText(a, b);
+  return na - nb || compareText(a, b);
 }
 
 export interface DeckMatcher {

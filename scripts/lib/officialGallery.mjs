@@ -57,11 +57,13 @@ export function parseGalleryHtml(html) {
 const labels = (field) => (Array.isArray(field?.values) ? field.values.map((v) => v.label).filter(Boolean) : []);
 const valueId = (field) => (Number.isInteger(field?.value?.id) ? field.value.id : null);
 
-/** A few cards come without a type; the image's alt text still says it: 'Riftbound Spell: Fanfare. …'. */
+/**
+ * The image's alt text names the type ('Riftbound Spell: Fanfare. …') and matches the printed card. The `cardType`
+ * field is only a fallback: on RAD it was wrong for 23 of 219 cards (gear listed as units, spells as gear…).
+ */
 function cardType(card) {
-  const type = card.cardType?.type?.[0]?.label;
-  if (type) return type;
-  return /^Riftbound (\w+):/.exec(card.cardImage?.accessibilityText ?? '')?.[1] ?? null;
+  const fromAlt = /^Riftbound (\w+):/.exec(card.cardImage?.accessibilityText ?? '')?.[1];
+  return fromAlt ?? card.cardType?.type?.[0]?.label ?? null;
 }
 
 /** Champion names: the cards with a subtitle ('Ahri' + 'Inquisitive') are champion units. */

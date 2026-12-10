@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CardListRow } from '@/components/CardListRow';
@@ -33,6 +33,8 @@ const TREND_OPTIONS = [
 ] as const;
 
 const BRAND_MARK = require('../../../assets/images/icon.png');
+
+const NO_RESULTS: Card[] = [];
 
 const openCard = (card: Card) => router.push({ pathname: '/card/[id]', params: { id: card.id } });
 
@@ -70,54 +72,57 @@ export function HomeScreen() {
     </View>
   );
 
-  if (search.active) {
-    return (
-      <View style={styles.container}>
-        <FlatList
-          data={search.results}
-          keyExtractor={(c) => c.id}
-          renderItem={({ item }) => (
-            <View style={styles.rowWrap}>
-              <CardListRow card={item} onPress={openCard} onAdd={setQuickAdd} />
-            </View>
-          )}
-          ListHeaderComponent={
-            <>
-              {header}
+  // One FlatList for both modes: swapping a ScrollView for a list when the first letter is typed remounted the
+  // search field, and the keyboard kept typing into the old one (only the first letter got through).
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={search.active ? search.results : NO_RESULTS}
+        keyExtractor={(c) => c.id}
+        renderItem={({ item }) => (
+          <View style={styles.rowWrap}>
+            <CardListRow card={item} onPress={openCard} onAdd={setQuickAdd} />
+          </View>
+        )}
+        ListHeaderComponent={
+          <>
+            {header}
+            {search.active ? (
               <Text style={styles.resultsCount}>
                 {search.searching && search.results.length === 0
                   ? t.home.searching
                   : t.home.results(search.results.length, search.results.length >= MAX_SEARCH_RESULTS)}
               </Text>
-            </>
-          }
-          ListEmptyComponent={
-            search.searching ? (
-              <ActivityIndicator color={colors.primary} style={styles.loader} />
             ) : (
-              <View style={styles.emptySearch}>
-                <Icon name="search" size={36} color={colors.textMuted} />
-                <Text style={styles.emptyTitle}>{t.home.noResults}</Text>
-                <Text style={styles.emptyText}>{t.home.noResultsHint}</Text>
-              </View>
-            )
-          }
-          ItemSeparatorComponent={RowSeparator}
-          contentContainerStyle={styles.resultsContent}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-        />
-        <QuickAddSheet card={quickAdd} onClose={closeQuickAdd} onAdded={onAdded} />
-        <StatusBarScrim />
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.container}>
-      <ScrollView
+              <>
+                <PortfolioCard summary={data?.summary ?? null} onOpenCollection={goCollection} onScan={goScan} />
+                <Dashboard
+                  data={data}
+                  trendDirection={trendDirection}
+                  onTrendDirection={setTrendDirection}
+                  onPressCard={setQuickAdd}
+                />
+              </>
+            )}
+          </>
+        }
+        ListEmptyComponent={
+          !search.active ? undefined : search.searching ? (
+            <ActivityIndicator color={colors.primary} style={styles.loader} />
+          ) : (
+            <View style={styles.emptySearch}>
+              <Icon name="search" size={36} color={colors.textMuted} />
+              <Text style={styles.emptyTitle}>{t.home.noResults}</Text>
+              <Text style={styles.emptyText}>{t.home.noResultsHint}</Text>
+            </View>
+          )
+        }
+        ListFooterComponent={search.active ? undefined : <LegalNotice />}
+        ItemSeparatorComponent={RowSeparator}
+        contentContainerStyle={search.active ? styles.resultsContent : undefined}
         refreshControl={
           <RefreshControl
+            enabled={!search.active}
             refreshing={prices.status === 'refreshing'}
             onRefresh={() => void prices.refresh()}
             tintColor={colors.primary}
@@ -127,17 +132,8 @@ export function HomeScreen() {
           />
         }
         keyboardShouldPersistTaps="handled"
-        onScrollBeginDrag={Keyboard.dismiss}>
-        {header}
-        <PortfolioCard summary={data?.summary ?? null} onOpenCollection={goCollection} onScan={goScan} />
-        <Dashboard
-          data={data}
-          trendDirection={trendDirection}
-          onTrendDirection={setTrendDirection}
-          onPressCard={setQuickAdd}
-        />
-        <LegalNotice />
-      </ScrollView>
+        keyboardDismissMode="on-drag"
+      />
       <QuickAddSheet card={quickAdd} onClose={closeQuickAdd} onAdded={onAdded} />
       <StatusBarScrim />
     </View>

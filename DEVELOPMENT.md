@@ -29,8 +29,8 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | **Home**: search by name/code with quick add, collection value, trends (rising/falling), most valuable                                                                                                   | ✅ with repo tests                                                |
 | UI redesign: theme tokens, `expo-symbols` icons, tabs Home/Cards/Scan (gold, centre)/Collection/Decks, collapsible filters, price chart, press-scale and haptics on taps                                 | ✅                                                                |
 | **Bilingual UI** (English, or Spanish when the device language is Spanish) via `src/i18n`                                                                                                                | ✅ with tests                                                     |
-| **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card                                             | ✅ with tests, not yet tested on device                           |
-| Scanner extras: manual search (saved as a `manual` scan) and scan history screen                                                                                                                         | ✅ with repo tests, not yet tested on device                      |
+| **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card                                             | ✅ with tests, tested on device (2026-12-10)                      |
+| Scanner extras: manual search (saved as a `manual` scan) and scan history screen                                                                                                                         | ✅ with repo tests, tested on device (2026-12-10)                 |
 | Scanner on device: live OCR recognizes real cards (user test, 2026-12-09). The shutter sound is gone since 1.2.0: no photos are taken (see lessons)                                                      | ✅                                                                |
 | **Backup** (Collection → backup button): JSON export to a folder picked with `expo-file-system`, restore replaces collection + decks in one transaction                                                  | ✅ with tests, export and restore verified on device (2026-12-09) |
 | App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets)                                                                                                        | ✅                                                                |
@@ -40,7 +40,7 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?"; input is a 128 px gray sample of the frame's luma plane (`phash/frameSample.ts`) | ✅ with tests, not yet tested with real foils                     |
 | iOS                                                                                                                                                                                                      | ❌ never built                                                    |
 
-Current checks: `npm run check` (Prettier, typecheck, lint and `npm test`: 12 suites, 112 tests) passes cleanly, locally and in CI.
+Current checks: `npm run check` (Prettier, typecheck, lint and `npm test`: 12 suites, 124 tests) passes cleanly, locally and in CI.
 
 ### Resources
 
@@ -180,6 +180,11 @@ Checklist (write results here or in issues):
 - **i18n (2026-12-09):** no native dependency. The language is read once at startup from `Intl.DateTimeFormat().resolvedOptions().locale` (Hermes reports the device locale): Spanish if it starts with `es`, otherwise English. `src/i18n/en.ts` is the reference dictionary; `es.ts` must satisfy its type, so a missing key is a type error. Formatters (`formatCents`, `formatShortDate`…) take an optional language for tests.
 - **Decks (2026-12-09):** decklists are parsed by a pure function (`parseDecklist`) that accepts the formats of the usual sites (`3 Name`, `3x Name`, `Name x3`, `(OGN) 12`, `OGN-012/298`, English or Spanish section headers) and ignores comments. Matching tries the code first (only if the name agrees), then the exact normalized name, then Levenshtein ≥ 0.85, preferring the regular printing over promos and alternate art. Ownership is by name because a deck doesn't care which printing you play.
 - **Riot's policy:** fan tools are allowed; it must be free, carry the legal notice (README and the Collection footer) and not redistribute official images in the repo.
+
+- **Gallery types (2026-12-10).** The gallery's `cardType` field was wrong for 23 of the 219 RAD cards (gear as units, spells as gear…); the image alt text (`Riftbound Gear: Runeblade Anvil. …`) matched TCGplayer's `Card Type` on all 219. `officialGallery.mjs` reads the alt text first, and `import-catalog.mjs` warns when the gallery and TCGplayer disagree. A real-catalog test checks that no unit lacks might.
+- **No `localeCompare` in hot paths (2026-12-10).** On Android, Hermes builds a Java `Collator` for every `localeCompare(…, locale, options)` call: sorting the 1539-card match index with it kept the deck editor's preview waiting 10–16 s (Node is instant, so tests can't catch it). Compare with `<`/`>` and `parseInt` (`compareCollectorNumbers`); sort lists in SQL.
+- **Don't swap the scroller under a TextInput (2026-12-10).** Home used to render a `ScrollView` and switch to a `FlatList` once the query had text; the switch remounted the `SearchField`, the keyboard kept its connection to the dead view and only the first letter got through. One `FlatList` for both modes, with the dashboard in its header and `RefreshControl enabled={!search.active}` (toggling `refreshControl` itself also remounts on Android).
+- **Battlefields are landscape images (1039×744).** `CardImage` turns them a quarter so they fill the 63×88 frame like the printed card instead of being cropped.
 
 ---
 

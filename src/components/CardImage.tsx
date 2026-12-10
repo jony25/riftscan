@@ -16,19 +16,31 @@ import type { Card } from '@/types/domain';
 import { cardImageUrl } from '@/utils/imageUrl';
 
 interface Props {
-  card: Pick<Card, 'name' | 'imageUrl' | 'rarity' | 'domain' | 'id'>;
+  card: Pick<Card, 'name' | 'imageUrl' | 'rarity' | 'domain' | 'id' | 'type'>;
   width: number;
   style?: StyleProp<ViewStyle>;
 }
 
 /**
  * Card image in 63×88 proportion. Without `imageUrl` (demo catalog) it draws a placeholder
- * with the domain color, the rarity border and the name.
+ * with the domain color, the rarity border and the name. Battlefields are printed sideways and their images are
+ * landscape (88×63): they are turned a quarter so the whole card fills the frame instead of being cropped.
  */
 export function CardImage({ card, width, style }: Props) {
   const height = width / CARD_ASPECT_RATIO;
   const small = width < 120;
   const borderRadius = cardCornerRadius(width);
+  const sideways = card.type === 'Battlefield';
+  const imageStyle = sideways
+    ? {
+        position: 'absolute' as const,
+        width: height,
+        height: width,
+        left: (width - height) / 2,
+        top: (height - width) / 2,
+        transform: [{ rotate: '90deg' }],
+      }
+    : StyleSheet.absoluteFill;
   return (
     <View
       style={[
@@ -41,10 +53,10 @@ export function CardImage({ card, width, style }: Props) {
       accessibilityLabel={card.name}>
       {card.imageUrl ? (
         <Image
-          source={cardImageUrl(card.imageUrl, PixelRatio.getPixelSizeForLayoutSize(width))}
+          source={cardImageUrl(card.imageUrl, PixelRatio.getPixelSizeForLayoutSize(sideways ? height : width))}
           // Lists recycle their rows: without this a reused row briefly shows the previous card.
           recyclingKey={card.id}
-          style={StyleSheet.absoluteFill}
+          style={imageStyle}
           contentFit="cover"
           transition={180}
         />

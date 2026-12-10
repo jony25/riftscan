@@ -109,6 +109,17 @@ describe('real catalog (Riftcodex)', () => {
     expect(radiance?.tcgplayerId).not.toBeNull();
   });
 
+  it('types every card as printed (the gallery mislabels some Radiance cards)', async () => {
+    expect((await getCardById(db, 'RAD-012'))?.type).toBe('Gear'); // the gallery says Unit
+    expect((await getCardById(db, 'RAD-025'))?.type).toBe('Spell'); // the gallery says Unit
+    expect((await getCardById(db, 'RAD-016'))?.type).toBe('Unit'); // the gallery says Spell
+    const unitsWithoutMight = await db.getFirstAsync<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM cards WHERE type = 'Unit' AND might IS NULL",
+      [],
+    );
+    expect(unitsWithoutMight?.n).toBe(0);
+  });
+
   it('the domain filter includes the secondary domain', async () => {
     await addToCollection(db, { cardId: 'UNL-229*', quantity: 1, condition: 'NM', isFoil: false });
     expect((await listCollection(db, { domain: 'Order' })).map((e) => e.cardId)).toEqual(['UNL-229*']);
