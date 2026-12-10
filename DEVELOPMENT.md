@@ -11,40 +11,40 @@ _Last updated: 2026-12-10._
 
 MVP complete in code. **First release APK installed on a real phone (2026-12-08)**: it started, but the camera crashed because of R8 (see lessons); fixed and rebuilt. Prices from TCGplayer verified on the device (2026-12-09). The checklist in section 3 is still pending.
 
-| Area | Status |
-|---|---|
-| Expo SDK 58 / RN 0.88 / strict TS project, expo-router routes | ✅ |
-| SQLite: migrations `001_init` … `004_decks`, repositories | ✅ with tests |
-| **Real catalog**: 1539 cards, 9 sets (OGN, OGS, SFD, UNL, VEN, RAD + promos OPP, PR, JDG) from Riftcodex, plus Riot's official gallery for sets Riftcodex lacks (RAD) | ✅ with tests |
-| OCR parser, matcher (code/name), 3-of-5 stabilizer | ✅ with tests |
-| pHash (DCT, Hamming, artwork crop), guide frame geometry | ✅ with tests |
-| Scanner screen: live OCR (frame output), capture button and automatic pHash fallback, both read from the camera frames (no photos) | ✅ partly tested on device |
-| Card bottom sheet + "+ Add to collection" + "Is this the card?" | ✅ |
-| Collection: grid/list, search, set/rarity/domain filters, sorting, total value | ✅ |
-| **Cards tab** (`features/catalog`): whole catalog paged 60 at a time, sort by set number/name/price, filters by set/rarity/domain/type/owned/missing, completion bar, owned badges, long-press quick add | ✅ with repo tests (`catalog.test.ts`) |
-| Card images sized for their slot (`utils/imageUrl.ts`: CDN `w=240/372/744&fm=webp`) | ✅ with tests |
-| Full card page `card/[id]` (edit/remove copies) | ✅ |
-| Images | ✅ remote Riot URLs (never copied into the repo) |
-| **TCGplayer prices (USD)** via TCGCSV: baseline in the seed (1197 cards) + daily in-app download + history | ✅ with tests, verified on device |
-| **Home**: search by name/code with quick add, collection value, trends (rising/falling), most valuable | ✅ with repo tests |
-| UI redesign: theme tokens, `expo-symbols` icons, tabs Home/Cards/Scan (gold, centre)/Collection/Decks, collapsible filters, price chart, press-scale and haptics on taps | ✅ |
-| **Bilingual UI** (English, or Spanish when the device language is Spanish) via `src/i18n` | ✅ with tests |
-| **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card | ✅ with tests, not yet tested on device |
-| Scanner extras: manual search (saved as a `manual` scan) and scan history screen | ✅ with repo tests, not yet tested on device |
-| Scanner on device: live OCR recognizes real cards (user test, 2026-12-09). The shutter sound is gone since 1.2.0: no photos are taken (see lessons) | ✅ |
-| **Backup** (Collection → backup button): JSON export to a folder picked with `expo-file-system`, restore replaces collection + decks in one transaction | ✅ with tests, export and restore verified on device (2026-12-09) |
-| App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets) | ✅ |
-| GitHub Actions CI (Prettier check, typecheck, lint, tests on Node 24); Dependabot for the actions; issue/PR templates, CONTRIBUTING.md, CHANGELOG.md | ✅ |
-| Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09, `v1.2.0` on 2026-12-10) | ✅ |
-| Catalog `art_phash`: 1461 cards (all but the 78 landscape Battlefields), from 372 px JPEGs of the catalog images | ✅ simulated, not yet tested on device |
-| pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?"; input is a 128 px gray sample of the frame's luma plane (`phash/frameSample.ts`) | ✅ with tests, not yet tested with real foils |
-| iOS | ❌ never built |
+| Area                                                                                                                                                                                                     | Status                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Expo SDK 58 / RN 0.88 / strict TS project, expo-router routes                                                                                                                                            | ✅                                                                |
+| SQLite: migrations `001_init` … `004_decks`, repositories                                                                                                                                                | ✅ with tests                                                     |
+| **Real catalog**: 1539 cards, 9 sets (OGN, OGS, SFD, UNL, VEN, RAD + promos OPP, PR, JDG) from Riftcodex, plus Riot's official gallery for sets Riftcodex lacks (RAD)                                    | ✅ with tests                                                     |
+| OCR parser, matcher (code/name), 3-of-5 stabilizer                                                                                                                                                       | ✅ with tests                                                     |
+| pHash (DCT, Hamming, artwork crop), guide frame geometry                                                                                                                                                 | ✅ with tests                                                     |
+| Scanner screen: live OCR (frame output), capture button and automatic pHash fallback, both read from the camera frames (no photos)                                                                       | ✅ partly tested on device                                        |
+| Card bottom sheet + "+ Add to collection" + "Is this the card?"                                                                                                                                          | ✅                                                                |
+| Collection: grid/list, search, set/rarity/domain filters, sorting, total value                                                                                                                           | ✅                                                                |
+| **Cards tab** (`features/catalog`): whole catalog paged 60 at a time, sort by set number/name/price, filters by set/rarity/domain/type/owned/missing, completion bar, owned badges, long-press quick add | ✅ with repo tests (`catalog.test.ts`)                            |
+| Card images sized for their slot (`utils/imageUrl.ts`: CDN `w=240/372/744&fm=webp`)                                                                                                                      | ✅ with tests                                                     |
+| Full card page `card/[id]` (edit/remove copies)                                                                                                                                                          | ✅                                                                |
+| Images                                                                                                                                                                                                   | ✅ remote Riot URLs (never copied into the repo)                  |
+| **TCGplayer prices (USD)** via TCGCSV: baseline in the seed (1197 cards) + daily in-app download + history                                                                                               | ✅ with tests, verified on device                                 |
+| **Home**: search by name/code with quick add, collection value, trends (rising/falling), most valuable                                                                                                   | ✅ with repo tests                                                |
+| UI redesign: theme tokens, `expo-symbols` icons, tabs Home/Cards/Scan (gold, centre)/Collection/Decks, collapsible filters, price chart, press-scale and haptics on taps                                 | ✅                                                                |
+| **Bilingual UI** (English, or Spanish when the device language is Spanish) via `src/i18n`                                                                                                                | ✅ with tests                                                     |
+| **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card                                             | ✅ with tests, not yet tested on device                           |
+| Scanner extras: manual search (saved as a `manual` scan) and scan history screen                                                                                                                         | ✅ with repo tests, not yet tested on device                      |
+| Scanner on device: live OCR recognizes real cards (user test, 2026-12-09). The shutter sound is gone since 1.2.0: no photos are taken (see lessons)                                                      | ✅                                                                |
+| **Backup** (Collection → backup button): JSON export to a folder picked with `expo-file-system`, restore replaces collection + decks in one transaction                                                  | ✅ with tests, export and restore verified on device (2026-12-09) |
+| App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets)                                                                                                        | ✅                                                                |
+| GitHub Actions CI (Prettier check, typecheck, lint, tests on Node 24); Dependabot for the actions; issue/PR templates, CONTRIBUTING.md, CHANGELOG.md                                                     | ✅                                                                |
+| Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09, `v1.2.0` and `v1.3.0` on 2026-12-10)                                                                                     | ✅                                                                |
+| Catalog `art_phash`: 1461 cards (all but the 78 landscape Battlefields), from 372 px JPEGs of the catalog images                                                                                         | ✅ simulated, not yet tested on device                            |
+| pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?"; input is a 128 px gray sample of the frame's luma plane (`phash/frameSample.ts`) | ✅ with tests, not yet tested with real foils                     |
+| iOS                                                                                                                                                                                                      | ❌ never built                                                    |
 
 Current checks: `npm run check` (Prettier, typecheck, lint and `npm test`: 12 suites, 112 tests) passes cleanly, locally and in CI.
 
 ### Resources
 
-- **Releases:** https://github.com/jony25/riftscan/releases. The APK is the local release build (arm64-v8a, signed with the debug keystore: fine for sideloading, not for the Play Store). Before tagging the next one: bump `version` in `app.json`, `package.json` and both entries at the top of `package-lock.json`, bump `android.versionCode` in `app.json`, and move the changelog's *Unreleased* notes under the new version. Building the APK in CI would sign it with another key, so users couldn't update over a local build: keep building it locally.
+- **Releases:** https://github.com/jony25/riftscan/releases. The APK is the local release build (arm64-v8a, signed with the debug keystore: fine for sideloading, not for the Play Store). Before tagging the next one: bump `version` in `app.json`, `package.json` and both entries at the top of `package-lock.json`, bump `android.versionCode` in `app.json`, and move the changelog's _Unreleased_ notes under the new version. Building the APK in CI would sign it with another key, so users couldn't update over a local build: keep building it locally.
 - **README images** (`docs/images/`): screenshots from a 1080×2400 phone with the status and gesture bars cropped, rounded corners, 540 px wide; `banner.png` is 1280×640, which also fits GitHub's social preview. Take them in English without changing the phone's language: `adb shell cmd locale set-app-locales com.riftscan.app --locales en-US` (Android 13+), then `--locales '""'` to undo it.
 
 - **Repository:** https://github.com/jony25/riftscan (public, `main` branch).
@@ -85,6 +85,7 @@ Checklist (write results here or in issues):
 
 - [ ] The app starts, asks for camera permission and shows the preview.
 - [ ] The guide frame is centered and proportioned (63×88) inside the tab area.
+
 > The catalog is the real one: test with **physical** Riftbound cards (or photos on another screen).
 > If the phone had the build with the demo seed, clear the app data (the AWK/SHF cards are not removed automatically).
 
@@ -109,21 +110,24 @@ Checklist (write results here or in issues):
 ## 4. To do (by priority)
 
 ### High
+
 1. **Device test results** (section 3) and fixes.
 2. ~~Real catalog~~ ✅ (2026-12-08, `npm run catalog:import`). Left: check the printed code format on physical cards (section 3).
 3. ~~`art_phash` for the real catalog~~ ✅ (2026-12-09). Left: confirm with real foil photos on the device (scan history shows the `phash` method), and Battlefields (landscape: would need a rotated hash).
 
 ### Medium
+
 4. ~~Champion names on two lines~~ ✅ `parseCardText` adds the join of two consecutive lines as a candidate ("VI" + "Piltover Enforcer"). Confirm on device.
-4b. ~~Icons in rules text~~ ✅ `utils/rulesText.ts` + `RulesText.tsx`: Riot's official glyphs (energy, runes per domain, might, exhaust) and `[Keywords]`; line breaks come from the HTML. Left: check on device how the inline glyphs line up with the text, and keywords as the printed colored tags.
-4c. ~~Startup with 1539 cards~~ ✅ the seed inserts in batches of rows per `INSERT`. Measure the real time on the phone.
-4d. ~~Photo orientation in pHash~~ ✅ obsolete: the artwork is read from frames that CameraX rotates upright (`enablePhysicalBufferRotation`).
+   4b. ~~Icons in rules text~~ ✅ `utils/rulesText.ts` + `RulesText.tsx`: Riot's official glyphs (energy, runes per domain, might, exhaust) and `[Keywords]`; line breaks come from the HTML. Left: check on device how the inline glyphs line up with the text, and keywords as the printed colored tags.
+   4c. ~~Startup with 1539 cards~~ ✅ the seed inserts in batches of rows per `INSERT`. Measure the real time on the phone.
+   4d. ~~Photo orientation in pHash~~ ✅ obsolete: the artwork is read from frames that CameraX rotates upright (`enablePhysicalBufferRotation`).
 5. **OCR only inside the guide frame:** `react-native-vision-camera-mlkit` accepts `roi`; limiting it to the `guideFrame` rectangle reduces noise and CPU. The view → frame conversion now exists (`viewRectToImage`, already used for the artwork sample).
 6. ~~Real prices~~ ✅ TCGplayer via TCGCSV (USD). Left: EUR prices (Cardmarket has no free public API). ~~RAD (Radiance)~~ ✅ from the official gallery.
 7. ~~Manual search~~ ✅ on Home and from the scanner (search button beside the shutter, recorded as `method = 'manual'`).
 8. ~~Scan history~~ ✅ `scan-history` screen (history button beside the shutter).
 
 ### Low
+
 9. iOS: `eas build -p ios --profile development` (needs an Apple Developer account to install on a device).
 10. ~~Backups~~ ✅ JSON export/restore (`src/features/backup`, format version `BACKUP_FORMAT`). Left: CSV export for spreadsheets or other apps.
 11. Component tests with `@testing-library/react-native` (CardSheet, AddToCollectionForm, filters).
@@ -147,8 +151,8 @@ Checklist (write results here or in issues):
 
 - **Catalog (Riftcodex):** `scripts/import-catalog.mjs` downloads `/cards` (paginated) and `/sets` and rewrites `cards.seed.json` (one card per line; bumps `catalogVersion` only when something changes; keeps `artPhash` and prices by id). API quirks:
   - **Duplicate records**: the API returns old versions of some cards (no `tcgplayer_id`, sometimes with the champion missing from the name). They're dropped when there's one with a `tcgplayer_id` for the same `riftbound_id` + image.
-  - **Collector number** = middle part of `riftbound_id`: `042a` (alternate art), `229*` (signed), `t03`/`r03`/`sp4` (tokens, runes, specials). *Overnumbered* versions have a number > the set total.
-  - **Promo sets** (OPP, PR, JDG) reprint cards with the original set's number: their number carries the origin set (`OPP-OGN-137`). *Metal* versions share `riftbound_id` and image with the normal one: suffix `-m` (`OPP-OGN-259-m`).
+  - **Collector number** = middle part of `riftbound_id`: `042a` (alternate art), `229*` (signed), `t03`/`r03`/`sp4` (tokens, runes, specials). _Overnumbered_ versions have a number > the set total.
+  - **Promo sets** (OPP, PR, JDG) reprint cards with the original set's number: their number carries the origin set (`OPP-OGN-137`). _Metal_ versions share `riftbound_id` and image with the normal one: suffix `-m` (`OPP-OGN-259-m`).
   - The name is stored without the variant tag (`(Signature)`, `(Alternate Art)`, `(Metal)`…).
   - 241 cards are **dual-domain**: `domain` = first, `domain_secondary` = second. The domain filter checks both.
 - **Migration 002 (rebuilding `cards`)**: SQLite can't change a `CHECK`. With `foreign_keys = ON` inside the transaction, `DROP TABLE cards` runs an implicit cascading DELETE: the new child tables must point to `cards_new` (the RENAME rewrites them). The first attempt, with children pointing to `cards`, **emptied the collection**; the migration test caught it. Follow the same pattern and test for future rebuilds.

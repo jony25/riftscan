@@ -4,14 +4,15 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
 ### Added
 
 - **Radiance**: the 219 cards of the latest set (including showcase variants), with prices and artwork recognition. The catalog now has 1539 cards.
 
 ### Changed
 
-- Card descriptions use Riftbound's own icons, the ones printed on the cards: energy numbers, domain runes, might and exhaust. They load like the card images and fall back to simple symbols if they can't. Keywords with a number (*Assault 2*, *Level 6*) are highlighted too.
-
+- Card descriptions use Riftbound's own icons, the ones printed on the cards: energy numbers, domain runes, might and exhaust. They load like the card images and fall back to simple symbols if they can't. Keywords with a number (_Assault 2_, _Level 6_) are highlighted too.
 - **A more polished look.** The app now uses the Inter typeface with a consistent type scale, and every tab opens with the same large title. Content fades out under the status bar instead of running into the clock. Prices are shown in plain white and gold is kept for buttons, selections and progress, so it stands out where it matters. Card art has rounded corners in proportion to its size and a soft shadow.
 - The card page leads with a large image over a glow in the card's domain color, followed by its name, set, rarity and stats.
 - Quieter Home: section titles without icons, a calmer "trends on the way" notice, and the collection value card with a faint gold light.
@@ -29,7 +30,7 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 - **Cards tab**: browse the whole catalog (1320 cards) by scrolling, not only by searching. Sort by set number, name or price (high or low), filter by set, rarity, domain, type and owned or missing cards, in a grid or a list. A completion bar shows how much of the catalog, a set or the current filter you own, and each card shows how many copies you have. Long-press a card (or tap “+” in the list) to add it.
 - **Artwork recognition for foils and glare**: the catalog now carries artwork hashes, so when the text can't be read the scanner matches the card by its picture, even when the card doesn't fill the guide frame exactly.
-- “See all” on Home's *Most valuable* opens the catalog sorted by price.
+- “See all” on Home's _Most valuable_ opens the catalog sorted by price.
 
 ### Changed
 
@@ -66,7 +67,8 @@ First public release.
 - Real catalog of 1320 cards from Riftcodex, fully offline except prices and images.
 - English UI, or Spanish when the phone is in Spanish.
 
-[Unreleased]: https://github.com/jony25/riftscan/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jony25/riftscan/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/jony25/riftscan/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jony25/riftscan/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jony25/riftscan/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jony25/riftscan/releases/tag/v1.0.0
