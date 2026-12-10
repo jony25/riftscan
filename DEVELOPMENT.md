@@ -40,7 +40,7 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?"; input is a 128 px gray sample of the frame's luma plane (`phash/frameSample.ts`) | ✅ with tests, not yet tested with real foils |
 | iOS | ❌ never built |
 
-Current checks: `npm test` (10 suites, 98 tests), `npm run typecheck` and `npm run lint` pass cleanly.
+Current checks: `npm run check` (Prettier, typecheck, lint and `npm test`: 12 suites, 112 tests) passes cleanly, locally and in CI.
 
 ### Resources
 
