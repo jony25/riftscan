@@ -72,8 +72,12 @@ export const shadow = {
 export const gradients = {
   /** Hero surfaces (collection value): a faint gold light from the top left corner. */
   hero: 'linear-gradient(135deg, rgba(214, 180, 108, 0.16) 0%, rgba(214, 180, 108, 0.04) 45%, rgba(214, 180, 108, 0) 100%)',
-  /** Glow behind a card's art, in its domain color (`#RRGGBB`). */
-  glow: (hex: string) => `radial-gradient(circle at 50% 45%, ${hex}55 0%, ${hex}1F 38%, ${hex}00 70%)`,
+  /**
+   * Glow behind a card's art, in its domain color (`#RRGGBB`). `closest-side` ends the ellipse
+   * at the box's edges, so it fades out completely instead of being cut by them.
+   */
+  glow: (hex: string) =>
+    `radial-gradient(ellipse closest-side at 50% 50%, ${hex}80 0%, ${hex}40 45%, ${hex}14 75%, ${hex}00 100%)`,
 } as const;
 
 export { CARD_ASPECT_RATIO, cardCornerRadius } from './dimensions';

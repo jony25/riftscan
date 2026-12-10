@@ -4,6 +4,7 @@ import { CardImage } from '@/components/CardImage';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import {
+  CARD_ASPECT_RATIO,
   cardCornerRadius,
   colors,
   domainColors,
@@ -77,7 +78,15 @@ export function CardDetails({ card, owned = null, imageWidth = 132, layout = 'co
     <View style={styles.container}>
       {hero ? (
         <View style={styles.hero}>
-          <View style={[styles.glow, { backgroundImage: gradients.glow(domainColors[card.domain]) }]} />
+          <View
+            style={[
+              styles.glow,
+              {
+                height: imageWidth / CARD_ASPECT_RATIO + 2 * HERO_TOP,
+                backgroundImage: gradients.glow(domainColors[card.domain]),
+              },
+            ]}
+          />
           <View style={[styles.heroArt, { borderRadius: cardCornerRadius(imageWidth) }]}>
             <CardImage card={card} width={imageWidth} />
           </View>
@@ -136,14 +145,18 @@ function Price({ label, cents }: { label: string; cents: number | null }) {
   );
 }
 
+/** Space above the hero art; the glow extends the same distance above and below it. */
+const HERO_TOP = spacing.xl;
+
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
   top: { flexDirection: 'row', gap: spacing.lg },
   info: { flex: 1, gap: spacing.sm },
   name: { ...typography.title, color: colors.text },
-  hero: { alignItems: 'center', paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: spacing.xl },
-  // Wider than the screen so the glow fades out before the edges.
-  glow: { position: 'absolute', top: -spacing.xxl, left: -spacing.xxl * 2, right: -spacing.xxl * 2, height: 420 },
+  hero: { alignItems: 'center', paddingTop: HERO_TOP, gap: spacing.xl },
+  // Centered on the art and wider than the screen: it shows as light spilling from the card's sides
+  // and fades out before reaching the top bar or the screen edges.
+  glow: { position: 'absolute', top: 0, left: -spacing.xxl * 2, right: -spacing.xxl * 2 },
   heroArt: { ...shadow.art, backgroundColor: colors.surfaceAlt },
   heroInfo: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.sm },
   heroName: { ...typography.display, color: colors.text, textAlign: 'center' },
