@@ -26,6 +26,18 @@ describe('catalog browsing', () => {
     expect(all[6].id).toBe('AWK-001');
   });
 
+  it('puts runes and tokens (letter-prefixed numbers) after the numbered cards of their set', async () => {
+    const db = createTestDb();
+    await runMigrations(db);
+    const rune = seedJson.cards.find((c) => c.collectorNumber === '099');
+    await seedCatalog(db, {
+      ...seedJson,
+      cards: [...seedJson.cards, { ...rune!, setCode: 'SHF', collectorNumber: 'r01' }],
+    });
+    const shf = await browseCatalog(db, { setCode: 'SHF' }, 100);
+    expect(ids(shf)).toEqual(['SHF-003', 'SHF-018', 'SHF-027', 'SHF-033', 'SHF-050', 'SHF-100a', 'SHF-r01']);
+  });
+
   it('sorts by reference price in both directions', async () => {
     const db = await setup();
     const desc = await browseCatalog(db, { sort: 'price_desc' }, 3);

@@ -34,7 +34,8 @@ const OWNED_SQL = 'EXISTS (SELECT 1 FROM collection_items ci WHERE ci.card_id = 
 
 const ORDER_BY: Record<CatalogSort, string> = {
   // Newest set first, then collector number ('7' before '12', '100a' after '100').
-  number: `s.release_date DESC, c.set_code, CAST(c.collector_number AS INTEGER), c.collector_number`,
+  // Plain numbers ('001', '100a') before runes, tokens and specials ('r01', 't03', 'sp4').
+  number: `s.release_date DESC, c.set_code, (c.collector_number GLOB '[0-9]*') DESC, CAST(c.collector_number AS INTEGER), c.collector_number`,
   name: 'c.name COLLATE NOCASE, s.release_date DESC, c.set_code, c.collector_number',
   // Cards without a price always go last.
   price_desc: `(${PRICE_SQL} IS NULL), ${PRICE_SQL} DESC, c.name COLLATE NOCASE`,
