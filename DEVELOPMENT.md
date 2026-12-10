@@ -3,7 +3,7 @@
 Notes for picking the project back up (on another PC or by another person). Setup and builds are in [README.md](README.md).
 This file says **where we are, what's missing and what we've learned**. Keep it up to date when you finish a block of work.
 
-_Last updated: 2026-12-09._
+_Last updated: 2026-12-10._
 
 ---
 
@@ -18,31 +18,33 @@ MVP complete in code. **First release APK installed on a real phone (2026-12-08)
 | **Real catalog**: 1320 cards, 8 sets (OGN, OGS, SFD, UNL, VEN + promos OPP, PR, JDG) imported from Riftcodex | ✅ with tests |
 | OCR parser, matcher (code/name), 3-of-5 stabilizer | ✅ with tests |
 | pHash (DCT, Hamming, artwork crop), guide frame geometry | ✅ with tests |
-| Scanner screen: live OCR (frame output), manual capture, automatic pHash fallback | ✅ partly tested on device |
+| Scanner screen: live OCR (frame output), capture button and automatic pHash fallback, both read from the camera frames (no photos) | ✅ partly tested on device |
 | Card bottom sheet + "+ Add to collection" + "Is this the card?" | ✅ |
 | Collection: grid/list, search, set/rarity/domain filters, sorting, total value | ✅ |
+| **Cards tab** (`features/catalog`): whole catalog paged 60 at a time, sort by set number/name/price, filters by set/rarity/domain/type/owned/missing, completion bar, owned badges, long-press quick add | ✅ with repo tests (`catalog.test.ts`) |
+| Card images sized for their slot (`utils/imageUrl.ts`: CDN `w=240/372/744&fm=webp`) | ✅ with tests |
 | Full card page `card/[id]` (edit/remove copies) | ✅ |
 | Images | ✅ remote Riot URLs (never copied into the repo) |
 | **TCGplayer prices (USD)** via TCGCSV: baseline in the seed (1197 cards) + daily in-app download + history | ✅ with tests, verified on device |
 | **Home**: search by name/code with quick add, collection value, trends (rising/falling), most valuable | ✅ with repo tests |
-| UI redesign: theme tokens, `expo-symbols` icons, Home/Scan/Collection tabs, collapsible filters, price chart | ✅ |
+| UI redesign: theme tokens, `expo-symbols` icons, tabs Home/Cards/Scan (gold, centre)/Collection/Decks, collapsible filters, price chart, press-scale and haptics on taps | ✅ |
 | **Bilingual UI** (English, or Spanish when the device language is Spanish) via `src/i18n` | ✅ with tests |
 | **Decks** (migration `004_decks`): paste a decklist, owned vs missing per card, owned printings, cost to complete, share missing, quick add from a deck card | ✅ with tests, not yet tested on device |
 | Scanner extras: manual search (saved as a `manual` scan) and scan history screen | ✅ with repo tests, not yet tested on device |
-| Scanner on device: live OCR recognizes real cards (user test, 2026-12-09); the shutter is now silent (`enableShutterSound: false`) | ✅ |
+| Scanner on device: live OCR recognizes real cards (user test, 2026-12-09). The shutter sound is gone since 1.2.0: no photos are taken (see lessons) | ✅ |
 | **Backup** (Collection → backup button): JSON export to a folder picked with `expo-file-system`, restore replaces collection + decks in one transaction | ✅ with tests, export and restore verified on device (2026-12-09) |
 | App icon and splash: own design (`assets/images`, dark background, gold card in scanner brackets) | ✅ |
-| GitHub Actions CI (typecheck, lint, tests on Node 24) | ✅ |
-| Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09) | ✅ |
+| GitHub Actions CI (Prettier check, typecheck, lint, tests on Node 24); Dependabot for the actions; issue/PR templates, CONTRIBUTING.md, CHANGELOG.md | ✅ |
+| Releases: APK attached to GitHub releases (`v1.0.0` and `v1.1.0` on 2026-12-09, `v1.2.0` on 2026-12-10) | ✅ |
 | Catalog `art_phash`: 1253 cards (all but the 67 landscape Battlefields), from 372 px JPEGs of the catalog images | ✅ simulated, not yet tested on device |
-| pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?" | ✅ with tests |
+| pHash search over 36 card placements in the guide frame (`CARD_PLACEMENTS`), ambiguous matches ask "Is this the card?"; input is a 128 px gray sample of the frame's luma plane (`phash/frameSample.ts`) | ✅ with tests, not yet tested with real foils |
 | iOS | ❌ never built |
 
 Current checks: `npm test` (10 suites, 98 tests), `npm run typecheck` and `npm run lint` pass cleanly.
 
 ### Resources
 
-- **Releases:** https://github.com/jony25/riftscan/releases. The APK is the local release build (arm64-v8a, signed with the debug keystore: fine for sideloading, not for the Play Store). Bump `version` in `app.json` and `package.json` before tagging the next one.
+- **Releases:** https://github.com/jony25/riftscan/releases. The APK is the local release build (arm64-v8a, signed with the debug keystore: fine for sideloading, not for the Play Store). Before tagging the next one: bump `version` in `app.json`, `package.json` and both entries at the top of `package-lock.json`, bump `android.versionCode` in `app.json`, and move the changelog's *Unreleased* notes under the new version. Building the APK in CI would sign it with another key, so users couldn't update over a local build: keep building it locally.
 - **README images** (`docs/images/`): screenshots from a 1080×2400 phone with the status and gesture bars cropped, rounded corners, 540 px wide; `banner.png` is 1280×640, which also fits GitHub's social preview. Take them in English without changing the phone's language: `adb shell cmd locale set-app-locales com.riftscan.app --locales en-US` (Android 13+), then `--locales '""'` to undo it.
 
 - **Repository:** https://github.com/jony25/riftscan (public, `main` branch).
@@ -50,7 +52,7 @@ Current checks: `npm test` (10 suites, 98 tests), `npm run typecheck` and `npm r
 
 ### Key versions
 
-`expo ~58.1.1` · `react-native 0.88.1` · `react 19.3.0` · `typescript ~6.0.3` · `react-native-vision-camera ^5.2.5` · `react-native-vision-camera-mlkit ^2.0.1` · `react-native-worklets 0.13.0` · `react-native-nitro-modules ^0.37.2` · `expo-sqlite ~58.0.18` · `jpeg-js ^0.4.4`.
+`expo ~58.1.1` · `react-native 0.88.1` · `react 19.3.0` · `typescript ~6.0.3` · `react-native-vision-camera ^5.2.5` · `react-native-vision-camera-mlkit ^2.0.1` · `react-native-worklets 0.13.0` · `react-native-nitro-modules ^0.37.2` · `expo-sqlite ~58.0.18` · `jpeg-js ^0.4.4` (dev, catalog script only) · `prettier ^3.10.2` (dev).
 
 ---
 
@@ -90,7 +92,9 @@ Checklist (write results here or in issues):
 - [ ] **By name:** cover the code. Watch out for champions: the stored name is `Vi - Piltover Enforcer`, but on the card "VI" and "PILTOVER ENFORCER" may be on separate lines (see item 4).
 - [ ] **Low confidence / variants:** an alternate-art card shares its name with the normal one → it should ask "Is this the card?".
 - [ ] **Promos (OPP/PR/JDG):** check which code is printed. Today they're stored as `OPP-OGN-137`; if the printed code is the base set's, OCR will open the base card (acceptable, but note it).
-- [ ] Capture button: with valid text it opens the card; without text it shows the notice.
+- [ ] Capture button: with valid text it opens the card; without text it shows the notice. No shutter sound on any phone (no photo is taken).
+- [ ] **Artwork (pHash) from frames:** hold a foil card (or cover its code and name) inside the frame: after ~1.5 s it should open, and the scan history shows the `phash` method. If it never does, `adb logcat -s ReactNativeJS` shows `no artwork sample` with the frame orientation when the frame couldn't be read.
+- [ ] **Cards tab:** scrolls smoothly to the end of the catalog (pages load as you go), sorts by price both ways, set chips filter, owned badges and the completion bar update after adding a card (long press).
 - [ ] Bottom sheet: opens/closes with animation, dragging the handle closes it, Android back closes it.
 - [ ] "+ Add to collection" adds quantities (same condition/foil/language) and the Collection tab updates when you go back.
 - [ ] Filters, search, sorting and grid/list switch work; the total value adds up (foil uses the foil price).
@@ -113,8 +117,8 @@ Checklist (write results here or in issues):
 4. ~~Champion names on two lines~~ ✅ `parseCardText` adds the join of two consecutive lines as a candidate ("VI" + "Piltover Enforcer"). Confirm on device.
 4b. ~~Icons in rules text~~ ✅ `utils/rulesText.ts` + `RulesText.tsx` (energy, runes per domain, might, exhaust, `[Keywords]`). Left: Riftcodex text loses line breaks (`…)As this…`).
 4c. ~~Startup with 1320 cards~~ ✅ the seed inserts in batches of rows per `INSERT`. Measure the real time on the phone.
-4d. **Photo orientation in pHash** (`hashPhoto.ts`, `needsRotation` + `rotate(90)`): verify the direction with real Vision Camera v5 EXIF; add a test if the logic changes.
-5. **OCR only inside the guide frame:** `react-native-vision-camera-mlkit` accepts `roi`; limiting it to the `guideFrame` rectangle reduces noise and CPU. Needs view → frame coordinate conversion (similar to `viewRectToPhoto`).
+4d. ~~Photo orientation in pHash~~ ✅ obsolete: the artwork is read from frames that CameraX rotates upright (`enablePhysicalBufferRotation`).
+5. **OCR only inside the guide frame:** `react-native-vision-camera-mlkit` accepts `roi`; limiting it to the `guideFrame` rectangle reduces noise and CPU. The view → frame conversion now exists (`viewRectToImage`, already used for the artwork sample).
 6. ~~Real prices~~ ✅ TCGplayer via TCGCSV (USD). Left: EUR prices (Cardmarket has no free public API) and the RAD (Radiance) set, which is on TCGCSV but not yet on Riftcodex.
 7. ~~Manual search~~ ✅ on Home and from the scanner (search button beside the shutter, recorded as `method = 'manual'`).
 8. ~~Scan history~~ ✅ `scan-history` screen (history button beside the shutter).
@@ -123,7 +127,7 @@ Checklist (write results here or in issues):
 9. iOS: `eas build -p ios --profile development` (needs an Apple Developer account to install on a device).
 10. ~~Backups~~ ✅ JSON export/restore (`src/features/backup`, format version `BACKUP_FORMAT`). Left: CSV export for spreadsheets or other apps.
 11. Component tests with `@testing-library/react-native` (CardSheet, AddToCollectionForm, filters).
-12. ~~GitHub Actions CI~~ ✅ `.github/workflows/ci.yml`. Left: build the APK in CI and attach it to releases automatically.
+12. ~~GitHub Actions CI~~ ✅ `.github/workflows/ci.yml`. Left: build the APK in CI and attach it to releases automatically, which needs a real release keystore as a CI secret (and one last manual reinstall for users, since the signature changes).
 13. ~~Custom icons/splash~~ ✅ (2026-12-09). The generator script lives outside the repo; the PNGs in `assets/images` are the source of truth.
 14. Decks: ~~add cards from a deck row~~ ✅ (quick add sheet). Left: import from a deck URL; legality checks (deck size, champion/legend rules).
 15. More UI languages: add a dictionary in `src/i18n` and extend `detectLanguage`.
@@ -131,6 +135,10 @@ Checklist (write results here or in issues):
 ---
 
 ## 5. Decisions and lessons learned
+
+- **No photos in the scanner (2026-12-10).** Vision Camera's Android photo output plays `MediaActionSound` when `enableShutterSound` is true **or** `CameraInfo.mustPlayShutterSound()`; phones sold in some regions (the test Xiaomi) force it, so `enableShutterSound: false` wasn't enough, and the automatic pHash fallback made it click every 1.5 s. Now both the button and the fallback set a `createSynchronizable` flag (react-native-worklets) that the next frame answers on the camera thread: it samples the Y plane inside the guide frame into a 128 px gray image (`sampleLuma`) and sends it to JS for `hashGrayArtPlacements`. The frame output uses `enablePhysicalBufferRotation` so frames arrive upright (`orientation === 'up'`), and the view → frame mapping (`viewRectToImage`) holds because the 4:3 preview and the 16:9 analysis stream share the sensor's long side, which is vertical in portrait, and both are scaled by height to cover the view. Worklet functions are compiled to constants: define helpers like `clamp` before their first use.
+- **Card images (2026-12-10):** Riot's CDN (Sanity) resizes on request. `cardImageUrl` asks for the smallest of 240/372/744 px that covers the slot, as WebP: ~16 KB per grid thumbnail instead of the ~860 KB PNG. `CardImage` passes `recyclingKey` so recycled list rows don't flash the previous card.
+- **Catalog paging (2026-12-10):** the list loads 60 cards per query with `LIMIT/OFFSET` and a stable `ORDER BY … , c.id`; a generation counter drops answers to an older query. Owned counts come from a separate `getOwnedCounts` map refreshed on focus, so returning from a card page doesn't reload the list or lose the scroll position.
 
 - **pHash and framing (2026-12-09):** simulated on 200 catalog cards, a single hash of the whole guide frame misses most real-looking photos (card at 92% of the frame or 3% off-centre is already > 10 bits away), while different cards stay ≥ 12 bits apart. Hashing 36 placements (`CARD_PLACEMENTS`) recognizes them all with no false matches, and non-card images stay ≥ 14 bits away. Heavy glare is still the weak case. To redo the catalog: download the images with the CDN resize (`?w=372&fm=jpg`, ~80 MB instead of ~1 GB), name them by card id with `*` written as `_`, and run `npm run phash:catalog -- <folder> --write`.
 

@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to RiftScan. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the app uses [semantic versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.2.0] - 2026-12-10
+
+### Added
+
+- **Cards tab**: browse the whole catalog (1320 cards) by scrolling, not only by searching. Sort by set number, name or price (high or low), filter by set, rarity, domain, type and owned or missing cards, in a grid or a list. A completion bar shows how much of the catalog, a set or the current filter you own, and each card shows how many copies you have. Long-press a card (or tap “+” in the list) to add it.
+- **Artwork recognition for foils and glare**: the catalog now carries artwork hashes, so when the text can't be read the scanner matches the card by its picture, even when the card doesn't fill the guide frame exactly.
+- “See all” on Home's *Most valuable* opens the catalog sorted by price.
+
+### Changed
+
+- The scanner reads the artwork from the live camera frames instead of taking photos: no shutter sound on any phone (some play it even when the app turns it off), and no extra camera work.
+- Card images are requested at the size they're shown (WebP thumbnails of ~16 KB instead of ~860 KB PNGs): grids and carousels load much faster and use far less data.
+- Smoother feel: cards sink slightly when pressed, light haptics on tabs, sorts and filters, skeletons while the catalog loads, a back-to-top button, and tapping a tab again scrolls it to the top. The scanner is the gold button in the middle of the tab bar.
+
+### Removed
+
+- `expo-image-manipulator` (no longer needed without photos): a smaller app and a shorter native build.
+
+## [1.1.0] - 2026-12-09
+
+### Added
+
+- Collection backup: export the collection and decks to a JSON file in a folder you choose, and restore it on the same phone or a new one.
+- New app icon and splash screen.
+
+### Changed
+
+- The capture button asks the camera not to play the shutter sound, vibrates instead, and “not recognized” hints hide by themselves.
+
+## [1.0.0] - 2026-12-09
+
+First public release.
+
+### Added
+
+- Scanner with on-device OCR (ML Kit) of the collector code or the card name, a 3-of-5 stabilizer and “Is this the card?” for doubtful matches, plus scan history and manual search.
+- Home: search by name or code with quick add, collection value, rising and falling prices, most valuable cards.
+- Collection: grid or list, filters by set, rarity and domain, sorting and total value.
+- Decks: paste a decklist and see owned and missing cards, the cost to complete it and a shareable missing list.
+- TCGplayer prices (USD) via TCGCSV, refreshed daily when online, with price history.
+- Real catalog of 1320 cards from Riftcodex, fully offline except prices and images.
+- English UI, or Spanish when the phone is in Spanish.
+
+[Unreleased]: https://github.com/jony25/riftscan/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/jony25/riftscan/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/jony25/riftscan/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/jony25/riftscan/releases/tag/v1.0.0

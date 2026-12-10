@@ -44,11 +44,13 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 - **On-device recognition.** A full-screen camera with a card-shaped guide frame (63 × 88 mm). Google ML Kit reads the collector code (`OGN · 042/298`) or, if it's hidden, the card name. When the same card shows up in 3 of the last 5 readings, the phone vibrates and the card sheet opens.
 - **A second opinion when in doubt.** Doubtful reads ask *"Is this the card?"* with the 3 most likely candidates.
+- **Foils and glare.** When the text can't be read, the scanner recognizes the card by its artwork, straight from the camera feed: no photo, no shutter sound.
 - **History and manual search.** Beside the shutter, the scan history lists everything you've scanned, and manual search finds the card when the camera can't read it.
 
 ### Collect
 
 - **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards whose price is rising and falling, and the most valuable ones.
+- **Cards.** Scroll through the whole catalog, sorted by set number, name or price, and filtered by set, rarity, domain, type or the cards you own or still miss. A completion bar shows how much of each set you have. Long-press a card to add it.
 - **Collection.** Grid or list, search, filters by set, rarity and domain, sorting and total value. Foil copies count at the foil price.
 - **Backup.** Export your collection and decks to a JSON file (Downloads, Google Drive…) and restore it on the same phone or a new one.
 - **Card page.** Image, stats, rules text with icons, normal and foil price, price history and the copies you own (condition, foil, quantity).
@@ -79,7 +81,7 @@ flowchart LR
 
 - The collector code (`OGN · 042/298`) gives an exact match with 95 % confidence. Without it, the top lines are compared with every card name (normalized Levenshtein similarity ≥ 0.8).
 - Matches below 60 % confidence open *"Is this the card?"* with the three best candidates.
-- **Perceptual hash (pHash) fallback** for foils and glare: if nothing is stable after ~1.5 s, the app takes a photo, hashes the artwork and compares it with the catalog (Hamming distance ≤ 10). It switches on once the catalog includes artwork hashes (`npm run phash:catalog`, see [Development](#development)).
+- **Perceptual hash (pHash) fallback** for foils and glare: if nothing is stable after ~1.5 s, the next camera frame's luma (Y) plane is sampled inside the guide frame, and the artwork is hashed at 36 slightly different card placements (the card rarely fills the frame exactly). The closest catalog hash wins if it's within 10 bits (Hamming distance) and no card with another name is within 3 bits of it. No photo is taken, so no phone plays a shutter sound.
 - Ownership in decks is counted **by card name**, so any printing counts (normal or foil, any set).
 
 ### Stack
@@ -89,7 +91,7 @@ flowchart LR
 | App | React Native 0.88 + Expo SDK 58, TypeScript (strict), expo-router |
 | Camera | react-native-vision-camera v5 (Nitro, frame outputs in worklets) |
 | OCR | Google ML Kit via react-native-vision-camera-mlkit |
-| Image hashing | expo-image-manipulator + jpeg-js + a pure-TS DCT |
+| Image hashing | Luma plane of the camera frames + a pure-TS DCT (catalog hashes: jpeg-js in a Node script) |
 | Storage | expo-sqlite with versioned migrations |
 | Tests | Jest (jest-expo) with an in-memory `node:sqlite` adapter for the repositories |
 
@@ -178,14 +180,16 @@ Point the camera at a physical Riftbound card or a photo on another screen. Writ
 ## Development
 
 ```powershell
-npm test            # Jest: OCR parser, pHash, geometry, matchers, decklists, SQLite repositories, i18n
+npm run check       # everything CI runs: format, types, lint and tests
+npm test            # Jest: OCR parser, pHash, geometry, matchers, catalog, decklists, SQLite repositories, i18n
 npm run typecheck   # tsc --noEmit
 npm run lint        # expo lint (includes React Compiler rules)
+npm run format      # Prettier
 ```
 
 - **Update the catalog** (new sets, errata): `npm run catalog:import` (add `-- --dry-run` to preview). It regenerates `src/db/seed/cards.seed.json` from Riftcodex and bumps `catalogVersion`; the app applies it on startup without touching the collection or the decks. Card images are never committed: the app loads them from `imageUrl`.
 - **Refresh the baseline prices**: `npm run prices:import` (or `-- --dry-run`). The app already downloads the day's prices by itself; this only renews the baseline shipped with the catalog.
-- **pHash fallback**: `npm run phash:catalog -- <folder-with-jpgs> --write` (full-card images named like `OGN-007.jpg`, kept outside the repo).
+- **Artwork hashes**: `npm run phash:catalog -- <folder-with-jpgs> --write` recomputes them after a catalog update (full-card images named like `OGN-007.jpg`, `*` written as `_`, kept outside the repo).
 - **UI text** lives in `src/i18n/en.ts` and `src/i18n/es.ts`; never inline strings in components. A key missing from `es.ts` is a type error.
 
 <details>
@@ -197,7 +201,7 @@ npm run lint        # expo lint (includes React Compiler rules)
 app/            expo-router routes (they only compose screens)
 src/
   db/           SQLite client, migrations, repositories and the catalog seed
-  features/     home, scanner, card-detail, collection, decks, prices
+  features/     home, catalog, scanner, card-detail, collection, decks, backup, prices
   components/   shared UI: CardImage, BottomSheet, Icon, SearchField…
   i18n/         en.ts and es.ts dictionaries
   theme/        colors, spacing, typography
@@ -208,7 +212,7 @@ __tests__/      Jest tests for the pure logic and the repositories
 
 </details>
 
-Current status, the device test checklist, the to-do list and lessons learned are in [DEVELOPMENT.md](DEVELOPMENT.md).
+Current status, the device test checklist, the to-do list and lessons learned are in [DEVELOPMENT.md](DEVELOPMENT.md). What changed in each version is in the [changelog](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change.
 
 ## Legal notice
 
