@@ -3,12 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { listSets } from '@/db/repositories/cards.repo';
-import {
-  browseCatalog,
-  countCatalog,
-  type CatalogCounts,
-  type CatalogFilters,
-} from '@/db/repositories/catalog.repo';
+import { browseCatalog, countCatalog, type CatalogCounts, type CatalogFilters } from '@/db/repositories/catalog.repo';
 import { getOwnedCounts } from '@/db/repositories/collection.repo';
 import type { Card, CardSet } from '@/types/domain';
 

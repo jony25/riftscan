@@ -1,0 +1,40 @@
+name: A card isn't recognized
+description: The scanner can't find a card, or finds the wrong one
+labels: [scanner]
+body:
+  - type: input
+    id: card
+    attributes:
+      label: Card
+      description: Name and code as printed, e.g. "Jinx - Rebel, OGN-202".
+    validations:
+      required: true
+  - type: dropdown
+    id: finish
+    attributes:
+      label: Finish
+      options: [Normal, Foil, Showcase / alternate art, Signed]
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: What the scanner does
+      options:
+        - Nothing is recognized
+        - It recognizes another card
+        - It asks "Is this the card?" without the right one
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and RiftScan version
+      placeholder: e.g. Galaxy A54, RiftScan 1.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Light, angle, sleeve… anything else
+      description: A screenshot of the scanner helps.

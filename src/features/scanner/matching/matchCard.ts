@@ -144,8 +144,6 @@ export function rankCandidates(
     }
   }
   scores.delete(primaryId);
-  const rest = [...scores.entries()]
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-    .map(([id]) => id);
+  const rest = [...scores.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([id]) => id);
   return [primaryId, ...rest].slice(0, limit);
 }

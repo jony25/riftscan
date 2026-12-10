@@ -21,9 +21,7 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
         <View style={styles.pending}>
           <Icon name="history" size={20} color={colors.textMuted} />
           <Text style={styles.pendingText}>
-            {points.length === 1
-              ? t.priceHistory.onePrice(formatShortDate(points[0].date))
-              : t.priceHistory.noPrices}
+            {points.length === 1 ? t.priceHistory.onePrice(formatShortDate(points[0].date)) : t.priceHistory.noPrices}
           </Text>
         </View>
       </View>
@@ -41,7 +39,10 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
   return (
     <View style={styles.section}>
       <Header right={<PriceChangeBadge change={change} />} />
-      <View style={styles.chart} accessible accessibilityLabel={t.priceHistory.range(formatCents(first.cents), formatCents(last.cents))}>
+      <View
+        style={styles.chart}
+        accessible
+        accessibilityLabel={t.priceHistory.range(formatCents(first.cents), formatCents(last.cents))}>
         {points.map((p, i) => {
           const ratio = span === 0 ? 1 : MIN_BAR + (1 - MIN_BAR) * ((p.cents - min) / span);
           const isLast = i === points.length - 1;
@@ -50,7 +51,10 @@ export function PriceHistoryChart({ points }: { points: PricePoint[] }) {
               key={p.date}
               style={[
                 styles.bar,
-                { height: Math.max(3, ratio * CHART_HEIGHT), backgroundColor: isLast ? colors.primary : colors.borderStrong },
+                {
+                  height: Math.max(3, ratio * CHART_HEIGHT),
+                  backgroundColor: isLast ? colors.primary : colors.borderStrong,
+                },
               ]}
             />
           );

@@ -1,10 +1,4 @@
-import type {
-  CardCondition,
-  CollectionEntry,
-  CollectionSummary,
-  Domain,
-  Rarity,
-} from '@/types/domain';
+import type { CardCondition, CollectionEntry, CollectionSummary, Domain, Rarity } from '@/types/domain';
 import { normalizeText } from '@/utils/normalize';
 
 import type { Db, SqlParam } from '../types';
@@ -64,10 +58,10 @@ export async function setQuantity(db: Db, itemId: number, quantity: number): Pro
     await removeFromCollection(db, itemId);
     return;
   }
-  await db.runAsync(
-    `UPDATE collection_items SET quantity = ?, updated_at = datetime('now') WHERE id = ?`,
-    [quantity, itemId],
-  );
+  await db.runAsync(`UPDATE collection_items SET quantity = ?, updated_at = datetime('now') WHERE id = ?`, [
+    quantity,
+    itemId,
+  ]);
 }
 
 export async function removeFromCollection(db: Db, itemId: number): Promise<void> {

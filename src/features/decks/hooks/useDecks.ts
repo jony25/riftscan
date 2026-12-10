@@ -24,7 +24,10 @@ export function useDecks() {
     let cancelled = false;
     listDecks(db)
       .then(async (list) => {
-        const cards = await getCardsByIds(db, list.flatMap((d) => (d.coverCardId ? [d.coverCardId] : [])));
+        const cards = await getCardsByIds(
+          db,
+          list.flatMap((d) => (d.coverCardId ? [d.coverCardId] : [])),
+        );
         if (cancelled) return;
         setDecks(list);
         setCovers(new Map(cards.map((c) => [c.id, c])));

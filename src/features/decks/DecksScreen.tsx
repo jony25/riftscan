@@ -32,7 +32,9 @@ export function DecksScreen() {
                 {t.decks.title}
               </Text>
             </View>
-            {decks.length > 0 && <Button label={`+ ${t.decks.newDeck}`} onPress={openEditor} style={styles.newButton} />}
+            {decks.length > 0 && (
+              <Button label={`+ ${t.decks.newDeck}`} onPress={openEditor} style={styles.newButton} />
+            )}
           </View>
         }
         ListEmptyComponent={

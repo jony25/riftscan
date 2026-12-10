@@ -51,7 +51,9 @@ export function CardListRow({ card, onPress, onAdd, owned = 0 }: Props) {
             {t.common.foil} {formatCents(card.priceFoilCents)}
           </Text>
         )}
-        {card.priceNormalCents == null && card.priceFoilCents != null && <Text style={styles.foil}>{t.card.foilOnly}</Text>}
+        {card.priceNormalCents == null && card.priceFoilCents != null && (
+          <Text style={styles.foil}>{t.card.foilOnly}</Text>
+        )}
       </View>
       {onAdd && (
         <Pressable

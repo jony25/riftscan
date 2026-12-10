@@ -180,9 +180,7 @@ export function CatalogScreen() {
         }
       />
 
-      <Animated.View
-        pointerEvents={showTop ? 'auto' : 'none'}
-        style={[styles.topButtonWrap, { opacity: topOpacity }]}>
+      <Animated.View pointerEvents={showTop ? 'auto' : 'none'} style={[styles.topButtonWrap, { opacity: topOpacity }]}>
         <Pressable
           onPress={() => {
             selectionHaptic();

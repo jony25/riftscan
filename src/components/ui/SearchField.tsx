@@ -16,7 +16,15 @@ interface Props {
 }
 
 /** Search field with a magnifier icon and a clear button. */
-export function SearchField({ value, onChangeText, placeholder, accessibilityLabel, onFocus, autoFocus, style }: Props) {
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+  accessibilityLabel,
+  onFocus,
+  autoFocus,
+  style,
+}: Props) {
   return (
     <View style={[styles.container, style]}>
       <Icon name="search" size={20} color={colors.textMuted} />
@@ -35,7 +43,11 @@ export function SearchField({ value, onChangeText, placeholder, accessibilityLab
         accessibilityLabel={accessibilityLabel ?? placeholder}
       />
       {value.length > 0 && (
-        <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.common.clearSearch}>
+        <Pressable
+          onPress={() => onChangeText('')}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t.common.clearSearch}>
           <Icon name="close" size={18} color={colors.textMuted} />
         </Pressable>
       )}

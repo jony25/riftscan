@@ -72,9 +72,7 @@ export async function readBackupData(db: Db): Promise<BackupData> {
  * Cards missing from this catalog are skipped in the collection and left unrecognized in decks.
  */
 export async function restoreBackup(db: Db, data: BackupData): Promise<RestoreSummary> {
-  const known = new Set(
-    (await db.getAllAsync<{ id: string }>('SELECT id FROM cards', [])).map((r) => r.id),
-  );
+  const known = new Set((await db.getAllAsync<{ id: string }>('SELECT id FROM cards', [])).map((r) => r.id));
   const summary: RestoreSummary = { items: 0, copies: 0, skippedItems: 0, decks: 0 };
 
   await db.withTransactionAsync(async () => {

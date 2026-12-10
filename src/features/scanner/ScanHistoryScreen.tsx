@@ -63,7 +63,11 @@ export function ScanHistoryScreen() {
         options={{
           headerRight: () =>
             items.length > 0 ? (
-              <Pressable onPress={confirmClear} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.history.clearTitle}>
+              <Pressable
+                onPress={confirmClear}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t.history.clearTitle}>
                 <Text style={styles.clear}>{t.history.clear}</Text>
               </Pressable>
             ) : null,

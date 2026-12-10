@@ -8,10 +8,7 @@ import { normalizeText } from '@/utils/normalize';
 
 import { computeDeckProgress, type DeckProgress } from '../deckProgress';
 
-type State =
-  | { status: 'loading' }
-  | { status: 'missing' }
-  | { status: 'ready'; deck: Deck; progress: DeckProgress };
+type State = { status: 'loading' } | { status: 'missing' } | { status: 'ready'; deck: Deck; progress: DeckProgress };
 
 /**
  * A deck with what you own and what's missing. Reloads on focus, so cards added from the

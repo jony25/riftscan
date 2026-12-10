@@ -70,8 +70,7 @@ export function parseGroupsResponse(raw: unknown): TcgcsvGroup[] {
   const results = (raw as { results?: unknown } | null)?.results;
   if (!Array.isArray(results)) return [];
   return results.filter(
-    (g): g is TcgcsvGroup =>
-      typeof g === 'object' && g !== null && Number.isInteger((g as TcgcsvGroup).groupId),
+    (g): g is TcgcsvGroup => typeof g === 'object' && g !== null && Number.isInteger((g as TcgcsvGroup).groupId),
   );
 }
 

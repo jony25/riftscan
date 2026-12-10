@@ -96,7 +96,12 @@ const styles = StyleSheet.create({
   name: { ...typography.title, color: colors.text },
   meta: { ...typography.caption, color: colors.textMuted },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  badge: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  badge: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
   badgeText: { ...typography.caption, fontWeight: '600' },
   stats: { flexDirection: 'row', gap: spacing.md },
   stat: { alignItems: 'center' },

@@ -96,7 +96,8 @@ export function CardDetailScreen() {
                   {e.isFoil ? t.card.foilSuffix : ''}
                 </Text>
                 <Text style={styles.muted}>
-                  {e.language} · {e.unitPriceCents != null ? t.card.each(formatCents(e.unitPriceCents)) : t.card.noPrice}
+                  {e.language} ·{' '}
+                  {e.unitPriceCents != null ? t.card.each(formatCents(e.unitPriceCents)) : t.card.noPrice}
                 </Text>
               </View>
               <Stepper value={e.quantity} min={0} onChange={(q) => changeQuantity(e, q)} />
@@ -115,7 +116,13 @@ export function CardDetailScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl * 2 },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+  },
   muted: { ...typography.caption, color: colors.textMuted },
   section: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   sectionTitle: { ...typography.headline, color: colors.text },

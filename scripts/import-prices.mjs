@@ -32,7 +32,9 @@ async function getJson(url) {
 async function main() {
   const seed = readSeed();
   const updatedRes = await fetch(lastUpdatedUrl(), { headers: TCGCSV_HEADERS });
-  const updatedAt = updatedRes.ok ? (await updatedRes.text()).trim().slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const updatedAt = updatedRes.ok
+    ? (await updatedRes.text()).trim().slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
 
   const groups = parseGroupsResponse(await getJson(groupsUrl()));
   const prices = new Map();

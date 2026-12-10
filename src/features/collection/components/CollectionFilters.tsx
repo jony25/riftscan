@@ -49,7 +49,9 @@ export function CollectionFilters({ filters, onChange, sets, viewMode, onViewMod
 
       {expanded && (
         <FilterPanel
-          onClear={activeCount > 0 ? () => set({ setCode: undefined, rarity: undefined, domain: undefined }) : undefined}>
+          onClear={
+            activeCount > 0 ? () => set({ setCode: undefined, rarity: undefined, domain: undefined }) : undefined
+          }>
           <FilterRow label={t.filters.set}>
             {sets.map((s) => (
               <Chip

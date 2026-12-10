@@ -34,7 +34,13 @@ export interface ScanHistoryItem {
 /** Latest scans first, with their card. */
 export async function listScanHistory(db: Db, limit = 200): Promise<ScanHistoryItem[]> {
   const rows = await db.getAllAsync<
-    { scan_id: number; scanned_at: string; method: string; confidence: number; raw_text: string | null } & Partial<CardRow>
+    {
+      scan_id: number;
+      scanned_at: string;
+      method: string;
+      confidence: number;
+      raw_text: string | null;
+    } & Partial<CardRow>
   >(
     `SELECT sh.id AS scan_id, sh.scanned_at, sh.method, sh.confidence, sh.raw_text, ${CARD_COLUMNS}
      FROM scan_history sh LEFT JOIN cards c ON c.id = sh.card_id

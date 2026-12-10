@@ -9,11 +9,7 @@ const MONTHS: Record<Language, readonly string[]> = {
  * “2026-12-08” (or a full ISO timestamp) → “Dec 8, 2026” / “8 dic 2026”; without the year when
  * `withYear` is false. Invalid input → ''.
  */
-export function formatShortDate(
-  iso: string | null | undefined,
-  withYear = true,
-  lang: Language = appLanguage,
-): string {
+export function formatShortDate(iso: string | null | undefined, withYear = true, lang: Language = appLanguage): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   if (!m) return '';
   const month = MONTHS[lang][Number(m[2]) - 1];

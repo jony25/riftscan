@@ -178,9 +178,7 @@ function Dashboard({
                 title={t.home.trends}
                 icon={trendDirection === 'rising' ? 'up' : 'down'}
                 iconColor={trendDirection === 'rising' ? colors.success : colors.danger}
-                subtitle={
-                  trends?.fromDate ? t.home.trendsSince(formatShortDate(trends.fromDate, false)) : null
-                }
+                subtitle={trends?.fromDate ? t.home.trendsSince(formatShortDate(trends.fromDate, false)) : null}
               />
             </View>
             <SegmentedControl options={TREND_OPTIONS} value={trendDirection} onChange={onTrendDirection} />
@@ -283,7 +281,12 @@ const styles = StyleSheet.create({
   noticeTitle: { ...typography.subtitle, color: colors.text, marginBottom: 2 },
   noticeText: { ...typography.callout, color: colors.textSecondary, lineHeight: 20 },
   resultsContent: { paddingBottom: spacing.xxl },
-  resultsCount: { ...typography.overline, color: colors.textMuted, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  resultsCount: {
+    ...typography.overline,
+    color: colors.textMuted,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
   rowWrap: { paddingHorizontal: spacing.lg },
   rowSeparator: { height: spacing.sm },
   loader: { marginTop: spacing.xl },

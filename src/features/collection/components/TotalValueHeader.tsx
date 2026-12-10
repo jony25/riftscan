@@ -15,7 +15,10 @@ interface Props {
 /** Card with the total value of the collection (or of the filtered part) and the card count. */
 export function TotalValueHeader({ summary, filtered, loading = false }: Props) {
   return (
-    <View style={styles.card} accessible accessibilityLabel={t.collection.valueLabel(formatCents(summary.totalValueCents))}>
+    <View
+      style={styles.card}
+      accessible
+      accessibilityLabel={t.collection.valueLabel(formatCents(summary.totalValueCents))}>
       <Text style={styles.overline}>{filtered ? t.collection.filteredValue : t.collection.estimatedValue}</Text>
       {loading ? (
         <Skeleton width={170} height={36} borderRadius={8} />

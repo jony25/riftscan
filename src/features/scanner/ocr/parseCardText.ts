@@ -41,7 +41,10 @@ export function parseCardText(raw: string): ParsedCardText {
     const number = fixDigits(m[2]);
     const total = fixDigits(m[4]);
     if (/^\d+$/.test(number) && /^\d+$/.test(total) && Number(total) > 0) {
-      code = { setCode: m[1].toUpperCase(), number: padCollectorNumber(number + m[3].toLowerCase().replace(/[★☆]/, '*')) };
+      code = {
+        setCode: m[1].toUpperCase(),
+        number: padCollectorNumber(number + m[3].toLowerCase().replace(/[★☆]/, '*')),
+      };
       break;
     }
   }

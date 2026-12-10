@@ -13,7 +13,8 @@ export function LegalNotice() {
   return (
     <Text style={styles.legal}>
       {LEGAL_NOTICE}
-      {'\n'}{t.legal.prices}
+      {'\n'}
+      {t.legal.prices}
     </Text>
   );
 }

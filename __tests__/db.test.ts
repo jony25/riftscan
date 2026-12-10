@@ -196,7 +196,9 @@ describe('collection.repo', () => {
     const id = await addToCollection(db, { cardId: 'AWK-045', quantity: 1, condition: 'NM', isFoil: false });
     await setQuantity(db, id, 0);
     expect(await getOwnedCount(db, 'AWK-045')).toBe(0);
-    await expect(addToCollection(db, { cardId: 'AWK-045', quantity: 0, condition: 'NM', isFoil: false })).rejects.toThrow();
+    await expect(
+      addToCollection(db, { cardId: 'AWK-045', quantity: 0, condition: 'NM', isFoil: false }),
+    ).rejects.toThrow();
     await expect(
       addToCollection(db, { cardId: 'NOPE-001', quantity: 1, condition: 'NM', isFoil: false }),
     ).rejects.toThrow(/FOREIGN KEY/);

@@ -92,9 +92,7 @@ export function useCardScanner() {
       Haptics.notificationAsync(
         lowConfidence ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success,
       ).catch(() => {});
-      recordScan(db, { cardId: card.id, method: match.method, confidence: match.confidence, rawText }).catch(
-        () => {},
-      );
+      recordScan(db, { cardId: card.id, method: match.method, confidence: match.confidence, rawText }).catch(() => {});
     },
     [db],
   );
@@ -138,7 +136,12 @@ export function useCardScanner() {
   const chooseCard = useCallback(
     (card: Card) => {
       locked.current = true;
-      setHit({ card, match: { cardId: card.id, method: 'manual', confidence: 1 }, lowConfidence: false, candidates: [] });
+      setHit({
+        card,
+        match: { cardId: card.id, method: 'manual', confidence: 1 },
+        lowConfidence: false,
+        candidates: [],
+      });
       recordScan(db, { cardId: card.id, method: 'manual', confidence: 1 }).catch(() => {});
     },
     [db],

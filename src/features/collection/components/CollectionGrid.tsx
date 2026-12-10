@@ -79,7 +79,8 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
                 {item.isFoil ? <Text style={styles.foilInline}> ✦</Text> : null}
               </Text>
               <Text style={styles.rowMeta}>
-                {item.card.id} · <Text style={{ color: rarityColors[item.card.rarity] }}>{t.labels.rarity[item.card.rarity]}</Text> ·{' '}
+                {item.card.id} ·{' '}
+                <Text style={{ color: rarityColors[item.card.rarity] }}>{t.labels.rarity[item.card.rarity]}</Text> ·{' '}
                 {item.condition}
               </Text>
             </View>

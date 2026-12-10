@@ -43,13 +43,23 @@ export function BottomSheet({ visible, onClose, children }: Props) {
     if (visible) {
       translateY.setValue(height);
       Animated.parallel([
-        Animated.timing(translateY, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(translateY, {
+          toValue: 0,
+          duration: 260,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
         Animated.timing(backdrop, { toValue: 1, duration: 260, useNativeDriver: true }),
       ]).start();
       return;
     }
     Animated.parallel([
-      Animated.timing(translateY, { toValue: height, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(translateY, {
+        toValue: height,
+        duration: 200,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
       Animated.timing(backdrop, { toValue: 0, duration: 200, useNativeDriver: true }),
     ]).start(({ finished }) => finished && setMounted(false));
   }, [visible, height, translateY, backdrop]);

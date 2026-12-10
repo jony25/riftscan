@@ -25,7 +25,9 @@ function comparePrintings(a: Entry, b: Entry): number {
   if (promo) return promo;
   const plain = Number(!/^\d+$/.test(a.collectorNumber)) - Number(!/^\d+$/.test(b.collectorNumber));
   if (plain) return plain;
-  return a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, 'en', { numeric: true });
+  return (
+    a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, 'en', { numeric: true })
+  );
 }
 
 export interface DeckMatcher {
@@ -103,9 +105,7 @@ export const DECKLIST_HEADERS: Record<DeckSection, string> = {
 };
 
 /** Writes entries back as a decklist (to edit it or share it), grouped by section. */
-export function formatDecklist(
-  entries: readonly { section: DeckSection; quantity: number; name: string }[],
-): string {
+export function formatDecklist(entries: readonly { section: DeckSection; quantity: number; name: string }[]): string {
   const blocks: string[] = [];
   let current: DeckSection | null = null;
   let block: string[] = [];

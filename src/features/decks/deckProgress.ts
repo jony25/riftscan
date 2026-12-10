@@ -36,7 +36,10 @@ export function computeDeckProgress(
 ): DeckProgress {
   const available = new Map<string, number>();
   for (const [name, printings] of ownedByName) {
-    available.set(name, printings.reduce((sum, p) => sum + p.quantity, 0));
+    available.set(
+      name,
+      printings.reduce((sum, p) => sum + p.quantity, 0),
+    );
   }
 
   const ordered = [...entries].sort(

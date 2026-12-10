@@ -138,10 +138,7 @@ export async function getDeck(db: Db, id: number): Promise<{ deck: Deck; entries
  * Printings in the collection for each of the given card names (any set, foil or not),
  * keyed by normalized name. Used to show what you own and where to find it.
  */
-export async function getOwnedPrintingsByName(
-  db: Db,
-  names: readonly string[],
-): Promise<Map<string, OwnedPrinting[]>> {
+export async function getOwnedPrintingsByName(db: Db, names: readonly string[]): Promise<Map<string, OwnedPrinting[]>> {
   const result = new Map<string, OwnedPrinting[]>();
   const unique = [...new Set(names)];
   for (let i = 0; i < unique.length; i += IN_CHUNK) {

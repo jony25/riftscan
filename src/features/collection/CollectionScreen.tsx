@@ -43,7 +43,12 @@ export function CollectionScreen() {
       <Text style={styles.muted}>{t.collection.emptyText}</Text>
       <View style={styles.emptyActions}>
         <Button label={t.collection.scan} onPress={() => router.navigate('/scan')} style={styles.flex} />
-        <Button label={t.collection.search} variant="secondary" onPress={() => router.navigate('/')} style={styles.flex} />
+        <Button
+          label={t.collection.search}
+          variant="secondary"
+          onPress={() => router.navigate('/')}
+          style={styles.flex}
+        />
       </View>
     </View>
   );

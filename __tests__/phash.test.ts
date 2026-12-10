@@ -1,11 +1,6 @@
 import { guideFrame, viewRectToImage } from '@/features/scanner/geometry';
 import { sampleLuma } from '@/features/scanner/phash/frameSample';
-import {
-  combineMatches,
-  indexHasArtHashes,
-  matchByPHash,
-  rankCandidates,
-} from '@/features/scanner/matching/matchCard';
+import { combineMatches, indexHasArtHashes, matchByPHash, rankCandidates } from '@/features/scanner/matching/matchCard';
 import {
   computePHash,
   hammingDistance,
@@ -111,7 +106,11 @@ describe('pHash', () => {
     expect(hammingDistance('0000000000000000', '0000000000000000')).toBe(0);
     expect(hammingDistance('0000000000000000', 'ffffffffffffffff')).toBe(64);
     expect(hammingDistance('000000000000000f', '0000000000000001')).toBe(3);
-    const pairs = [['0f0f0f0f0f0f0f0f', 'f0f0f0f0f0f0f0f0'], ['ffffffff00000000', '8000000000000001'], ['0123456789abcdef', 'fedcba9876543210']];
+    const pairs = [
+      ['0f0f0f0f0f0f0f0f', 'f0f0f0f0f0f0f0f0'],
+      ['ffffffff00000000', '8000000000000001'],
+      ['0123456789abcdef', 'fedcba9876543210'],
+    ];
     for (const [a, b] of pairs) expect(hammingDistanceBits(pHashBits(a), pHashBits(b))).toBe(hammingDistance(a, b));
   });
 
@@ -123,8 +122,20 @@ describe('pHash', () => {
 
 describe('pHash matching', () => {
   const index: CardMatchEntry[] = [
-    { id: 'AWK-001', setCode: 'AWK', collectorNumber: '001', nameNormalized: 'ember vanguard', artPhash: 'ffff0000ffff0000' },
-    { id: 'AWK-007', setCode: 'AWK', collectorNumber: '007', nameNormalized: 'cinderborn warlord', artPhash: '0f0f0f0f0f0f0f0f' },
+    {
+      id: 'AWK-001',
+      setCode: 'AWK',
+      collectorNumber: '001',
+      nameNormalized: 'ember vanguard',
+      artPhash: 'ffff0000ffff0000',
+    },
+    {
+      id: 'AWK-007',
+      setCode: 'AWK',
+      collectorNumber: '007',
+      nameNormalized: 'cinderborn warlord',
+      artPhash: '0f0f0f0f0f0f0f0f',
+    },
     { id: 'SHF-007', setCode: 'SHF', collectorNumber: '007', nameNormalized: 'rift saboteur', artPhash: null },
   ];
 
@@ -142,14 +153,29 @@ describe('pHash matching', () => {
   it('asks for confirmation when another card is almost as close', () => {
     const near: CardMatchEntry[] = [
       ...index,
-      { id: 'AWK-050', setCode: 'AWK', collectorNumber: '050', nameNormalized: 'other card', artPhash: '0f0f0f0f0f0f0f0c' },
+      {
+        id: 'AWK-050',
+        setCode: 'AWK',
+        collectorNumber: '050',
+        nameNormalized: 'other card',
+        artPhash: '0f0f0f0f0f0f0f0c',
+      },
       // Same name (a reprint with the same art) never makes it ambiguous.
-      { id: 'SHF-099', setCode: 'SHF', collectorNumber: '099', nameNormalized: 'cinderborn warlord', artPhash: '0f0f0f0f0f0f0f0f' },
+      {
+        id: 'SHF-099',
+        setCode: 'SHF',
+        collectorNumber: '099',
+        nameNormalized: 'cinderborn warlord',
+        artPhash: '0f0f0f0f0f0f0f0f',
+      },
     ];
     const m = matchByPHash('0f0f0f0f0f0f0f0f', near);
     expect(m?.cardId).toBe('AWK-007');
     expect(m!.confidence).toBeLessThan(0.6);
-    const sure = matchByPHash('0f0f0f0f0f0f0f0f', near.filter((e) => e.id !== 'AWK-050'));
+    const sure = matchByPHash(
+      '0f0f0f0f0f0f0f0f',
+      near.filter((e) => e.id !== 'AWK-050'),
+    );
     expect(sure?.confidence).toBe(1);
   });
 
@@ -200,7 +226,6 @@ describe('guide frame geometry', () => {
     expect(r.width).toBe(960); // 400 / (800/1920)
     expect(r.x).toBe(60); // (1080 - 960) / 2
   });
-
 });
 
 describe('sampleLuma', () => {

@@ -1,5 +1,15 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -75,7 +85,9 @@ export function DeckEditorScreen() {
                   size={18}
                   color={preview.unresolved.length ? colors.warning : colors.success}
                 />
-                <Text style={styles.previewText}>{t.decks.preview(preview.cards, preview.recognized, preview.lines)}</Text>
+                <Text style={styles.previewText}>
+                  {t.decks.preview(preview.cards, preview.recognized, preview.lines)}
+                </Text>
               </View>
               {preview.unresolved.length > 0 && (
                 <View style={styles.unresolved}>
@@ -118,7 +130,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  list: { minHeight: 240, maxHeight: 420, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 14 },
+  list: {
+    minHeight: 240,
+    maxHeight: 420,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 14,
+  },
   hint: { ...typography.caption, color: colors.textMuted, lineHeight: 17 },
   preview: {
     gap: spacing.sm,

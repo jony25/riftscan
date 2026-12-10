@@ -45,6 +45,7 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
     "jpeg-js": "^0.4.4",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -57,7 +58,10 @@
     "lint": "expo lint",
     "phash:catalog": "node scripts/compute-art-phash.mjs",
     "catalog:import": "node scripts/import-catalog.mjs",
-    "prices:import": "node scripts/import-prices.mjs"
+    "prices:import": "node scripts/import-prices.mjs",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs}\"",
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm test -- --ci"
   },
   "private": true,
   "jest": {

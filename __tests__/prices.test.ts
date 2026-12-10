@@ -72,9 +72,7 @@ describe('prices in the database', () => {
     expect(card?.tcgplayerId).toBe(1000);
     expect(card?.priceUpdatedAt).toBe('2026-12-01');
     expect(await getLatestPriceDate(db)).toBe('2026-12-01');
-    expect(await getPriceHistory(db, 'AWK-001')).toEqual([
-      { date: '2026-12-01', cents: referencePriceCents(card!)! },
-    ]);
+    expect(await getPriceHistory(db, 'AWK-001')).toEqual([{ date: '2026-12-01', cents: referencePriceCents(card!)! }]);
   });
 
   it('a new snapshot updates prices and history; an older seed does not overwrite it', async () => {
@@ -140,7 +138,9 @@ describe('refreshPrices', () => {
     const responses: Record<string, unknown> = {
       'https://tcgcsv.com/tcgplayer/89/groups': { results: [{ groupId: 7, abbreviation: 'AWK', name: 'Awakening' }] },
       'https://tcgcsv.com/tcgplayer/89/7/prices': {
-        results: [{ productId: 1000, marketPrice: 12.34, midPrice: 13, lowPrice: 10, highPrice: 20, subTypeName: 'Normal' }],
+        results: [
+          { productId: 1000, marketPrice: 12.34, midPrice: 13, lowPrice: 10, highPrice: 20, subTypeName: 'Normal' },
+        ],
       },
     };
     const fetchFn = async (url: string, init?: { headers?: Record<string, string> }) => {
@@ -149,7 +149,8 @@ describe('refreshPrices', () => {
       if (!init?.headers?.['User-Agent']?.startsWith('RiftScan')) {
         return { ok: false, status: 401, text: async () => '', json: async () => null };
       }
-      if (url.endsWith('last-updated.txt')) return { ok: true, status: 200, text: async () => `${date}T20:09:21+0000`, json: async () => null };
+      if (url.endsWith('last-updated.txt'))
+        return { ok: true, status: 200, text: async () => `${date}T20:09:21+0000`, json: async () => null };
       if (!(url in responses)) return { ok: false, status: 404, text: async () => '', json: async () => null };
       return { ok: true, status: 200, text: async () => '', json: async () => responses[url] };
     };
@@ -171,7 +172,10 @@ describe('refreshPrices', () => {
     expect(calls).toHaveLength(3);
 
     // 12 h later, but TCGCSV is still on the same day: prices aren't downloaded again.
-    expect(await refreshPrices(db, { fetchFn, now: day('2026-12-10') })).toEqual({ kind: 'up-to-date', date: '2026-12-09' });
+    expect(await refreshPrices(db, { fetchFn, now: day('2026-12-10') })).toEqual({
+      kind: 'up-to-date',
+      date: '2026-12-09',
+    });
     expect(calls).toHaveLength(4);
   });
 

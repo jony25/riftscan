@@ -179,7 +179,9 @@ describe('decks.repo and progress', () => {
 
   it('updates and deletes decks', async () => {
     const { db, id } = await deckWithCollection();
-    await updateDeck(db, id, 'Renamed', [{ section: 'main', quantity: 2, rawName: 'Rift Saboteur', cardId: 'SHF-018' }]);
+    await updateDeck(db, id, 'Renamed', [
+      { section: 'main', quantity: 2, rawName: 'Rift Saboteur', cardId: 'SHF-018' },
+    ]);
     const loaded = await getDeck(db, id);
     expect(loaded?.deck.name).toBe('Renamed');
     expect(loaded?.entries.map((e) => [e.quantity, e.card?.id])).toEqual([[2, 'SHF-018']]);

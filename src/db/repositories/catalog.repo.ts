@@ -81,12 +81,7 @@ function buildWhere(filters: CatalogFilters): { where: string; params: SqlParam[
 }
 
 /** One page of the catalog with the filters and sort applied. */
-export async function browseCatalog(
-  db: Db,
-  filters: CatalogFilters,
-  limit: number,
-  offset = 0,
-): Promise<Card[]> {
+export async function browseCatalog(db: Db, filters: CatalogFilters, limit: number, offset = 0): Promise<Card[]> {
   const { where, params } = buildWhere(filters);
   const rows = await db.getAllAsync<CardRow>(
     `SELECT ${CARD_COLUMNS}

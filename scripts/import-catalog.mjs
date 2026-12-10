@@ -92,7 +92,12 @@ function cleanName(name) {
 /** Short suffix to tell apart variants sharing a number: 'Metal' → 'm', 'Launch Exclusive' → 'le'. */
 function variantSuffix(name) {
   const m = VARIANT_RE.exec(name);
-  return m ? m[1].split(/\s+/).map((w) => w[0].toLowerCase()).join('') : null;
+  return m
+    ? m[1]
+        .split(/\s+/)
+        .map((w) => w[0].toLowerCase())
+        .join('')
+    : null;
 }
 
 const intOrNull = (v) => (Number.isInteger(v) ? v : null);
@@ -156,10 +161,7 @@ async function main() {
   const current = readSeed();
   const previous = new Map(current.cards.map((c) => [cardId(c), c]));
 
-  const [rawItems, setsRes] = await Promise.all([
-    fetchAllCards(),
-    fromDir ? { items: [] } : getJson(`${API}/sets`),
-  ]);
+  const [rawItems, setsRes] = await Promise.all([fetchAllCards(), fromDir ? { items: [] } : getJson(`${API}/sets`)]);
 
   const items = dedupe(rawItems);
   if (items.length !== rawItems.length) console.log(`Dropped API duplicates: ${rawItems.length - items.length}`);
@@ -238,8 +240,13 @@ async function main() {
   const removed = [...previous.keys()].filter((id) => !seen.has(id));
   const added = cards.filter((c) => !previous.has(cardId(c))).length;
   console.log(`Riftcodex: ${cards.length} cards in ${sets.length} sets (${sets.map((s) => s.code).join(', ')}).`);
-  console.log(`New: ${added} · Removed: ${removed.length} · catalogVersion ${current.catalogVersion} → ${catalogVersion}`);
-  if (removed.length) console.log(`  Removed (kept in the database if someone has them in their collection): ${removed.slice(0, 10).join(', ')}${removed.length > 10 ? '…' : ''}`);
+  console.log(
+    `New: ${added} · Removed: ${removed.length} · catalogVersion ${current.catalogVersion} → ${catalogVersion}`,
+  );
+  if (removed.length)
+    console.log(
+      `  Removed (kept in the database if someone has them in their collection): ${removed.slice(0, 10).join(', ')}${removed.length > 10 ? '…' : ''}`,
+    );
   if (same) return console.log('No changes.');
   if (dryRun) return console.log('--dry-run: nothing written.');
 

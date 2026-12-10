@@ -51,7 +51,9 @@ export function ScannerScreen() {
         <Pressable
           style={styles.primaryButton}
           onPress={() => (canRequestPermission ? requestPermission() : Linking.openSettings())}>
-          <Text style={styles.primaryButtonText}>{canRequestPermission ? t.scanner.allowCamera : t.scanner.openSettings}</Text>
+          <Text style={styles.primaryButtonText}>
+            {canRequestPermission ? t.scanner.allowCamera : t.scanner.openSettings}
+          </Text>
         </Pressable>
       </View>
     );
@@ -211,7 +213,13 @@ function ScannerCamera() {
             const luma = frame.getPlanes()[0];
             const rect = viewRectToImage(guide, view, { width: frame.width, height: frame.height });
             sampleHeight = Math.max(1, Math.round((SAMPLE_WIDTH * rect.height) / rect.width));
-            sample = sampleLuma(new Uint8Array(luma.getPixelBuffer()), luma.bytesPerRow, rect, SAMPLE_WIDTH, sampleHeight);
+            sample = sampleLuma(
+              new Uint8Array(luma.getPixelBuffer()),
+              luma.bytesPerRow,
+              rect,
+              SAMPLE_WIDTH,
+              sampleHeight,
+            );
           }
           scheduleOnRN(onArtSample, sample, SAMPLE_WIDTH, sampleHeight, result.text, frame.orientation);
         }
@@ -289,13 +297,22 @@ function ScannerCamera() {
             impactHaptic();
             capture(false);
           }}
-          style={({ pressed }) => [styles.shutter, { bottom: spacing.xl }, pressed && { transform: [{ scale: 0.94 }] }]}>
+          style={({ pressed }) => [
+            styles.shutter,
+            { bottom: spacing.xl },
+            pressed && { transform: [{ scale: 0.94 }] },
+          ]}>
           {capturing ? <ActivityIndicator color={colors.background} /> : <View style={styles.shutterInner} />}
         </Pressable>
       )}
       {!hit && (
         <>
-          <SideButton icon="history" label={t.scanner.history} side="left" onPress={() => router.push('/scan-history')} />
+          <SideButton
+            icon="history"
+            label={t.scanner.history}
+            side="left"
+            onPress={() => router.push('/scan-history')}
+          />
           <SideButton icon="search" label={t.scanner.search} side="right" onPress={() => router.push('/scan-search')} />
         </>
       )}
@@ -323,7 +340,11 @@ function SideButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
-      style={({ pressed }) => [styles.sideButton, side === 'left' ? styles.sideLeft : styles.sideRight, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.sideButton,
+        side === 'left' ? styles.sideLeft : styles.sideRight,
+        pressed && styles.pressed,
+      ]}>
       <Icon name={icon} size={24} color={colors.text} />
     </Pressable>
   );

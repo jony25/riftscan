@@ -50,6 +50,12 @@ const styles = StyleSheet.create({
   info: { gap: 2 },
   name: { ...typography.callout, fontWeight: '600', color: colors.text },
   meta: { ...typography.caption, color: colors.textMuted },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, marginTop: 2 },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    marginTop: 2,
+  },
   price: { ...typography.callout, fontWeight: '700', color: colors.primary, ...typography.numeric },
 });

@@ -46,7 +46,9 @@ describe('formatDateTime', () => {
 
   it('adds the year for other years and rejects garbage', () => {
     expect(formatDateTime(utc, 'en', new Date(2027, 5, 1))).toBe(`Dec ${local.getDate()}, 2026, ${hhmm}`);
-    expect(formatDateTime('2026-12-09T10:05:00Z', 'en', new Date(2026, 11, 20))).toBe(`Dec ${local.getDate()}, ${hhmm}`);
+    expect(formatDateTime('2026-12-09T10:05:00Z', 'en', new Date(2026, 11, 20))).toBe(
+      `Dec ${local.getDate()}, ${hhmm}`,
+    );
     expect(formatDateTime('nope', 'en')).toBe('');
   });
 });

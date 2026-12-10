@@ -3,11 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 
 import { listSets } from '@/db/repositories/cards.repo';
-import {
-  getCollectionSummary,
-  listCollection,
-  type CollectionFilters,
-} from '@/db/repositories/collection.repo';
+import { getCollectionSummary, listCollection, type CollectionFilters } from '@/db/repositories/collection.repo';
 import type { CardSet, CollectionEntry, CollectionSummary } from '@/types/domain';
 
 const EMPTY_SUMMARY: CollectionSummary = { totalCards: 0, uniqueCards: 0, totalValueCents: 0 };

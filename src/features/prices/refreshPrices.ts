@@ -69,7 +69,10 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, task: (item: T
  * Without `force`, does nothing if it already checked in the last 12 h. Throws on network errors:
  * the app keeps working with the stored prices.
  */
-export async function refreshPrices(db: Db, { force = false, now = Date.now(), fetchFn = fetch }: Options = {}): Promise<RefreshOutcome> {
+export async function refreshPrices(
+  db: Db,
+  { force = false, now = Date.now(), fetchFn = fetch }: Options = {},
+): Promise<RefreshOutcome> {
   if (!force) {
     const checkedAt = await getPricesCheckedAt(db);
     if (checkedAt && now - Date.parse(checkedAt) < REFRESH_INTERVAL_MS) return { kind: 'fresh' };

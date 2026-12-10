@@ -10,8 +10,7 @@ import { BackupError, backupFileName, describeBackup, parseBackup, serializeBack
 const MAX_BYTES = 20 * 1024 * 1024;
 
 export type ExportResult =
-  | { status: 'canceled' }
-  | { status: 'saved'; fileName: string; copies: number; decks: number };
+  { status: 'canceled' } | { status: 'saved'; fileName: string; copies: number; decks: number };
 
 const isCancel = (e: unknown) => e instanceof Error && /cancel/i.test(e.message);
 

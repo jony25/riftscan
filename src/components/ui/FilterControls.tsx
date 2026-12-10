@@ -143,7 +143,13 @@ const styles = StyleSheet.create({
   chips: { gap: spacing.xs, paddingRight: spacing.lg, alignItems: 'center' },
   clear: { alignSelf: 'flex-end', paddingTop: spacing.xs },
   clearText: { ...typography.callout, color: colors.primary },
-  viewToggle: { flexDirection: 'row', gap: 2, padding: 3, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt },
+  viewToggle: {
+    flexDirection: 'row',
+    gap: 2,
+    padding: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceAlt,
+  },
   viewButton: { paddingHorizontal: spacing.sm + 2, paddingVertical: 5, borderRadius: radius.pill },
   viewButtonOn: { backgroundColor: colors.surfaceRaised },
 });

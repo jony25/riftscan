@@ -195,8 +195,7 @@ export const es: Strings = {
     foil: 'Foil ✦',
     condition: (label) => `Estado · ${label}`,
     submit: (price) => `+ Añadir a colección${price ? ` · ${price}` : ''}`,
-    added: (quantity) =>
-      quantity > 1 ? `Añadidas ${quantity} a tu colección ✓` : 'Añadida a tu colección ✓',
+    added: (quantity) => (quantity > 1 ? `Añadidas ${quantity} a tu colección ✓` : 'Añadida a tu colección ✓'),
     failed: 'No se pudo guardar. Inténtalo de nuevo.',
   },
 

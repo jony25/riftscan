@@ -70,13 +70,45 @@ describe('backup round trip', () => {
     const db = await freshDb();
     const data: BackupData = {
       collection: [
-        { cardId: 'AWK-001', name: '', quantity: 2, condition: 'NM', foil: false, language: 'EN', addedAt: null, updatedAt: null },
-        { cardId: 'XYZ-999', name: 'Future card', quantity: 4, condition: 'NM', foil: false, language: 'EN', addedAt: null, updatedAt: null },
+        {
+          cardId: 'AWK-001',
+          name: '',
+          quantity: 2,
+          condition: 'NM',
+          foil: false,
+          language: 'EN',
+          addedAt: null,
+          updatedAt: null,
+        },
+        {
+          cardId: 'XYZ-999',
+          name: 'Future card',
+          quantity: 4,
+          condition: 'NM',
+          foil: false,
+          language: 'EN',
+          addedAt: null,
+          updatedAt: null,
+        },
         // Same key twice adds up.
-        { cardId: 'AWK-001', name: '', quantity: 1, condition: 'NM', foil: false, language: 'EN', addedAt: null, updatedAt: null },
+        {
+          cardId: 'AWK-001',
+          name: '',
+          quantity: 1,
+          condition: 'NM',
+          foil: false,
+          language: 'EN',
+          addedAt: null,
+          updatedAt: null,
+        },
       ],
       decks: [
-        { name: 'Future', createdAt: null, updatedAt: null, cards: [{ section: 'main', quantity: 1, name: 'Future card', cardId: 'XYZ-999' }] },
+        {
+          name: 'Future',
+          createdAt: null,
+          updatedAt: null,
+          cards: [{ section: 'main', quantity: 1, name: 'Future card', cardId: 'XYZ-999' }],
+        },
       ],
     };
     expect(await restoreBackup(db, data)).toEqual({ items: 1, copies: 3, skippedItems: 1, decks: 1 });
@@ -90,7 +122,18 @@ describe('backup round trip', () => {
     const db = await fillDb();
     const before = await readBackupData(db);
     const bad = {
-      collection: [{ cardId: 'AWK-001', name: '', quantity: 1, condition: 'XX', foil: false, language: 'EN', addedAt: null, updatedAt: null }],
+      collection: [
+        {
+          cardId: 'AWK-001',
+          name: '',
+          quantity: 1,
+          condition: 'XX',
+          foil: false,
+          language: 'EN',
+          addedAt: null,
+          updatedAt: null,
+        },
+      ],
       decks: [],
     } as unknown as BackupData; // bypasses parseBackup: the CHECK constraint fails
     await expect(restoreBackup(db, bad)).rejects.toThrow();
@@ -104,7 +147,18 @@ describe('parseBackup', () => {
     app: 'RiftScan',
     format: 1,
     exportedAt: '2026-12-09T10:00:00.000Z',
-    collection: [{ cardId: 'AWK-001', name: 'Ember Vanguard', quantity: 2, condition: 'LP', foil: true, language: 'ES', addedAt: '2026-01-02 03:04:05', updatedAt: 'yesterday' }],
+    collection: [
+      {
+        cardId: 'AWK-001',
+        name: 'Ember Vanguard',
+        quantity: 2,
+        condition: 'LP',
+        foil: true,
+        language: 'ES',
+        addedAt: '2026-01-02 03:04:05',
+        updatedAt: 'yesterday',
+      },
+    ],
     decks: [{ name: ' Deck ', cards: [{ quantity: 1, name: 'Ember Vanguard', cardId: null }] }],
   };
 
@@ -135,7 +189,10 @@ describe('parseBackup', () => {
     ['no collection', JSON.stringify({ ...valid, collection: undefined })],
     ['bad quantity', JSON.stringify({ ...valid, collection: [{ ...valid.collection[0], quantity: 0 }] })],
     ['bad condition', JSON.stringify({ ...valid, collection: [{ ...valid.collection[0], condition: 'Mint' }] })],
-    ['bad section', JSON.stringify({ ...valid, decks: [{ name: 'D', cards: [{ section: 'x', quantity: 1, name: 'A' }] }] })],
+    [
+      'bad section',
+      JSON.stringify({ ...valid, decks: [{ name: 'D', cards: [{ section: 'x', quantity: 1, name: 'A' }] }] }),
+    ],
     ['empty deck name', JSON.stringify({ ...valid, decks: [{ name: '  ', cards: [] }] })],
   ])('rejects %s', (_, text) => {
     expect(() => parseBackup(text)).toThrow(expect.objectContaining({ code: 'invalid' }));

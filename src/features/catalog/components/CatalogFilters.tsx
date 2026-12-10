@@ -55,11 +55,7 @@ export function CatalogFilters({ filters, onChange, sets, viewMode, onViewModeCh
 
       {expanded && (
         <FilterPanel
-          onClear={
-            activeCount > 0
-              ? () => onChange({ query: filters.query, sort: filters.sort })
-              : undefined
-          }>
+          onClear={activeCount > 0 ? () => onChange({ query: filters.query, sort: filters.sort }) : undefined}>
           <FilterRow label={t.filters.set}>
             {newestFirst.map((s) => (
               <Chip
