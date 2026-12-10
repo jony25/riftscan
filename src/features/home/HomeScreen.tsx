@@ -18,7 +18,7 @@ import { usePriceRefresh } from '@/features/prices/usePriceRefresh';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
-import { formatShortDate } from '@/utils/date';
+import { daysBetween, formatShortDate, localToday } from '@/utils/date';
 
 import { CardCarousel, type CarouselItem } from './components/CardCarousel';
 import { PortfolioCard } from './components/PortfolioCard';
@@ -216,12 +216,7 @@ function Dashboard({
 }
 
 function PriceStatus({ date, status }: { date: string | null; status: 'idle' | 'refreshing' | 'error' }) {
-  const text =
-    status === 'refreshing'
-      ? t.home.pricesUpdating
-      : date
-        ? t.home.pricesOf(formatShortDate(date, false))
-        : t.home.noPrices;
+  const text = status === 'refreshing' ? t.home.pricesUpdating : date ? priceDateLabel(date) : t.home.noPrices;
   return (
     <View style={styles.status} accessibilityLabel={t.home.priceStatusLabel(text)}>
       {status === 'refreshing' ? (
@@ -232,6 +227,14 @@ function PriceStatus({ date, status }: { date: string | null; status: 'idle' | '
       <Text style={styles.statusText}>{text}</Text>
     </View>
   );
+}
+
+/** "Today's prices", "Yesterday's prices" or "Prices Dec 7": TCGCSV publishes once a day, in the evening. */
+function priceDateLabel(date: string): string {
+  const age = daysBetween(date, localToday());
+  if (age <= 0) return t.home.pricesToday;
+  if (age === 1) return t.home.pricesYesterday;
+  return t.home.pricesOf(formatShortDate(date, false));
 }
 
 function RowSeparator() {

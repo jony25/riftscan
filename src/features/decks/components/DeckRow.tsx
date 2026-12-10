@@ -29,7 +29,7 @@ export function DeckRow({ deck, cover, onPress }: Props) {
         <CardImage card={cover} width={52} />
       ) : (
         <View style={styles.placeholder}>
-          <Icon name="deck" size={24} color={colors.primary} />
+          <Icon name="deck" size={24} color={colors.primary} filled />
         </View>
       )}
       <View style={styles.info}>

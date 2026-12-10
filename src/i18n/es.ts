@@ -99,6 +99,8 @@ export const es: Strings = {
     seeAll: 'Ver todas',
     pricesUpdating: 'Actualizando…',
     pricesOf: (date) => `Precios ${date}`,
+    pricesToday: 'Precios de hoy',
+    pricesYesterday: 'Precios de ayer',
     noPrices: 'Sin precios',
     priceStatusLabel: (status) => `Estado de precios: ${status}`,
   },

@@ -3,20 +3,21 @@ import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { t } from '@/i18n';
-import { colors, fontFamily } from '@/theme';
+import { colors, fontFamily, shadow } from '@/theme';
 import { selectionHaptic } from '@/utils/haptics';
 
+/** Outlined when idle, filled and gold when selected. */
 function tabIcon(name: IconName) {
-  return function TabIcon({ color }: { color: ColorValue }) {
-    return <Icon name={name} size={24} color={color} />;
+  return function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    return <Icon name={name} size={24} color={color} filled={focused} />;
   };
 }
 
-/** The scanner is the app's main action: a gold button in the middle of the bar. */
+/** The scanner is the app's main action: a solid gold button in the middle of the bar. */
 function ScanTabIcon({ focused }: { focused: boolean }) {
   return (
-    <View style={[styles.scanButton, focused && styles.scanButtonFocused]}>
-      <Icon name="scan" size={24} color={colors.onPrimary} />
+    <View style={styles.scanButton}>
+      <Icon name="scan" size={22} color={colors.onPrimary} filled={focused} />
     </View>
   );
 }
@@ -50,13 +51,12 @@ const styles = StyleSheet.create({
   },
   label: { fontFamily, fontSize: 11, fontWeight: '600', letterSpacing: 0.1 },
   scanButton: {
-    width: 44,
-    height: 30,
-    borderRadius: 15,
+    width: 52,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,
-    opacity: 0.85,
+    ...shadow.button,
   },
-  scanButtonFocused: { opacity: 1 },
 });

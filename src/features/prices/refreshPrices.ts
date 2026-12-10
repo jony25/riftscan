@@ -17,13 +17,18 @@ import {
   TCGCSV_HEADERS,
 } from './tcgcsv';
 
-/** TCGCSV publishes once a day; no point in checking more often. */
-export const REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+/** TCGCSV publishes once a day, a few minutes after 20:00 UTC (21:00 or 22:00 in Spain). */
+const PUBLISH_HOUR_UTC = 20;
+/** Check at least this often, whatever the schedule says. */
+export const REFRESH_INTERVAL_MS = 12 * HOUR_MS;
+/** Never check more often than this: once the new day is due, retry hourly until it's out. */
+export const RETRY_INTERVAL_MS = HOUR_MS;
 const REQUEST_TIMEOUT_MS = 15_000;
 const PARALLEL_REQUESTS = 4;
 
 export type RefreshOutcome =
-  | { kind: 'fresh' } // comprobado hace poco
+  | { kind: 'fresh' } // checked recently and nothing new is due yet
   | { kind: 'up-to-date'; date: string | null } // TCGCSV has nothing newer
   | { kind: 'updated'; date: string; cards: number };
 
@@ -65,21 +70,33 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, task: (item: T
 }
 
 /**
+ * Whether it's worth asking TCGCSV for new prices. Prices for the day after `latestDate` are
+ * due from 20:00 UTC that day: from then on, check (at most hourly) until they arrive, so the app
+ * picks them up right away instead of up to 12 h later. Between publications, check every 12 h.
+ */
+export function shouldCheckPrices(now: number, checkedAt: string | null, latestDate: string | null): boolean {
+  const sinceCheck = checkedAt ? now - Date.parse(checkedAt) : Number.NaN;
+  // Never checked, unreadable, or the clock went back.
+  if (!(sinceCheck >= 0)) return true;
+  if (sinceCheck < RETRY_INTERVAL_MS) return false;
+  if (sinceCheck >= REFRESH_INTERVAL_MS || !latestDate) return true;
+  const nextPublication = Date.parse(`${latestDate.slice(0, 10)}T00:00:00Z`) + (24 + PUBLISH_HOUR_UTC) * HOUR_MS;
+  return !(now < nextPublication);
+}
+
+/**
  * Downloads today's prices from TCGCSV and stores them (current price + history).
- * Without `force`, does nothing if it already checked in the last 12 h. Throws on network errors:
- * the app keeps working with the stored prices.
+ * Without `force`, does nothing unless `shouldCheckPrices` says new prices may be out. Throws on
+ * network errors: the app keeps working with the stored prices.
  */
 export async function refreshPrices(
   db: Db,
   { force = false, now = Date.now(), fetchFn = fetch }: Options = {},
 ): Promise<RefreshOutcome> {
-  if (!force) {
-    const checkedAt = await getPricesCheckedAt(db);
-    if (checkedAt && now - Date.parse(checkedAt) < REFRESH_INTERVAL_MS) return { kind: 'fresh' };
-  }
+  const localDate = await getLatestPriceDate(db);
+  if (!force && !shouldCheckPrices(now, await getPricesCheckedAt(db), localDate)) return { kind: 'fresh' };
 
   const remoteDate = (await (await request(fetchFn, lastUpdatedUrl())).text()).trim().slice(0, 10);
-  const localDate = await getLatestPriceDate(db);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(remoteDate)) throw new Error(`Unexpected TCGCSV date: ${remoteDate}`);
   if (localDate && remoteDate <= localDate) {
     await setPricesCheckedAt(db, new Date(now).toISOString());

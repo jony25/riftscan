@@ -38,7 +38,7 @@ export function CollectionScreen() {
   ) : (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Icon name="collection" size={32} color={colors.primary} />
+        <Icon name="collection" size={32} color={colors.primary} filled />
       </View>
       <Text style={styles.emptyTitle}>{t.collection.emptyTitle}</Text>
       <Text style={styles.muted}>{t.collection.emptyText}</Text>

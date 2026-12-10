@@ -10,6 +10,11 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 - The card page leads with a large image over a glow in the card's domain color, followed by its name, set, rarity and stats.
 - Quieter Home: section titles without icons, a calmer "trends on the way" notice, and the collection value card with a faint gold light.
 - Smaller details: a compact "+ New" button on Decks, sharper segmented controls, readable filter chips and a subtle sheen on primary buttons.
+- Tab bar icons are outlined, and the selected one turns solid gold. A clearer set (a book for the card catalog, a stack for the collection, a viewfinder for the scanner) and a solid scan button.
+
+### Fixed
+
+- New prices show up as soon as TCGplayer publishes them (around 20:00 UTC) instead of up to 12 hours later, also when the app was left open in the background. Home says "Today's prices" or "Yesterday's prices" instead of a bare date.
 
 ## [1.2.0] - 2026-12-10
 

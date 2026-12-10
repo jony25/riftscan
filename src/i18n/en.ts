@@ -99,6 +99,8 @@ export const en = {
     seeAll: 'See all',
     pricesUpdating: 'Updating…',
     pricesOf: (date: string) => `Prices ${date}`,
+    pricesToday: "Today's prices",
+    pricesYesterday: "Yesterday's prices",
     noPrices: 'No prices',
     priceStatusLabel: (status: string) => `Price status: ${status}`,
   },

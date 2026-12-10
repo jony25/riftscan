@@ -1,4 +1,4 @@
-import { daysBetween, formatShortDate } from '@/utils/date';
+import { daysBetween, formatShortDate, localToday } from '@/utils/date';
 
 describe('formatShortDate', () => {
   it('formats ISO dates in English', () => {
@@ -17,5 +17,12 @@ describe('formatShortDate', () => {
   it('counts days between dates', () => {
     expect(daysBetween('2026-12-01', '2026-12-08')).toBe(7);
     expect(daysBetween('2026-12-08', '2026-12-08T23:00:00Z')).toBe(0);
+  });
+});
+
+describe('localToday', () => {
+  it('uses the local calendar day', () => {
+    expect(localToday(new Date(2026, 11, 10, 23, 59))).toBe('2026-12-10');
+    expect(localToday(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
   });
 });

@@ -19,6 +19,12 @@ export function formatShortDate(iso: string | null | undefined, withYear = true,
   return withYear ? `${month} ${day}, ${m[1]}` : `${month} ${day}`;
 }
 
+/** Today's date in local time, as YYYY-MM-DD. */
+export function localToday(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** Whole days between two YYYY-MM-DD dates (b − a). */
 export function daysBetween(a: string, b: string): number {
   const ms = Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`);

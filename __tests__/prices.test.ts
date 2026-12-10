@@ -11,7 +11,7 @@ import {
   referencePriceCents,
 } from '@/db/repositories/prices.repo';
 import { seedCatalog, type SeedFile } from '@/db/seed/seed';
-import { refreshPrices } from '@/features/prices/refreshPrices';
+import { refreshPrices, shouldCheckPrices } from '@/features/prices/refreshPrices';
 import { collectPrices, parsePriceResponse, recordPriceCents, toCents } from '@/features/prices/tcgcsv';
 import { formatChange } from '@/utils/currency';
 
@@ -130,6 +130,32 @@ describe('prices in the database', () => {
   });
 });
 
+describe('shouldCheckPrices', () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it('checks when it never did or the stored time is unusable', () => {
+    expect(shouldCheckPrices(at('2026-12-10T10:00:00Z'), null, '2026-12-09')).toBe(true);
+    expect(shouldCheckPrices(at('2026-12-10T10:00:00Z'), 'nonsense', '2026-12-09')).toBe(true);
+    expect(shouldCheckPrices(at('2026-12-10T10:00:00Z'), '2026-12-10T11:00:00.000Z', '2026-12-09')).toBe(true);
+  });
+
+  it('waits for the next publication (20:00 UTC the next day)', () => {
+    const checked = '2026-12-10T12:00:00.000Z';
+    expect(shouldCheckPrices(at('2026-12-10T19:59:00Z'), checked, '2026-12-09')).toBe(false);
+    expect(shouldCheckPrices(at('2026-12-10T20:00:00Z'), checked, '2026-12-09')).toBe(true);
+  });
+
+  it('retries at most hourly while the new day is late', () => {
+    expect(shouldCheckPrices(at('2026-12-10T21:30:00Z'), '2026-12-10T21:00:00.000Z', '2026-12-09')).toBe(false);
+    expect(shouldCheckPrices(at('2026-12-10T22:00:00Z'), '2026-12-10T21:00:00.000Z', '2026-12-09')).toBe(true);
+  });
+
+  it('still checks every 12 h, and when there are no prices yet', () => {
+    expect(shouldCheckPrices(at('2026-12-10T08:00:00Z'), '2026-12-09T20:00:00.000Z', '2026-12-09')).toBe(true);
+    expect(shouldCheckPrices(at('2026-12-10T08:00:00Z'), '2026-12-10T06:00:00.000Z', null)).toBe(true);
+  });
+});
+
 describe('refreshPrices', () => {
   const day = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 
@@ -177,6 +203,22 @@ describe('refreshPrices', () => {
       date: '2026-12-09',
     });
     expect(calls).toHaveLength(4);
+  });
+
+  it('checks again as soon as the next day is due, not 12 h later', async () => {
+    const { db } = await setup();
+    const { fetchFn, calls } = fakeFetch('2026-12-09');
+    await refreshPrices(db, { fetchFn, now: Date.parse('2026-12-10T10:00:00Z') });
+    expect(calls).toHaveLength(3);
+    // 19:30 UTC: the 10th isn't out yet.
+    expect(await refreshPrices(db, { fetchFn, now: Date.parse('2026-12-10T19:30:00Z') })).toEqual({ kind: 'fresh' });
+    // 20:30 UTC: only 10.5 h since the last check, but the new day is due, so it asks.
+    const later = fakeFetch('2026-12-10');
+    expect(await refreshPrices(db, { fetchFn: later.fetchFn, now: Date.parse('2026-12-10T20:30:00Z') })).toEqual({
+      kind: 'updated',
+      date: '2026-12-10',
+      cards: 1,
+    });
   });
 
   it('propagates network errors without touching prices', async () => {
