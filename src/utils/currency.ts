@@ -47,3 +47,8 @@ export function formatChange(change: number, lang: Language = appLanguage): stri
   const text = formatters(lang).percent[abs < 10 ? 1 : 0].format(abs);
   return `${pct >= 0 ? '+' : '−'}${text}${lang === 'es' ? ' %' : '%'}`;
 }
+
+/** Formats a whole number with the language's digit grouping (1,320 / 1320). */
+export function formatCount(n: number, lang: Language = appLanguage): string {
+  return formatters(lang).percent[0].format(n);
+}

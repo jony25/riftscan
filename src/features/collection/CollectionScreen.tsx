@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LegalNotice } from '@/components/LegalNotice';
 import { Button } from '@/components/ui/Button';
+import type { ViewMode } from '@/components/ui/FilterControls';
 import { Icon } from '@/components/ui/Icon';
 import type { CollectionFilters as Filters } from '@/db/repositories/collection.repo';
 import { BackupSheet } from '@/features/backup/BackupSheet';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 
-import { CollectionFilters, type ViewMode } from './components/CollectionFilters';
+import { CollectionFilters } from './components/CollectionFilters';
 import { CollectionGrid } from './components/CollectionGrid';
 import { TotalValueHeader } from './components/TotalValueHeader';
 import { useCollection } from './hooks/useCollection';
@@ -31,7 +32,7 @@ export function CollectionScreen() {
       <Icon name="search" size={36} color={colors.textMuted} />
       <Text style={styles.emptyTitle}>{t.collection.noMatchesTitle}</Text>
       <Text style={styles.muted}>{t.collection.noMatchesText}</Text>
-      <Button label={t.collection.clearFilters} variant="secondary" onPress={() => setFilters({ sort: filters.sort })} />
+      <Button label={t.filters.clear} variant="secondary" onPress={() => setFilters({ sort: filters.sort })} />
     </View>
   ) : (
     <View style={styles.empty}>

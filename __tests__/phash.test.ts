@@ -1,4 +1,5 @@
-import { guideFrame, needsRotation, viewRectToPhoto } from '@/features/scanner/geometry';
+import { guideFrame, viewRectToImage } from '@/features/scanner/geometry';
+import { sampleLuma } from '@/features/scanner/phash/frameSample';
 import {
   combineMatches,
   indexHasArtHashes,
@@ -11,6 +12,7 @@ import {
   CARD_PLACEMENTS,
   hashCardArt,
   hashCardArtPlacements,
+  hashGrayArtPlacements,
   hammingDistanceBits,
   isValidPHash,
   pHashBits,
@@ -188,19 +190,48 @@ describe('guide frame geometry', () => {
     expect(f.width / f.height).toBeCloseTo(CARD_ASPECT_RATIO);
   });
 
-  it('converts view to photo with resizeMode cover', () => {
-    // View 400×800 (1:2), photo 1080×1920 (9:16) → scales by height, extra width.
+  it('converts view to image pixels with resizeMode cover', () => {
+    // View 400×800 (1:2), frame 1080×1920 (9:16) → scales by height, extra width.
     const view = { width: 400, height: 800 };
     const photo = { width: 1080, height: 1920 };
-    const r = viewRectToPhoto({ x: 0, y: 0, width: 400, height: 800 }, view, photo);
+    const r = viewRectToImage({ x: 0, y: 0, width: 400, height: 800 }, view, photo);
     expect(r.y).toBe(0);
     expect(r.height).toBe(1920);
     expect(r.width).toBe(960); // 400 / (800/1920)
     expect(r.x).toBe(60); // (1080 - 960) / 2
   });
 
-  it('detects a photo rotated relative to the view', () => {
-    expect(needsRotation({ width: 400, height: 800 }, { width: 1920, height: 1080 })).toBe(true);
-    expect(needsRotation({ width: 400, height: 800 }, { width: 1080, height: 1920 })).toBe(false);
+});
+
+describe('sampleLuma', () => {
+  // 8×4 luma plane with 2 bytes of row padding: value = 10·y + x.
+  const stride = 10;
+  const luma = new Uint8Array(stride * 4);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) luma[y * stride + x] = 10 * y + x;
+
+  it('averages 2×2 source pixels per output pixel inside the rectangle', () => {
+    const out = sampleLuma(luma, stride, { x: 0, y: 0, width: 8, height: 4 }, 4, 2);
+    // Output (0,0) reads x ∈ {0,1}, y ∈ {0,1} → (0+1+10+11)/4.
+    expect(out[0]).toBe(5.5);
+    expect(out).toHaveLength(8);
+    expect(out[7]).toBe((26 + 27 + 36 + 37) / 4);
+  });
+
+  it('never reads outside the rectangle or the row padding', () => {
+    const out = sampleLuma(luma, stride, { x: 4, y: 2, width: 4, height: 2 }, 3, 3);
+    for (const v of out) {
+      expect(v).toBeGreaterThanOrEqual(24);
+      expect(v).toBeLessThanOrEqual(37);
+    }
+  });
+
+  it('gives the same art hash as the full image when the frame is the card', () => {
+    const [w, h] = [192, 268];
+    const rgba = pattern(w, h, 5);
+    const gray = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) gray[i] = rgba[i * 4];
+    const sample = sampleLuma(gray, w, { x: 0, y: 0, width: w, height: h }, 128, 179);
+    const sampleHash = hashGrayArtPlacements(sample, 128, 179)[0];
+    expect(hammingDistance(sampleHash, hashCardArt(rgba, w, h))).toBeLessThanOrEqual(4);
   });
 });

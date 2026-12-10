@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';
+import { selectionHaptic } from '@/utils/haptics';
 
 interface Props {
   label: string;
@@ -15,7 +16,13 @@ export function Chip({ label, selected = false, onPress, accent = colors.primary
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={
+        onPress &&
+        (() => {
+          selectionHaptic();
+          onPress();
+        })
+      }
       hitSlop={4}
       style={({ pressed }) => [
         styles.chip,

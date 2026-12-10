@@ -13,7 +13,7 @@ import { DECK_SECTIONS, type Card, type DeckEntry, type DeckSection } from '@/ty
 import { formatCents } from '@/utils/currency';
 
 import { DeckCardRow } from './components/DeckCardRow';
-import { ProgressBar } from './components/ProgressBar';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { missingCardsList, type DeckLineProgress } from './deckProgress';
 import { useDeck } from './hooks/useDeck';
 

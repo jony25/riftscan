@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CARD_ASPECT_RATIO, colors, domainColors, radius, rarityColors, spacing } from '@/theme';
 import type { Card } from '@/types/domain';
+import { cardImageUrl } from '@/utils/imageUrl';
 
 interface Props {
   card: Pick<Card, 'name' | 'imageUrl' | 'rarity' | 'domain' | 'id'>;
@@ -27,7 +28,14 @@ export function CardImage({ card, width, style }: Props) {
       accessibilityRole="image"
       accessibilityLabel={card.name}>
       {card.imageUrl ? (
-        <Image source={card.imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+        <Image
+          source={cardImageUrl(card.imageUrl, PixelRatio.getPixelSizeForLayoutSize(width))}
+          // Lists recycle their rows: without this a reused row briefly shows the previous card.
+          recyclingKey={card.id}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={180}
+        />
       ) : (
         <View style={[styles.placeholder, { backgroundColor: `${domainColors[card.domain]}26` }]}>
           <View style={[styles.art, { backgroundColor: `${domainColors[card.domain]}55` }]} />

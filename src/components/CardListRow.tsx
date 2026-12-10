@@ -13,10 +13,12 @@ interface Props {
   onPress: (card: Card) => void;
   /** “+” button to add the card to the collection. */
   onAdd?: (card: Card) => void;
+  /** Copies owned: shows a “×N” badge next to the name when > 0. */
+  owned?: number;
 }
 
 /** List row: thumbnail, name, set/rarity, normal and foil prices, and a “+” button. */
-export function CardListRow({ card, onPress, onAdd }: Props) {
+export function CardListRow({ card, onPress, onAdd, owned = 0 }: Props) {
   return (
     <Pressable
       onPress={() => onPress(card)}
@@ -25,9 +27,16 @@ export function CardListRow({ card, onPress, onAdd }: Props) {
       accessibilityLabel={`${card.name}, ${card.setCode} ${card.collectorNumber}`}>
       <CardImage card={card} width={52} />
       <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={1}>
-          {card.name}
-        </Text>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {card.name}
+          </Text>
+          {owned > 0 && (
+            <View style={styles.owned} accessibilityLabel={t.card.owned(owned)}>
+              <Text style={styles.ownedText}>×{owned}</Text>
+            </View>
+          )}
+        </View>
         <View style={styles.metaRow}>
           <View style={[styles.dot, { backgroundColor: rarityColors[card.rarity] }]} />
           <Text style={styles.meta} numberOfLines={1}>
@@ -70,7 +79,10 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.75 },
   info: { flex: 1, gap: 4 },
-  name: { ...typography.subtitle, color: colors.text },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  name: { ...typography.subtitle, color: colors.text, flexShrink: 1 },
+  owned: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.successMuted },
+  ownedText: { fontSize: 11, fontWeight: '800', color: colors.success },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   meta: { ...typography.caption, color: colors.textMuted, flexShrink: 1 },

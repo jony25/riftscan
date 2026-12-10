@@ -8,6 +8,8 @@ const ICONS = {
   home: { ios: 'house.fill', android: 'home' },
   scan: { ios: 'camera.viewfinder', android: 'document_scanner' },
   collection: { ios: 'square.stack.3d.up.fill', android: 'collections_bookmark' },
+  catalog: { ios: 'square.grid.3x3.fill', android: 'view_module' },
+  arrowUp: { ios: 'arrow.up', android: 'arrow_upward' },
   search: { ios: 'magnifyingglass', android: 'search' },
   close: { ios: 'xmark.circle.fill', android: 'cancel' },
   add: { ios: 'plus', android: 'add' },

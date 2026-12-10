@@ -207,7 +207,13 @@ function Dashboard({
 
       <View style={styles.section}>
         <View style={styles.sectionHeaderPad}>
-          <SectionHeader title={t.home.mostValuable} icon="value" subtitle={t.home.mostValuableSubtitle} />
+          <SectionHeader
+            title={t.home.mostValuable}
+            icon="value"
+            subtitle={t.home.mostValuableSubtitle}
+            actionLabel={t.home.seeAll}
+            onAction={() => router.navigate({ pathname: '/cards', params: { sort: 'price_desc', at: Date.now() } })}
+          />
         </View>
         <CardCarousel items={valuable} onPress={onPressCard} loading={loading} />
       </View>

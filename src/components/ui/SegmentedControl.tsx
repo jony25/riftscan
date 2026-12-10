@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';
+import { selectionHaptic } from '@/utils/haptics';
 
 interface Props<T extends string> {
   options: readonly { value: T; label: string }[];
@@ -8,7 +9,7 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Pill-shaped picker for 2–3 options. */
+/** Pill-shaped picker for 2–4 short options. */
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
   return (
     <View style={styles.container} accessibilityRole="tablist">
@@ -17,7 +18,11 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
         return (
           <Pressable
             key={o.value}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (selected) return;
+              selectionHaptic();
+              onChange(o.value);
+            }}
             style={[styles.option, selected && styles.selected]}
             accessibilityRole="tab"
             accessibilityState={{ selected }}>

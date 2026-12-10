@@ -23,17 +23,24 @@ export function guideFrame(viewWidth: number, viewHeight: number): Region {
   return { x, y, width, height };
 }
 
+// Worklets are compiled to constants (not hoisted): define helpers before their first use.
+function clamp(v: number, min: number, max: number) {
+  'worklet';
+  return Math.min(max, Math.max(min, v));
+}
+
 /**
- * Converts a view rectangle to photo pixels, assuming the preview uses
- * `resizeMode="cover"` (the photo scales to cover the view and is cropped
- * around the center). The photo must already be in the same orientation as the view.
- * The result is clamped to the photo bounds.
+ * Converts a view rectangle to image pixels (a camera frame or photo), assuming the preview
+ * uses `resizeMode="cover"` (the image scales to cover the view and is cropped around the
+ * center). The image must already be in the same orientation as the view.
+ * The result is clamped to the image bounds. A worklet: it also runs on the camera thread.
  */
-export function viewRectToPhoto(
+export function viewRectToImage(
   rect: Region,
   view: { width: number; height: number },
   photo: { width: number; height: number },
 ): Region {
+  'worklet';
   const scale = Math.max(view.width / photo.width, view.height / photo.height);
   const offsetX = (photo.width * scale - view.width) / 2;
   const offsetY = (photo.height * scale - view.height) / 2;
@@ -48,13 +55,4 @@ export function viewRectToPhoto(
     width: Math.max(1, Math.floor(x1 - x0)),
     height: Math.max(1, Math.floor(y1 - y0)),
   };
-}
-
-/** The photo is rotated relative to the view (one landscape and the other portrait). */
-export function needsRotation(view: { width: number; height: number }, photo: { width: number; height: number }) {
-  return view.width < view.height !== photo.width < photo.height;
-}
-
-function clamp(v: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, v));
 }

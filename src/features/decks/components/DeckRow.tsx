@@ -6,7 +6,7 @@ import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Card, DeckListItem } from '@/types/domain';
 
-import { ProgressBar } from './ProgressBar';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 interface Props {
   deck: DeckListItem;

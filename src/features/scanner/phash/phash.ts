@@ -221,7 +221,18 @@ export const CARD_PLACEMENTS: readonly Region[] = (() => {
   return placements;
 })();
 
-/** Artwork pHashes of a photo of the guide frame, one per placement (no repeats). */
+/** Artwork pHashes of a gray image of the guide frame, one per placement (no repeats). */
+export function hashGrayArtPlacements(
+  gray: ArrayLike<number>,
+  width: number,
+  height: number,
+  placements: readonly Region[] = CARD_PLACEMENTS,
+  art: Region = ART_REGION,
+): string[] {
+  return [...new Set(placements.map((card) => hashArtInGray(gray, width, height, card, art)))];
+}
+
+/** Same as `hashGrayArtPlacements`, from an RGBA image. */
 export function hashCardArtPlacements(
   rgba: ArrayLike<number>,
   width: number,
@@ -229,6 +240,5 @@ export function hashCardArtPlacements(
   placements: readonly Region[] = CARD_PLACEMENTS,
   art: Region = ART_REGION,
 ): string[] {
-  const gray = toGrayscale(rgba, width, height);
-  return [...new Set(placements.map((card) => hashArtInGray(gray, width, height, card, art)))];
+  return hashGrayArtPlacements(toGrayscale(rgba, width, height), width, height, placements, art);
 }

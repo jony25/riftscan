@@ -173,3 +173,12 @@ export async function getOwnedCount(db: Db, cardId: string): Promise<number> {
   );
   return row?.n ?? 0;
 }
+
+/** Copies owned of every card in the collection (card id → copies), for catalog badges. */
+export async function getOwnedCounts(db: Db): Promise<Record<string, number>> {
+  const rows = await db.getAllAsync<{ card_id: string; n: number }>(
+    'SELECT card_id, SUM(quantity) AS n FROM collection_items GROUP BY card_id',
+    [],
+  );
+  return Object.fromEntries(rows.map((r) => [r.card_id, r.n]));
+}

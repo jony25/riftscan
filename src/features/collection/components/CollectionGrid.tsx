@@ -2,12 +2,13 @@ import type { ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { CardImage } from '@/components/CardImage';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { t } from '@/i18n';
 import { colors, radius, rarityColors, spacing, typography } from '@/theme';
 import type { CollectionEntry } from '@/types/domain';
 import { formatCents, formatCentsShort } from '@/utils/currency';
 
-import type { ViewMode } from './CollectionFilters';
+import type { ViewMode } from '@/components/ui/FilterControls';
 
 interface Props {
   entries: CollectionEntry[];
@@ -40,9 +41,9 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
       contentContainerStyle={styles.content}
       renderItem={({ item }) =>
         viewMode === 'grid' ? (
-          <Pressable
+          <PressableScale
             onPress={() => onPressEntry(item)}
-            style={({ pressed }) => [{ width: tileWidth }, pressed && { opacity: 0.7 }]}
+            style={{ width: tileWidth }}
             accessibilityRole="button"
             accessibilityLabel={t.collection.entryLabel(item.card.name, item.quantity, item.isFoil)}>
             <View>
@@ -65,7 +66,7 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
               </Text>
               <Text style={styles.tileMeta}>{item.condition}</Text>
             </View>
-          </Pressable>
+          </PressableScale>
         ) : (
           <Pressable
             onPress={() => onPressEntry(item)}

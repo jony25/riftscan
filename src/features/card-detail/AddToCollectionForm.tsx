@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -11,6 +10,7 @@ import { t } from '@/i18n';
 import { colors, spacing, typography } from '@/theme';
 import { CONDITIONS, type Card, type CardCondition } from '@/types/domain';
 import { formatCents } from '@/utils/currency';
+import { successHaptic } from '@/utils/haptics';
 
 interface Props {
   card: Card;
@@ -37,7 +37,7 @@ export function AddToCollectionForm({ card, onAdded }: Props) {
     setFeedback(null);
     try {
       await addToCollection(db, { cardId: card.id, quantity, condition, isFoil });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      successHaptic();
       setFeedback({ ok: true, text: t.addForm.added(quantity) });
       onAdded?.(quantity);
     } catch (e) {

@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { Component, Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -18,23 +17,26 @@ import {
   useCameraDevice,
   useCameraPermission,
   useFrameOutput,
-  usePhotoOutput,
 } from 'react-native-vision-camera';
-import { processImageTextRecognition, useTextRecognition } from 'react-native-vision-camera-mlkit';
-import { scheduleOnRN } from 'react-native-worklets';
+import { useTextRecognition } from 'react-native-vision-camera-mlkit';
+import { createSynchronizable, scheduleOnRN } from 'react-native-worklets';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { CardSheet } from '@/features/card-detail/CardSheet';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
+import { impactHaptic } from '@/utils/haptics';
 
 import { ScanOverlay } from './components/ScanOverlay';
-import { guideFrame } from './geometry';
+import { guideFrame, viewRectToImage } from './geometry';
 import { useCardScanner } from './hooks/useCardScanner';
-import { hashPhotoArt } from './phash/hashPhoto';
+import { SAMPLE_WIDTH, sampleLuma } from './phash/frameSample';
+import { hashGrayArtPlacements } from './phash/phash';
 
-/** With no stable match after this long, try the pHash fallback (photo + artwork). */
+/** With no stable match after this long, try the pHash fallback (artwork of the current frame). */
 const PHASH_FALLBACK_MS = 1500;
+/** If no frame answers a sample request in this time (camera paused), give up. */
+const SAMPLE_TIMEOUT_MS = 1500;
 /** How long a scanner notice stays on screen. */
 const NOTICE_MS = 4000;
 
@@ -104,7 +106,6 @@ function ScannerCamera() {
   const { status, progress, hit, hasArtHashes, onLiveText, onCapture, chooseCard, reset, isLocked, seesText } =
     useCardScanner();
   const [capturing, setCapturing] = useState(false);
-  const capturingRef = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [view, setView] = useState({ width: 0, height: 0 });
   const guide = guideFrame(view.width, view.height);
@@ -129,73 +130,116 @@ function ScannerCamera() {
 
   const { textRecognition } = useTextRecognition({ language: 'LATIN' });
 
+  // A request for an artwork sample, set on the JS thread and answered by the next frame
+  // on the camera thread. Reading frames instead of taking photos means no shutter sound
+  // (some phones play it even when the app turns it off) and no extra camera work.
+  const [artRequest] = useState(() => createSynchronizable(false, { fixedType: true }));
+  const pending = useRef<{ silent: boolean; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+  const handleSample = useCallback(
+    async (silent: boolean, sample: number[] | null, width: number, height: number, text: string) => {
+      try {
+        const artHashes = sample && hasArtHashes ? hashGrayArtPlacements(sample, width, height) : [];
+        const found = !isLocked() && (await onCapture({ text, artHashes }));
+        if (!found && !silent) setNotice(t.scanner.notRecognized);
+      } catch (e) {
+        if (!silent) setNotice(t.scanner.captureFailed);
+        console.warn('[scanner] capture failed', e);
+      } finally {
+        if (!silent) setCapturing(false);
+      }
+    },
+    [hasArtHashes, isLocked, onCapture],
+  );
+
+  /** Called from the camera thread with the gray sample of the guide frame (null if unavailable). */
+  const onArtSample = useCallback(
+    (sample: number[] | null, width: number, height: number, text: string, orientation: string) => {
+      const request = pending.current;
+      if (!request) return;
+      clearTimeout(request.timer);
+      pending.current = null;
+      if (!sample) console.warn('[scanner] no artwork sample, frame orientation:', orientation);
+      void handleSample(request.silent, sample, width, height, text);
+    },
+    [handleSample],
+  );
+
+  /**
+   * Reads the next frame: its OCR text + artwork pHash (if the catalog has hashes).
+   * `silent`: automatic fallback attempt; shows no spinner or notice.
+   */
+  const capture = useCallback(
+    (silent: boolean) => {
+      if (pending.current || isLocked()) return;
+      if (!silent) {
+        setNotice(null);
+        setCapturing(true);
+      }
+      const timer = setTimeout(() => {
+        pending.current = null;
+        artRequest.setDirty(false);
+        if (!silent) {
+          setCapturing(false);
+          setNotice(t.scanner.captureFailed);
+        }
+      }, SAMPLE_TIMEOUT_MS);
+      pending.current = { silent, timer };
+      artRequest.setDirty(true);
+    },
+    [artRequest, isLocked],
+  );
+
   // Worklet on the camera thread: OCR the frame and send the text to the JS thread.
   // dropFramesWhileBusy (default) drops frames while ML Kit is busy;
   // the final rate is limited by useCardScanner (MIN_INTERVAL_MS).
+  // Physical rotation delivers upright frames, so the guide frame maps straight onto them.
   const frameOutput = useFrameOutput({
     targetResolution: CommonResolutions.HD_16_9,
     pixelFormat: 'yuv',
+    enablePhysicalBufferRotation: true,
     onFrame(frame) {
       'worklet';
       try {
         const result = textRecognition(frame, { outputOrientation: 'portrait' });
         if (result.text.length > 0) scheduleOnRN(onLiveText, result.text);
+        if (artRequest.getDirty()) {
+          artRequest.setDirty(false);
+          let sample: number[] | null = null;
+          let sampleHeight = 0;
+          if (frame.orientation === 'up' && frame.isPlanar && view.width > 0) {
+            const luma = frame.getPlanes()[0];
+            const rect = viewRectToImage(guide, view, { width: frame.width, height: frame.height });
+            sampleHeight = Math.max(1, Math.round((SAMPLE_WIDTH * rect.height) / rect.width));
+            sample = sampleLuma(new Uint8Array(luma.getPixelBuffer()), luma.bytesPerRow, rect, SAMPLE_WIDTH, sampleHeight);
+          }
+          scheduleOnRN(onArtSample, sample, SAMPLE_WIDTH, sampleHeight, result.text, frame.orientation);
+        }
       } finally {
         frame.dispose();
       }
     },
   });
 
-  const photoOutput = usePhotoOutput({ qualityPrioritization: 'speed' });
-
-  /**
-   * Photo → high-resolution OCR + artwork pHash (if the catalog has hashes).
-   * `silent`: automatic fallback attempt; shows no notice if it fails.
-   */
-  const capture = useCallback(
-    async (silent: boolean) => {
-      if (capturingRef.current || isLocked()) return;
-      capturingRef.current = true;
-      setCapturing(true);
-      if (!silent) setNotice(null);
-      try {
-        // The photo is only read, never kept: no shutter sound (where the region allows it).
-        const file = await photoOutput.capturePhotoToFile({ enableShutterSound: false }, {});
-        const uri = file.filePath.startsWith('file://') ? file.filePath : `file://${file.filePath}`;
-        const [ocr, artHashes] = await Promise.all([
-          processImageTextRecognition(uri, { language: 'LATIN' }).then((r) => r.text, () => ''),
-          hasArtHashes && view.width > 0
-            ? hashPhotoArt(uri, view, guide).catch((e: unknown) => {
-                console.warn('[scanner] pHash failed', e);
-                return [];
-              })
-            : Promise.resolve([]),
-        ]);
-        const found = await onCapture({ text: ocr, artHashes });
-        if (!found && !silent) setNotice(t.scanner.notRecognized);
-      } catch (e) {
-        if (!silent) setNotice(t.scanner.captureFailed);
-        console.warn('[scanner] capture failed', e);
-      } finally {
-        capturingRef.current = false;
-        setCapturing(false);
-      }
-    },
-    // guide is derived from view
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hasArtHashes, isLocked, onCapture, photoOutput, view],
-  );
-
-  // pHash fallback (foils/glare): if OCR doesn't stabilize in ~1.5 s, take a photo automatically.
-  // Only while the live OCR sees some text: no photos of an empty table.
+  // pHash fallback (foils/glare): if OCR doesn't stabilize in ~1.5 s, read the artwork automatically.
+  // Only while the live OCR sees some text: nothing to read on an empty table.
   const cameraActive = focused && appActive;
   useEffect(() => {
     if (!cameraActive || !hasArtHashes || hit || status === 'loading') return;
     const timer = setInterval(() => {
-      if (seesText()) void capture(true);
+      if (seesText()) capture(true);
     }, PHASH_FALLBACK_MS);
     return () => clearInterval(timer);
   }, [cameraActive, hasArtHashes, hit, status, capture, seesText]);
+
+  // Drop a pending request when the screen goes away.
+  useEffect(
+    () => () => {
+      if (pending.current) clearTimeout(pending.current.timer);
+      pending.current = null;
+    },
+    [],
+  );
 
   // A notice is a hint, not a state: it goes away by itself.
   useEffect(() => {
@@ -224,7 +268,7 @@ function ScannerCamera() {
         device={device}
         // With the card sheet open there's no need for camera or OCR: saves battery and CPU.
         isActive={cameraActive && !hit}
-        outputs={[frameOutput, photoOutput]}
+        outputs={[frameOutput]}
         constraints={[{ resolutionBias: frameOutput }]}
         enableNativeTapToFocusGesture
         resizeMode="cover"
@@ -242,8 +286,8 @@ function ScannerCamera() {
           accessibilityLabel={t.scanner.capture}
           disabled={capturing || status === 'loading'}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-            void capture(false);
+            impactHaptic();
+            capture(false);
           }}
           style={({ pressed }) => [styles.shutter, { bottom: spacing.xl }, pressed && { transform: [{ scale: 0.94 }] }]}>
           {capturing ? <ActivityIndicator color={colors.background} /> : <View style={styles.shutterInner} />}
