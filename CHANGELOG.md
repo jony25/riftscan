@@ -4,6 +4,8 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-12
+
 ### Added
 
 - **222 printings the catalog was missing**, now 1761 cards: alternate-art runes (like _Chaos Rune_ VEN R05a and _Order Rune_ SFD R06a), the Gift of the Rift promo runes (RAD R01c–R06c), the basic runes of Spiritforged and Unleashed, signed legends (197\*), Metal and tournament promos, and the Unleashed and Vendetta tokens. The scanner reads rune codes, which print no total ("VEN • R05a • EN").
@@ -87,7 +89,8 @@ First public release.
 - Real catalog of 1320 cards from Riftcodex, fully offline except prices and images.
 - English UI, or Spanish when the phone is in Spanish.
 
-[Unreleased]: https://github.com/jony25/riftscan/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/jony25/riftscan/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/jony25/riftscan/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/jony25/riftscan/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/jony25/riftscan/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jony25/riftscan/compare/v1.1.0...v1.2.0
