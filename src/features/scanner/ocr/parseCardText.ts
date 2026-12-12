@@ -14,6 +14,11 @@ export interface ParsedCardText {
  */
 const CODE_RE = /\b([a-z]{3})\s*[-·•.:]?\s*([0-9oils]{1,3})([a-z]?[*★☆]?)\s*\/\s*([0-9oils]{1,3})\b/i;
 
+/** Runes print no total: "VEN • R05a • EN", "SFD · R06". The separator is required so words don't match. */
+const RUNE_CODE_RE = /\b([a-z]{3})\s*[-·•.:]\s*r\s?([0-9oils]{2})([a-z]?)\b/i;
+
+const isCodeLine = (line: string) => CODE_RE.test(line) || RUNE_CODE_RE.test(line);
+
 const DIGIT_FIXES: Record<string, string> = { o: '0', i: '1', l: '1', s: '5' };
 
 function fixDigits(value: string): string {
@@ -48,11 +53,20 @@ export function parseCardText(raw: string): ParsedCardText {
       break;
     }
   }
+  if (!code) {
+    for (const line of lines) {
+      const m = RUNE_CODE_RE.exec(line);
+      const digits = m ? fixDigits(m[2]) : '';
+      if (!m || !/^\d{2}$/.test(digits)) continue;
+      code = { setCode: m[1].toUpperCase(), number: `r${digits}${m[3].toLowerCase()}` };
+      break;
+    }
+  }
 
   // Lines with letters that could be part of the name (in reading order).
   const textLines: string[] = [];
   for (const line of lines) {
-    if (CODE_RE.test(line)) continue;
+    if (isCodeLine(line)) continue;
     const norm = normalizeText(line);
     if (norm.length < 2 || norm.length > MAX_NAME_LENGTH || !/[a-z]{2}/.test(norm) || NOISE.has(norm)) continue;
     textLines.push(norm);

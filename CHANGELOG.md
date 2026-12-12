@@ -4,6 +4,15 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **216 printings the catalog was missing**, now 1755 cards: alternate-art runes (like _Chaos Rune_ VEN R05a and _Order Rune_ SFD R06a), the basic runes of Spiritforged and Unleashed, signed legends (197\*), Metal and tournament promos, and the Unleashed and Vendetta tokens. The scanner reads rune codes, which print no total ("VEN • R05a • EN").
+
+### Fixed
+
+- 96 Vendetta cards had no price: the catalog lacked their TCGplayer id.
+- The Vendetta Kennen legend was named "Yordle, Kennen - Heart of the Tempest", so decklists didn't recognize it, and Jayce's legend was missing "Jayce". Champion cards are now all named the same way ("Kennen - Storm of Shuriken").
+
 ## [1.3.1] - 2026-12-10
 
 ### Fixed

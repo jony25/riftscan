@@ -120,6 +120,19 @@ describe('real catalog (Riftcodex)', () => {
     expect(unitsWithoutMight?.n).toBe(0);
   });
 
+  it('has the printings only TCGplayer lists, and every printed card has a TCGplayer id', async () => {
+    expect((await getCardById(db, 'VEN-r05a'))?.name).toBe('Chaos Rune'); // alternate rune
+    expect((await getCardById(db, 'SFD-r06a'))?.name).toBe('Order Rune');
+    expect((await getCardById(db, 'VEN-197*'))?.name).toBe('Kennen - Heart of the Tempest'); // signed legend
+    expect((await getCardById(db, 'VEN-155'))?.name).toBe('Kennen - Heart of the Tempest'); // was 'Yordle, Kennen - …'
+    expect((await getCardById(db, 'VEN-194'))?.name).toBe('Jayce - Defender of Tomorrow'); // was missing 'Jayce'
+    const withoutId = await db.getAllAsync<{ id: string }>(
+      "SELECT id FROM cards WHERE tcgplayer_id IS NULL AND set_code NOT IN ('OPP', 'PR', 'JDG') AND collector_number NOT LIKE 't%'",
+      [],
+    );
+    expect(withoutId).toEqual([]);
+  });
+
   it('the domain filter includes the secondary domain', async () => {
     await addToCollection(db, { cardId: 'UNL-229*', quantity: 1, condition: 'NM', isFoil: false });
     expect((await listCollection(db, { domain: 'Order' })).map((e) => e.cardId)).toEqual(['UNL-229*']);

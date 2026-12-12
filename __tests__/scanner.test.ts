@@ -46,6 +46,9 @@ describe('parseCardText', () => {
     ['UNL · 229*/219', { setCode: 'UNL', number: '229*' }],
     ['UNL 229★ / 219', { setCode: 'UNL', number: '229*' }],
     ['OGN · 042a/298', { setCode: 'OGN', number: '042a' }],
+    ['VEN • R05a • EN', { setCode: 'VEN', number: 'r05a' }],
+    ['SFD · RO6', { setCode: 'SFD', number: 'r06' }],
+    ['Chaos Rune\nVEN·R05a·EN  Greg Ghielmetti', { setCode: 'VEN', number: 'r05a' }],
   ])('reads the code in %p', (text, expected) => {
     expect(parseCardText(text).code).toEqual(expected);
   });
@@ -55,6 +58,11 @@ describe('parseCardText', () => {
     expect(parsed.code).toBeNull();
     expect(parsed.nameCandidates[0]).toBe('cinderborn warlord');
     expect(parsed.nameCandidates).not.toContain('unit');
+  });
+
+  it('does not take words for a rune code', () => {
+    expect(parseCardText('Rune\nRecruit Rally\nAdd R01 to your pool').code).toBeNull();
+    expect(parseCardText('Chaos Rune\nVEN • R05a • EN').nameCandidates).toEqual(['chaos rune']);
   });
 });
 

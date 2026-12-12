@@ -2,8 +2,9 @@
 /**
  * Imports the real Riftbound catalog from Riftcodex (https://api.riftcodex.com, open JSON, no key)
  * and writes `src/db/seed/cards.seed.json` in the format `parseSeedFile` validates.
- * Sets Riftcodex doesn't have yet come from Riot's official card gallery instead
- * (`lib/officialGallery.mjs`), with their `tcgplayerId` matched by printed number on TCGCSV.
+ * Sets Riftcodex doesn't have yet, and its missing printings, come from Riot's official card gallery
+ * (`lib/officialGallery.mjs`). TCGplayer's products (TCGCSV, `lib/tcgplayerCatalog.mjs`) fill the
+ * `tcgplayerId`s both lack and add the printings neither has (alternate runes, signed legends).
  *
  *   npm run catalog:import               # download, compare and write (bumps catalogVersion on changes)
  *   npm run catalog:import -- --dry-run  # report only
@@ -18,9 +19,16 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { groupsUrl, parseGroupsResponse, productsUrl, TCGCSV_HEADERS } from '../src/features/prices/tcgcsv.ts';
 import { championNames, GALLERY_URL, htmlToText, officialToItem, parseGalleryHtml } from './lib/officialGallery.mjs';
 import { readSeed, writeSeed } from './lib/seedFile.mjs';
+import {
+  borrowSignedImages,
+  completeFromTcgplayer,
+  dropMissingImages,
+  loadTcgplayer,
+  missingPrintings,
+  unifyChampionNames,
+} from './lib/tcgplayerCatalog.mjs';
 
 const API = 'https://api.riftcodex.com';
 const PAGE_SIZE = 100;
@@ -29,6 +37,8 @@ const PAGE_SIZE = 100;
 const CARD_TYPES = ['Unit', 'Spell', 'Gear', 'Rune', 'Legend', 'Battlefield'];
 const DOMAINS = ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'];
 const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'];
+/** Promo sets reprint other sets' cards: their numbers carry the origin set ('OPP' card 'OGN-137'). */
+const PROMO_SETS = new Set(['OPP', 'PR', 'JDG']);
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -44,32 +54,29 @@ async function getJson(url, headers = { 'User-Agent': 'riftscan-catalog-import',
 /** Domains neither the official gallery nor TCGplayer give, read from the printed card. */
 const DOMAIN_FIXES = { 'RAD-009/167': ['Fury'], 'RAD-121/167': ['Order'] };
 
-/**
- * Cards of the sets Riftcodex doesn't have, from the official gallery, as Riftcodex-like items.
- * Their `tcgplayer_id` comes from the TCGCSV group with the same abbreviation, matched by the
- * printed number ('175/167', 'R01a', 'SP1/005'), which is also where the release date comes from.
- * The gallery leaves the type and domain of a few cards empty: TCGplayer's product fills them.
- */
-async function fetchMissingSets(knownSets) {
+/** Every card of Riot's official gallery as a Riftcodex-like item. */
+async function fetchGallery() {
   const res = await fetch(GALLERY_URL, { headers: { 'User-Agent': 'riftscan-catalog-import', Accept: 'text/html' } });
   if (!res.ok) throw new Error(`${GALLERY_URL} → HTTP ${res.status}`);
   const gallery = parseGalleryHtml(await res.text());
   const champions = championNames(gallery);
-  const items = gallery
-    .map((card) => officialToItem(card, champions))
-    .filter((item) => item.set.set_id && !knownSets.has(item.set.set_id));
-  const sets = new Map();
-  if (!items.length) return { items, sets };
+  return gallery.map((card) => officialToItem(card, champions)).filter((item) => item.set.set_id);
+}
 
-  const groups = parseGroupsResponse(await getJson(groupsUrl(), TCGCSV_HEADERS));
+/**
+ * Cards of the sets Riftcodex doesn't have, from the official gallery.
+ * Their `tcgplayer_id` comes from the TCGCSV group with the same abbreviation, matched by the
+ * printed number ('175/167', 'R01a', 'SP1/005'), which is also where the release date comes from.
+ * The gallery leaves the type and domain of a few cards empty: TCGplayer's product fills them.
+ */
+function missingSets(galleryItems, knownSets, tcg) {
+  const items = galleryItems.filter((item) => !knownSets.has(item.set.set_id));
+  const sets = new Map();
   for (const code of new Set(items.map((i) => i.set.set_id))) {
-    const group = groups.find((g) => g.abbreviation === code);
+    const group = tcg.get(code)?.group;
     const products = new Map();
-    if (group) {
-      for (const p of (await getJson(productsUrl(group.groupId), TCGCSV_HEADERS)).results ?? []) {
-        const data = Object.fromEntries((p.extendedData ?? []).map((e) => [e.name, e.value]));
-        if (data.Number && !products.has(data.Number)) products.set(data.Number, { id: p.productId, data });
-      }
+    for (const p of tcg.get(code)?.products ?? []) {
+      if (p.number && !products.has(p.number)) products.set(p.number, p);
     }
     const setItems = items.filter((i) => i.set.set_id === code);
     for (const item of setItems) {
@@ -127,9 +134,12 @@ function dedupe(items) {
   });
 }
 
-/** 'ogn-042a-298' → { number: '042a', total: 298 }; 'unl-229*-219' → '229*'; 'sfd-t03' → 't03'; 'ven-sp4-006' → 'sp4'. */
+/**
+ * 'ogn-042a-298' → { number: '042a', total: 298 }; 'unl-229*-219' → '229*'; 'sfd-t03' → 't03'; 'ven-sp4-006' → 'sp4'.
+ * The official gallery spells the signed ones 'ven-197-star-166'.
+ */
 function parseRiftboundId(id) {
-  const m = /^[a-z]+-([a-z]*\d+[a-z]?\*?)(?:-(\d+))?$/i.exec(id ?? '');
+  const m = /^[a-z]+-([a-z]*\d+[a-z]?\*?)(?:-(\d+))?$/i.exec(String(id ?? '').replace('-star-', '*-'));
   return m ? { number: m[1], total: m[2] ? Number(m[2]) : null } : null;
 }
 
@@ -226,11 +236,27 @@ async function main() {
   if (riftcodexItems.length !== rawItems.length)
     console.log(`Dropped API duplicates: ${rawItems.length - riftcodexItems.length}`);
   const knownSets = new Set(riftcodexItems.map((i) => String(i.set?.set_id ?? '').toUpperCase()));
-  const official = fromDir ? { items: [], sets: new Map() } : await fetchMissingSets(knownSets);
+  const tcg = fromDir ? new Map() : await loadTcgplayer();
+  const galleryItems = fromDir ? [] : await fetchGallery();
+  const official = missingSets(galleryItems, knownSets, tcg);
   const items = [...riftcodexItems, ...official.items];
 
   const errors = [];
   const mapped = items.map((item) => ({ item, ...mapCard(item, errors) }));
+  // Printings of Riftcodex's sets that only the gallery has (VEN's signed legends, tokens).
+  const mappedIds = new Set(mapped.map((m) => cardId(m.card)));
+  for (const item of galleryItems.filter((i) => knownSets.has(i.set.set_id))) {
+    const itemErrors = [];
+    const m = { item, ...mapCard(item, itemErrors) };
+    if (mappedIds.has(cardId(m.card))) continue;
+    if (itemErrors.length) {
+      console.log(`  Gallery only, skipped: ${itemErrors.join('; ')}`);
+      continue;
+    }
+    mapped.push(m);
+    mappedIds.add(cardId(m.card));
+    console.log(`  Gallery only: ${cardId(m.card)} ${m.card.name}`);
+  }
 
   // Each printed total ('/298') belongs to the set with the most cards with that total (OGN, SFD…). Promo
   // sets (OPP, PR, JDG) reprint cards from other sets with their number: there the number carries the
@@ -277,6 +303,34 @@ async function main() {
     if (!totalsBySet.has(card.setCode)) totalsBySet.set(card.setCode, []);
     // Only the set's own totals count, not those of promo reprints.
     totalsBySet.get(card.setCode).push(totalOwner.get(total)?.set === card.setCode ? total : null);
+  }
+  const completed = completeFromTcgplayer(cards, tcg);
+  console.log(`TCGplayer: ${completed.ids} tcgplayerIds filled, ${completed.renamed.length} names fixed`);
+  for (const line of completed.renamed) console.log(`  ${line}`);
+  console.log(`Champion names unified: ${unifyChampionNames(cards, tcg)}`);
+  const extra = missingPrintings(cards, tcg, {
+    rarities: RARITIES,
+    promoSets: PROMO_SETS,
+    totalOwner: new Map([...totalOwner].map(([t, o]) => [t, o.set])),
+  });
+  const noImage = await dropMissingImages(extra.cards);
+  const borrowed = borrowSignedImages(extra.cards, cards);
+  console.log(
+    `TCGplayer only: ${extra.cards.length} printings added (${noImage - borrowed} without an image yet, ` +
+      `${borrowed} signed ones with the unsigned image)`,
+  );
+  for (const line of extra.skipped) console.log(`  skipped ${line}`);
+  for (const card of extra.cards) {
+    const old = previous.get(cardId(card));
+    if (old) {
+      card.artPhash = old.artPhash ?? null;
+      card.priceNormalCents = old.priceNormalCents ?? null;
+      card.priceFoilCents = old.priceFoilCents ?? null;
+      card.priceUpdatedAt = old.priceUpdatedAt ?? null;
+    }
+    cards.push(card);
+    seen.add(cardId(card));
+    totalsBySet.get(card.setCode).push(null);
   }
   if (errors.length) {
     console.error(`✗ ${errors.length} problem(s); nothing written:\n  ${errors.slice(0, 30).join('\n  ')}`);
