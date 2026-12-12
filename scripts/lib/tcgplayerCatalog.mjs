@@ -15,6 +15,13 @@ async function getJson(url) {
   return res.json();
 }
 
+/**
+ * Bundle groups whose cards are printed with another set's code: the Gift of the Rift runes say
+ * 'RAD • R01c • P'. Their products are listed with that set's, as the promos they are (TCGplayer
+ * calls them Showcase).
+ */
+const BUNDLE_SETS = new Map([['GRFT', 'RAD']]);
+
 /** Every Riftbound group with its products: Map<abbreviation, { group, products }>. */
 export async function loadTcgplayer() {
   const groups = parseGroupsResponse(await getJson(groupsUrl()));
@@ -26,6 +33,12 @@ export async function loadTcgplayer() {
       products.push({ id: p.productId, name: String(p.name ?? ''), number: data.Number ?? null, data });
     }
     byCode.set(group.abbreviation, { group, products });
+  }
+  for (const [bundle, setCode] of BUNDLE_SETS) {
+    const from = byCode.get(bundle);
+    const to = byCode.get(setCode);
+    if (!from || !to) continue;
+    for (const p of from.products) if (p.number) to.products.push({ ...p, data: { ...p.data, Rarity: 'Promo' } });
   }
   return byCode;
 }
@@ -114,7 +127,7 @@ const tagSuffix = (tags) =>
  * Their rules, type, domain and stats come from another printing of the same card; rarity and number
  * from TCGplayer. Promo sets get the origin set in the number like the rest ('OGN-247'), and a tag suffix
  * if two products share it ('SFD-139-c', 'SFD-139-t8'). `totalOwner` maps a printed total to its set.
- * Returns { cards, skipped }.
+ * Returns { cards, skipped, artSources }: the id of the printing with the same art, for `borrowImages`.
  */
 export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }) {
   const ids = new Set(cards.map((c) => `${c.setCode}-${c.collectorNumber}`.toLowerCase()));
@@ -127,6 +140,7 @@ export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }
   }
   const added = [];
   const skipped = [];
+  const artSources = new Map();
   for (const setCode of new Set(cards.map((c) => c.setCode))) {
     const products = tcg.get(setCode)?.products ?? [];
     const perNumber = new Map();
@@ -140,9 +154,12 @@ export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }
         skipped.push(`${setCode} ${p.number} ${p.name}: unusual number`);
         continue;
       }
+      // The printing with the same art: the unsigned one for '197*', the set's own for promo 'OGN-247-mpw'.
+      let artOf = number.endsWith('*') ? `${setCode}-${number.slice(0, -1)}` : null;
       if (promoSets.has(setCode)) {
         const owner = totalOwner.get(numberTotal(p.number));
         if (owner) number = `${owner}-${number}`;
+        if (owner && !tags.some((t) => /alternate art/i.test(t))) artOf = number.replace(/\*$/, '');
         const variantTags = tags.filter((t) => !/^(alternate art|signature|overnumbered)$/i.test(t));
         if (perNumber.get(p.number) > 1 && variantTags.length) number += `-${tagSuffix(variantTags)}`;
       }
@@ -154,7 +171,8 @@ export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }
         continue;
       }
       const base = others.find((c) => c.setCode === setCode) ?? others[0];
-      const rarity = rarities.includes(p.data.Rarity) ? p.data.Rarity : promoSets.has(setCode) ? 'Promo' : base.rarity;
+      // Promo sets are all Promo: TCGplayer gives their prize-wall metals the original's rarity.
+      const rarity = promoSets.has(setCode) ? 'Promo' : rarities.includes(p.data.Rarity) ? p.data.Rarity : base.rarity;
       added.push({
         setCode,
         collectorNumber: number,
@@ -175,11 +193,12 @@ export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }
         priceFoilCents: null,
         priceUpdatedAt: null,
       });
+      if (artOf) artSources.set(added.at(-1), artOf);
       ids.add(`${setCode}-${number}`.toLowerCase());
       used.add(p.id);
     }
   }
-  return { cards: added, skipped };
+  return { cards: added, skipped, artSources };
 }
 
 /** TCGplayer's full-size product image (471×658 for cards). */
@@ -211,15 +230,17 @@ export function unifyChampionNames(cards, tcg) {
 }
 
 /**
- * Signed printings TCGplayer has no image of borrow the unsigned one's ('RAD-168*' → 'RAD-168'):
- * same art, only the signature is missing.
+ * Printings TCGplayer has no image of borrow the one of the printing with the same art (`artSources`):
+ * the unsigned one for signed cards ('RAD-168*' → 'RAD-168'), the set's own for promo reprints and
+ * prize-wall metals ('OPP VEN-139-mpw' → 'VEN-139'). Alternate-art promos have none and keep no image.
  */
-export function borrowSignedImages(added, cards) {
-  const images = new Map(cards.map((c) => [`${c.setCode}-${c.collectorNumber}`, c.imageUrl]));
+export function borrowImages(added, cards, artSources) {
+  const images = new Map([...cards, ...added].map((c) => [`${c.setCode}-${c.collectorNumber}`, c.imageUrl]));
   let borrowed = 0;
   for (const card of added) {
-    if (card.imageUrl || !card.collectorNumber.endsWith('*')) continue;
-    card.imageUrl = images.get(`${card.setCode}-${card.collectorNumber.slice(0, -1)}`) ?? null;
+    const source = artSources.get(card);
+    if (card.imageUrl || !source) continue;
+    card.imageUrl = images.get(source) ?? null;
     if (card.imageUrl) borrowed++;
   }
   return borrowed;

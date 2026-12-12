@@ -126,6 +126,12 @@ describe('real catalog (Riftcodex)', () => {
     expect((await getCardById(db, 'VEN-197*'))?.name).toBe('Kennen - Heart of the Tempest'); // signed legend
     expect((await getCardById(db, 'VEN-155'))?.name).toBe('Kennen - Heart of the Tempest'); // was 'Yordle, Kennen - …'
     expect((await getCardById(db, 'VEN-194'))?.name).toBe('Jayce - Defender of Tomorrow'); // was missing 'Jayce'
+    // Gift of the Rift bundle runes, in their own TCGplayer group but printed 'RAD • R01c • P'.
+    expect(await getCardById(db, 'RAD-r01c')).toMatchObject({ name: 'Fury Rune', rarity: 'Promo' });
+    // A prize-wall metal: Promo like the rest of OPP, with the art of the printing it reprints.
+    const metal = await getCardById(db, 'OPP-VEN-139-mpw');
+    expect(metal).toMatchObject({ name: 'Akali - Rogue Assassin', rarity: 'Promo' });
+    expect(metal?.imageUrl).toBe((await getCardById(db, 'VEN-139'))?.imageUrl);
     const withoutId = await db.getAllAsync<{ id: string }>(
       "SELECT id FROM cards WHERE tcgplayer_id IS NULL AND set_code NOT IN ('OPP', 'PR', 'JDG') AND collector_number NOT LIKE 't%'",
       [],

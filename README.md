@@ -66,7 +66,7 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 ### Everywhere
 
-- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1755 cards, from [Riftcodex](https://riftcodex.com), Riot's official card gallery and TCGplayer). Only price updates and card images need a connection.
+- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1761 cards, from [Riftcodex](https://riftcodex.com), Riot's official card gallery and TCGplayer). Only price updates and card images need a connection.
 - **English and Spanish.** The app speaks Spanish when the phone is set to Spanish, and English otherwise. Dates and prices are formatted to match.
 
 ## Catalog
@@ -75,7 +75,7 @@ Every Riftbound card released so far ships with the app, so search, browse and r
 
 | Set                                                  | Code             | Released | Cards in the app |
 | ---------------------------------------------------- | ---------------- | -------- | ---------------: |
-| Radiance                                             | `RAD`            | Oct 2026 |              239 |
+| Radiance                                             | `RAD`            | Oct 2026 |              245 |
 | Vendetta                                             | `VEN`            | Jul 2026 |              249 |
 | Unleashed                                            | `UNL`            | May 2026 |              310 |
 | Spiritforged                                         | `SFD`            | Feb 2026 |              306 |

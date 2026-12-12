@@ -6,12 +6,14 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ### Added
 
-- **216 printings the catalog was missing**, now 1755 cards: alternate-art runes (like _Chaos Rune_ VEN R05a and _Order Rune_ SFD R06a), the basic runes of Spiritforged and Unleashed, signed legends (197\*), Metal and tournament promos, and the Unleashed and Vendetta tokens. The scanner reads rune codes, which print no total ("VEN • R05a • EN").
+- **222 printings the catalog was missing**, now 1761 cards: alternate-art runes (like _Chaos Rune_ VEN R05a and _Order Rune_ SFD R06a), the Gift of the Rift promo runes (RAD R01c–R06c), the basic runes of Spiritforged and Unleashed, signed legends (197\*), Metal and tournament promos, and the Unleashed and Vendetta tokens. The scanner reads rune codes, which print no total ("VEN • R05a • EN").
 
 ### Fixed
 
 - 96 Vendetta cards had no price: the catalog lacked their TCGplayer id.
 - The Vendetta Kennen legend was named "Yordle, Kennen - Heart of the Tempest", so decklists didn't recognize it, and Jayce's legend was missing "Jayce". Champion cards are now all named the same way ("Kennen - Storm of Shuriken").
+- Promo printings that only TCGplayer lists (like the $7000 prize-wall metal Akali on Home) had no image and a regular rarity: they now show the art of the card they reprint and are marked Promo.
+- Four-figure prices no longer wrap onto two lines on the card page.
 
 ## [1.3.1] - 2026-12-10
 

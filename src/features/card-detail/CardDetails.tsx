@@ -140,7 +140,9 @@ function Price({ label, cents }: { label: string; cents: number | null }) {
   return (
     <View style={styles.price}>
       <Text style={styles.priceLabel}>{label}</Text>
-      <Text style={[styles.priceValue, cents == null && styles.priceNone]}>{formatCents(cents)}</Text>
+      <Text style={[styles.priceValue, cents == null && styles.priceNone]} numberOfLines={1} adjustsFontSizeToFit>
+        {formatCents(cents)}
+      </Text>
     </View>
   );
 }

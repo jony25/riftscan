@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { championNames, GALLERY_URL, htmlToText, officialToItem, parseGalleryHtml } from './lib/officialGallery.mjs';
 import { readSeed, writeSeed } from './lib/seedFile.mjs';
 import {
-  borrowSignedImages,
+  borrowImages,
   completeFromTcgplayer,
   dropMissingImages,
   loadTcgplayer,
@@ -314,10 +314,10 @@ async function main() {
     totalOwner: new Map([...totalOwner].map(([t, o]) => [t, o.set])),
   });
   const noImage = await dropMissingImages(extra.cards);
-  const borrowed = borrowSignedImages(extra.cards, cards);
+  const borrowed = borrowImages(extra.cards, cards, extra.artSources);
   console.log(
     `TCGplayer only: ${extra.cards.length} printings added (${noImage - borrowed} without an image yet, ` +
-      `${borrowed} signed ones with the unsigned image)`,
+      `${borrowed} with the image of the same art's printing)`,
   );
   for (const line of extra.skipped) console.log(`  skipped ${line}`);
   for (const card of extra.cards) {
