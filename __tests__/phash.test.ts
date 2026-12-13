@@ -1,6 +1,14 @@
 import { guideFrame, viewRectToImage } from '@/features/scanner/geometry';
 import { sampleLuma } from '@/features/scanner/phash/frameSample';
-import { combineMatches, indexHasArtHashes, matchByPHash, rankCandidates } from '@/features/scanner/matching/matchCard';
+import {
+  combineMatches,
+  indexHasArtHashes,
+  matchByPHash,
+  matchCard,
+  rankCandidates,
+  resolvePrintingByArt,
+} from '@/features/scanner/matching/matchCard';
+import { parseCardText } from '@/features/scanner/ocr/parseCardText';
 import {
   computePHash,
   hammingDistance,
@@ -160,7 +168,7 @@ describe('pHash matching', () => {
         nameNormalized: 'other card',
         artPhash: '0f0f0f0f0f0f0f0c',
       },
-      // Same name (a reprint with the same art) never makes it ambiguous.
+      // A reprint with the same art: the art can't tell which printing it is either.
       {
         id: 'SHF-099',
         setCode: 'SHF',
@@ -172,11 +180,86 @@ describe('pHash matching', () => {
     const m = matchByPHash('0f0f0f0f0f0f0f0f', near);
     expect(m?.cardId).toBe('AWK-007');
     expect(m!.confidence).toBeLessThan(0.6);
-    const sure = matchByPHash(
+    const reprint = matchByPHash(
       '0f0f0f0f0f0f0f0f',
       near.filter((e) => e.id !== 'AWK-050'),
     );
+    expect(reprint?.confidence).toBeLessThan(0.6);
+    const sure = matchByPHash(
+      '0f0f0f0f0f0f0f0f',
+      near.filter((e) => e.id !== 'AWK-050' && e.id !== 'SHF-099'),
+    );
     expect(sure?.confidence).toBe(1);
+  });
+
+  describe('resolvePrintingByArt', () => {
+    // Three printings of one rune: standard art (two sets) and an alternate art.
+    const runes: CardMatchEntry[] = [
+      {
+        id: 'OGN-166',
+        setCode: 'OGN',
+        collectorNumber: '166',
+        nameNormalized: 'chaos rune',
+        artPhash: '9f6439334e92394d',
+      },
+      {
+        id: 'VEN-r05',
+        setCode: 'VEN',
+        collectorNumber: 'r05',
+        nameNormalized: 'chaos rune',
+        artPhash: '9f6439334e92394c',
+      },
+      {
+        id: 'VEN-r05a',
+        setCode: 'VEN',
+        collectorNumber: 'r05a',
+        nameNormalized: 'chaos rune',
+        artPhash: '8d666d7274d2394c',
+      },
+      { id: 'VEN-r05b', setCode: 'VEN', collectorNumber: 'r05b', nameNormalized: 'chaos rune', artPhash: null },
+      // Another card closer to the blurry photo than any rune: ignored, the name is known.
+      {
+        id: 'OGN-100',
+        setCode: 'OGN',
+        collectorNumber: '100',
+        nameNormalized: 'gemcraft seer',
+        artPhash: '8d666d7274d2394c',
+      },
+    ];
+    const byName = matchCard(parseCardText('Chaos Rune'), runes);
+    /** `hash` with its first `bits` bits flipped. */
+    const flip = (hash: string, bits: number) =>
+      (BigInt(`0x${hash}`) ^ (((1n << BigInt(bits)) - 1n) << BigInt(64 - bits))).toString(16).padStart(16, '0');
+
+    it('picks the alternate art with confidence when it is clearly the closest', () => {
+      expect(byName?.ambiguous).toBe(true);
+      expect(resolvePrintingByArt(byName, runes, [flip('8d666d7274d2394c', 2)])).toEqual({
+        cardId: 'VEN-r05a',
+        method: 'phash',
+        confidence: 1 - 2 / 64,
+      });
+    });
+
+    it('stays ambiguous, closest printing first, when the photo is too far or two printings share the art', () => {
+      const blurry = resolvePrintingByArt(byName, runes, [flip('8d666d7274d2394c', 18)]);
+      expect(blurry).toMatchObject({ cardId: 'VEN-r05a', method: 'ocr_name', ambiguous: true });
+      expect(blurry!.confidence).toBeLessThan(0.6);
+      const standard = resolvePrintingByArt(byName, runes, ['9f6439334e92394c']);
+      expect(standard).toMatchObject({ cardId: 'VEN-r05', ambiguous: true });
+    });
+
+    it('leaves other matches and photos without hashes as they are', () => {
+      expect(resolvePrintingByArt(byName, runes, [])).toBe(byName);
+      const sure = { cardId: 'OGN-100', method: 'ocr_code' as const, confidence: 0.95 };
+      expect(resolvePrintingByArt(sure, runes, ['8d666d7274d2394c'])).toBe(sure);
+      expect(resolvePrintingByArt(null, runes, ['8d666d7274d2394c'])).toBeNull();
+    });
+
+    it('rankCandidates orders printings with the same name by art distance', () => {
+      const parsed = parseCardText('Chaos Rune');
+      const ids = rankCandidates(parsed, runes, 'VEN-r05a', [flip('9f6439334e92394c', 1)], 4);
+      expect(ids).toEqual(['VEN-r05a', 'VEN-r05', 'OGN-166', 'VEN-r05b']);
+    });
   });
 
   it('rejects distances above 10 and tolerates a null art_phash', () => {

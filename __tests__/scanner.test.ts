@@ -81,10 +81,12 @@ describe('matchCard', () => {
     expect(res?.method).toBe('ocr_name');
   });
 
-  it('lowers confidence when the name is ambiguous', () => {
+  it('marks a name shared by several printings as ambiguous, below the asking threshold', () => {
     const res = matchCard(parseCardText('Cinderborn Warlord'), index);
     expect(res?.cardId).toBe('AWK-007');
-    expect(res!.confidence).toBeLessThan(0.7);
+    expect(res?.ambiguous).toBe(true);
+    expect(res!.confidence).toBeLessThan(0.6);
+    expect(matchCard(parseCardText('Ember Vanguard'), index)?.ambiguous).toBeUndefined();
   });
 
   it('joins a champion name split over two lines', () => {

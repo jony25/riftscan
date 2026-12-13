@@ -12,6 +12,7 @@ import {
   matchByPHash,
   matchCard,
   rankCandidates,
+  resolvePrintingByArt,
   type MatchResult,
 } from '../matching/matchCard';
 import { parseCardText, type ParsedCardText } from '../ocr/parseCardText';
@@ -40,6 +41,11 @@ const MIN_INTERVAL_MS = 200;
 export const LOW_CONFIDENCE = 0.6;
 /** The automatic pHash photo only runs if the live OCR saw text this recently. */
 const RECENT_TEXT_MS = 2000;
+/**
+ * A name shared by several printings waits this long for an artwork capture to pick
+ * the printing (the automatic one runs every 1.5 s) before asking with the name alone.
+ */
+const AMBIGUOUS_WAIT_MS = 4000;
 
 /**
  * Orchestrates recognition on the JS thread:
@@ -53,6 +59,8 @@ export function useCardScanner() {
   const lastProcessed = useRef(0);
   const locked = useRef(false);
   const lastTextAt = useRef(0);
+  const artHashesRef = useRef(false);
+  const ambiguousSince = useRef<number | null>(null);
 
   const [status, setStatus] = useState<ScanStatus>('loading');
   const [progress, setProgress] = useState(0);
@@ -64,7 +72,8 @@ export function useCardScanner() {
     getMatchIndex(db).then((index) => {
       if (cancelled) return;
       indexRef.current = index;
-      setHasArtHashes(indexHasArtHashes(index));
+      artHashesRef.current = indexHasArtHashes(index);
+      setHasArtHashes(artHashesRef.current);
       setStatus('searching');
     });
     return () => {
@@ -113,7 +122,13 @@ export function useCardScanner() {
       const p = stabilizer.current.progress();
       setProgress(p);
       setStatus(p > 0 ? 'detecting' : 'searching');
-      if (confirmed && match) void lock(match, text, parsed, []);
+      if (!confirmed || !match) return;
+      // Reprints and alternate arts: let the artwork capture pick the printing first.
+      if (match.ambiguous && artHashesRef.current) {
+        ambiguousSince.current ??= now;
+        if (now - ambiguousSince.current < AMBIGUOUS_WAIT_MS) return;
+      }
+      void lock(match, text, parsed, []);
     },
     [lock],
   );
@@ -124,7 +139,8 @@ export function useCardScanner() {
       const index = indexRef.current;
       if (!index || locked.current) return false;
       const parsed = parseCardText(text);
-      const match = combineMatches(matchCard(parsed, index), matchByPHash(artHashes, index));
+      const byName = resolvePrintingByArt(matchCard(parsed, index), index, artHashes);
+      const match = combineMatches(byName, matchByPHash(artHashes, index));
       if (!match) return false;
       await lock(match, text, parsed, artHashes);
       return true;
@@ -149,6 +165,7 @@ export function useCardScanner() {
 
   const reset = useCallback(() => {
     stabilizer.current.reset();
+    ambiguousSince.current = null;
     locked.current = false;
     setHit(null);
     setProgress(0);
