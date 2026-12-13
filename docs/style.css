@@ -78,19 +78,25 @@ nav a:hover {
 
 .hero {
   text-align: center;
-  padding: 72px 0 48px;
+  padding: 40px 0 48px;
 }
 
-.hero img.icon {
-  width: 96px;
-  height: 96px;
-  border-radius: 22px;
+.hero img.banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 32px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
 }
 
-.hero h1 {
-  font-size: 44px;
-  line-height: 1.15;
-  margin: 24px 0 12px;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .hero p {
@@ -190,10 +196,6 @@ footer p {
 }
 
 @media (max-width: 560px) {
-  .hero h1 {
-    font-size: 34px;
-  }
-
   nav a {
     margin-left: 14px;
   }
