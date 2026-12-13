@@ -2,7 +2,13 @@
  * New app versions come from the GitHub releases of the repo: the latest published release (drafts are
  * hidden from the API) carries the APK. Pure functions, no React Native imports.
  */
+const REPO_URL = 'https://github.com/jony25/riftscan';
 export const LATEST_RELEASE_URL = 'https://api.github.com/repos/jony25/riftscan/releases/latest';
+/**
+ * Fallback when the API refuses (60 requests an hour per IP, shared by everyone behind a mobile carrier's
+ * NAT): the website redirects this to the latest release's page, `…/releases/tag/v1.4.0`.
+ */
+export const LATEST_RELEASE_PAGE_URL = `${REPO_URL}/releases/latest`;
 export const GITHUB_HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'RiftScan' } as const;
 
 /** Check at most this often (GitHub allows 60 unauthenticated requests an hour per IP). */
@@ -47,6 +53,23 @@ export function parseLatestRelease(raw: unknown): AppRelease | null {
       typeof a === 'object' && a !== null && /\.apk$/i.test(str((a as Record<string, unknown>).name) ?? ''),
   );
   return { version: tag.replace(/^v/i, ''), pageUrl, apkUrl: apk ? str(apk.browser_download_url) : null };
+}
+
+/**
+ * The latest release from the page `LATEST_RELEASE_PAGE_URL` redirected to: the tag gives the version and
+ * the APK follows the name every release uses (`RiftScan-1.4.0.apk`). Null if it isn't a release page (with
+ * no published release GitHub redirects to the releases list).
+ */
+export function releaseFromPageUrl(url: string): AppRelease | null {
+  const m = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/tag\/([^/?#]+)\/?(?:[?#].*)?$/.exec(url);
+  const tag = m ? decodeURIComponent(m[1]) : null;
+  if (!tag || !parseVersion(tag)) return null;
+  const version = tag.replace(/^v/i, '');
+  return {
+    version,
+    pageUrl: `${REPO_URL}/releases/tag/${tag}`,
+    apkUrl: `${REPO_URL}/releases/download/${tag}/RiftScan-${version}.apk`,
+  };
 }
 
 /** Whether a check is due: never checked, or the last one is older than the interval (or in the future). */

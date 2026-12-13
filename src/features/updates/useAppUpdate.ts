@@ -8,8 +8,10 @@ import type { Db } from '@/db/types';
 
 import {
   GITHUB_HEADERS,
+  LATEST_RELEASE_PAGE_URL,
   LATEST_RELEASE_URL,
   parseLatestRelease,
+  releaseFromPageUrl,
   shouldCheckForUpdate,
   updateToOffer,
   type AppRelease,
@@ -23,21 +25,42 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 const CURRENT_VERSION = Constants.expoConfig?.version ?? null;
 
-/** Asks GitHub for the latest release when a check is due and stores it. Fails silently offline. */
-async function checkLatestRelease(db: Db): Promise<void> {
-  if (!shouldCheckForUpdate(Date.now(), await getMeta(db, CHECKED_AT_KEY))) return;
+const USER_AGENT = { 'User-Agent': GITHUB_HEADERS['User-Agent'] };
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(LATEST_RELEASE_URL, { headers: { ...GITHUB_HEADERS }, signal: controller.signal });
-    // 404 = no published release: nothing to offer, and still a successful check.
-    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
-    const release = res.ok ? parseLatestRelease(await res.json()) : null;
-    await setMeta(db, RELEASE_KEY, release ? JSON.stringify(release) : '');
-    await setMeta(db, CHECKED_AT_KEY, new Date().toISOString());
+    return await fetch(url, { ...init, signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * The latest release from the API or, when it refuses (rate limit: 60 requests an hour per IP, and a
+ * mobile carrier puts many phones behind one), from the page the website redirects `releases/latest` to.
+ */
+async function fetchLatestRelease(): Promise<AppRelease | null> {
+  try {
+    const res = await fetchWithTimeout(LATEST_RELEASE_URL, { headers: { ...GITHUB_HEADERS } });
+    // 404 = no published release: nothing to offer.
+    if (res.status === 404) return null;
+    if (res.ok) return parseLatestRelease(await res.json());
+  } catch {
+    // Offline or timed out: the page below tells which.
+  }
+  const res = await fetchWithTimeout(LATEST_RELEASE_PAGE_URL, { method: 'HEAD', headers: USER_AGENT });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return releaseFromPageUrl(res.url);
+}
+
+/** Asks GitHub for the latest release when a check is due and stores it. Fails silently offline. */
+async function checkLatestRelease(db: Db): Promise<void> {
+  if (!shouldCheckForUpdate(Date.now(), await getMeta(db, CHECKED_AT_KEY))) return;
+  const release = await fetchLatestRelease();
+  await setMeta(db, RELEASE_KEY, release ? JSON.stringify(release) : '');
+  await setMeta(db, CHECKED_AT_KEY, new Date().toISOString());
 }
 
 async function readOffer(db: Db): Promise<AppRelease | null> {
@@ -55,22 +78,16 @@ async function readOffer(db: Db): Promise<AppRelease | null> {
  * Fallback when the app can't install the APK itself: the URL the APK link redirects to. The GitHub app verifies github.com links, so where it's installed it
  * would take `github.com/…/releases/download/…` instead of the browser; the signed
  * release-assets.githubusercontent.com URL it redirects to (valid for a few minutes) goes to the browser,
- * which downloads the APK. Falls back to the original link.
+ * which downloads the APK. Null if the APK isn't there (the release page is the
+ * fallback); the original link if the request fails.
  */
-async function resolveDownloadUrl(url: string): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+async function resolveDownloadUrl(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, {
-      method: 'HEAD',
-      headers: { 'User-Agent': GITHUB_HEADERS['User-Agent'] },
-      signal: controller.signal,
-    });
+    const res = await fetchWithTimeout(url, { method: 'HEAD', headers: USER_AGENT });
+    if (res.status === 404) return null;
     return res.ok && res.url ? res.url : url;
   } catch {
     return url;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -121,10 +138,10 @@ export function useAppUpdate() {
       void Linking.openURL(update.pageUrl);
       return;
     }
-    const { apkUrl, version } = update;
+    const { apkUrl, pageUrl, version } = update;
     const openInBrowser = () =>
       resolveDownloadUrl(apkUrl)
-        .then((url) => Linking.openURL(url))
+        .then((url) => Linking.openURL(url ?? pageUrl))
         .catch((e: unknown) => console.warn('[updates] could not open the download', e));
     setProgress(0);
     const download = canInstallApk

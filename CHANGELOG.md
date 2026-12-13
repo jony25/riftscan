@@ -4,6 +4,10 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Fixed
+
+- The update check no longer misses new versions when GitHub's API limit is reached (60 requests an hour, shared by every phone behind the same mobile network address): it then reads the latest release from the website.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added

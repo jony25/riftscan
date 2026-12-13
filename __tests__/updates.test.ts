@@ -2,6 +2,7 @@ import {
   compareVersions,
   parseLatestRelease,
   parseVersion,
+  releaseFromPageUrl,
   shouldCheckForUpdate,
   UPDATE_CHECK_INTERVAL_MS,
   updateToOffer,
@@ -28,6 +29,25 @@ describe('app versions', () => {
     expect(compareVersions('v1.3.2', '1.3.2')).toBe(0);
     expect(compareVersions('1.2.0', '1.3.2')).toBeLessThan(0);
     expect(compareVersions('nonsense', '1.3.2')).toBe(0);
+  });
+});
+
+describe('latest release from the website redirect', () => {
+  it('reads the tag and builds the APK link', () => {
+    expect(releaseFromPageUrl('https://github.com/jony25/riftscan/releases/tag/v1.4.0')).toEqual({
+      version: '1.4.0',
+      pageUrl: 'https://github.com/jony25/riftscan/releases/tag/v1.4.0',
+      apkUrl: 'https://github.com/jony25/riftscan/releases/download/v1.4.0/RiftScan-1.4.0.apk',
+    });
+    expect(releaseFromPageUrl('https://github.com/jony25/riftscan/releases/tag/v2.0.1/')?.version).toBe('2.0.1');
+  });
+
+  it('is null when the redirect is not a release page', () => {
+    // No published release: GitHub redirects to the releases list.
+    expect(releaseFromPageUrl('https://github.com/jony25/riftscan/releases')).toBeNull();
+    expect(releaseFromPageUrl('https://github.com/jony25/riftscan/releases/latest')).toBeNull();
+    expect(releaseFromPageUrl('https://github.com/jony25/riftscan/releases/tag/nightly')).toBeNull();
+    expect(releaseFromPageUrl('https://example.com/a/b/releases/tag/v1.4.0')).toBeNull();
   });
 });
 
