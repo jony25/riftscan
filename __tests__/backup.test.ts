@@ -216,11 +216,21 @@ describe('parseBackup', () => {
 });
 
 describe('collection as text', () => {
-  it('lists each card name once with its number of copies, nothing else', async () => {
+  it('lists each card name once with its number of copies, as two CSV columns', async () => {
     const db = await fillDb();
-    const text = collectionToText(await listCollection(db, { sort: 'name' }));
-    expect(text).toBe('4 Ember Vanguard\n2 Rift Saboteur\n');
-    expect(collectionToText([])).toBe('');
+    const entries = await listCollection(db, { sort: 'name' });
+    expect(collectionToText(entries)).toBe('Quantity,Name\n4,Ember Vanguard\n2,Rift Saboteur\n');
+    expect(collectionToText([])).toBe('Quantity,Name\n');
+
+    // Champions as card sites write them, Plated Legends with their card, commas and quotes escaped.
+    const named = (name: string, quantity: number) => ({ ...entries[0], quantity, card: { ...entries[0].card, name } });
+    expect(
+      collectionToText([
+        named('Akali - Rogue Assassin', 1),
+        named('Akali - Rogue Assassin (Foil Plated Legend)', 2),
+        named('The "Best" Card', 1),
+      ]),
+    ).toBe('Quantity,Name\n3,"Akali, Rogue Assassin"\n1,"The ""Best"" Card"\n');
     expect(collectionTextFileName(new Date(2026, 11, 13, 21, 30))).toBe('riftscan-collection-2026-12-13.txt');
     db.close();
   });

@@ -333,7 +333,8 @@ export const en = {
     exported: (fileName: string) => `Saved as ${fileName}.`,
     exportFailed: 'Could not save the backup.',
     exportText: 'Export as text',
-    exportTextHint: 'Your cards and how many you have, in a .txt file. It cannot be restored.',
+    exportTextHint:
+      'Your cards and how many you have, in a .txt file that card sites can import. It cannot be restored.',
     exportTextFailed: 'Could not save the list.',
     confirmTitle: 'Restore this backup?',
     confirmText: (copies: number, decks: number) =>

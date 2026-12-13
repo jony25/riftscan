@@ -324,7 +324,8 @@ export const es: Strings = {
     export: 'Exportar copia',
     exportHint: 'Elige una carpeta, como Descargas o Google Drive.',
     exportText: 'Exportar como texto',
-    exportTextHint: 'Tus cartas y cuántas tienes, en un archivo .txt. No se puede restaurar.',
+    exportTextHint:
+      'Tus cartas y cuántas tienes, en un archivo .txt que pueden importar webs de cartas. No se puede restaurar.',
     exportTextFailed: 'No se pudo guardar la lista.',
     import: 'Restaurar una copia',
     importHint: 'Sustituye tu colección y tus mazos por los del archivo.',

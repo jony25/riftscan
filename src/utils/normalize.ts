@@ -14,12 +14,17 @@ export function normalizeText(input: string): string {
 /** Finish the catalog writes after some printings' names: 'Akali - Rogue Assassin (Plated Legend)'. */
 const FINISH_LABEL_RE = /\s*\((?:Foil )?Plated Legend\)$/;
 
+/** The card's name without the finish label of a printing: 'Akali - Rogue Assassin (Plated Legend)' → 'Akali - Rogue Assassin'. */
+export function stripFinishLabel(name: string): string {
+  return name.replace(FINISH_LABEL_RE, '');
+}
+
 /**
  * Normalized name of the card a printing is (`cards.name_normalized`), without its finish label: a Plated
  * Legend is still the same card for search, decks and the scanner.
  */
 export function normalizeCardName(name: string): string {
-  return normalizeText(name.replace(FINISH_LABEL_RE, ''));
+  return normalizeText(stripFinishLabel(name));
 }
 
 /**
