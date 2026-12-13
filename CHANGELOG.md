@@ -4,6 +4,8 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-13
+
 ### Fixed
 
 - The update check no longer misses new versions when GitHub's API limit is reached (60 requests an hour, shared by every phone behind the same mobile network address): it then reads the latest release from the website.
@@ -107,7 +109,8 @@ First public release.
 - Real catalog of 1320 cards from Riftcodex, fully offline except prices and images.
 - English UI, or Spanish when the phone is in Spanish.
 
-[Unreleased]: https://github.com/jony25/riftscan/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/jony25/riftscan/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/jony25/riftscan/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/jony25/riftscan/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/jony25/riftscan/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/jony25/riftscan/compare/v1.3.0...v1.3.1
