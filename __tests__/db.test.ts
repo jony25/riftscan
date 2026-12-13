@@ -218,6 +218,11 @@ describe('collection.repo', () => {
     expect(byValue[0].card.id).toBe('AWK-007');
     expect(byValue[0].isFoil).toBe(true);
     expect(byValue[0].unitPriceCents).toBe(5400);
+
+    // By the price of one copy, not the row's total.
+    await addToCollection(db, { cardId: 'AWK-001', quantity: 500, condition: 'NM', isFoil: false });
+    const many = await listCollection(db, { sort: 'value' });
+    expect(many.map((e) => e.card.id)).toEqual(['AWK-007', 'AWK-001']);
     db.close();
   });
 

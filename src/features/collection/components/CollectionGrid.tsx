@@ -87,9 +87,7 @@ export function CollectionGrid({ entries, viewMode, onPressEntry, header, empty,
             </View>
             <View style={styles.rowRight}>
               <Text style={styles.rowQty}>×{item.quantity}</Text>
-              <Text style={styles.rowPrice}>
-                {item.unitPriceCents != null ? formatCents(item.unitPriceCents * item.quantity) : '—'}
-              </Text>
+              <Text style={styles.rowPrice}>{formatCents(item.unitPriceCents)}</Text>
             </View>
           </Pressable>
         )

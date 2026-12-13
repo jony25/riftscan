@@ -98,7 +98,8 @@ function buildWhere(filters: CollectionFilters): { where: string; params: SqlPar
 const ORDER_BY: Record<NonNullable<CollectionFilters['sort']>, string> = {
   recent: 'ci.updated_at DESC, ci.id DESC',
   name: 'c.name COLLATE NOCASE, c.set_code, c.collector_number',
-  value: `(ci.quantity * COALESCE(${UNIT_PRICE_SQL}, 0)) DESC, c.name COLLATE NOCASE`,
+  // Price of one copy: six $1 copies don't go before a $3 card.
+  value: `COALESCE(${UNIT_PRICE_SQL}, 0) DESC, ci.quantity DESC, c.name COLLATE NOCASE`,
 };
 
 type CollectionJoinRow = CardRow & {
