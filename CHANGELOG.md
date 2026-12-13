@@ -4,6 +4,18 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **Updates from the app.** The app checks this repository's releases a few times a day and, when there's a newer version, Home shows it: _Update_ downloads it inside the app and opens Android's installer, so you only confirm the install (the first time, Android asks to allow RiftScan to install apps). _What's new_ opens the release notes. Hide the notice and it won't come back until the next version.
+- **Home** shows the cards you added last and, at the bottom, how your three latest decks are going (owned of total).
+- **Plated Legends.** The organized-play metal legends are named as at Riot's events: the Prize Wall one is _Plated Legend_ and the Best Of one _Foil Plated Legend_ (86 cards, like the $7000 Akali). They still count as their legend in your decks.
+
+### Fixed
+
+- Jarvan IV's signed Radiance legend took the place of Aphelios's (TCGplayer files both as 179\*): Jarvan is now RAD-176\*, with his own image, and RAD-179\* is Aphelios, now 1762 cards.
+- The Origins token cards were named "Recruit (271) // Buff": now "Recruit // Buff".
+- The Lux metal promo (OGS-021-m) was marked Rare instead of Promo.
+
 ## [1.3.2] - 2026-12-12
 
 ### Added

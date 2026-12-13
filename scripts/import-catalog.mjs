@@ -25,9 +25,11 @@ import {
   borrowImages,
   completeFromTcgplayer,
   dropMissingImages,
+  labelPlatedLegends,
   loadTcgplayer,
   missingPrintings,
   unifyChampionNames,
+  withoutFinish,
 } from './lib/tcgplayerCatalog.mjs';
 
 const API = 'https://api.riftcodex.com';
@@ -150,9 +152,15 @@ function padNumber(raw) {
 
 const VARIANT_RE = /\s*\((Signature|Alternate Art|Overnumbered|Metal|Starter|Ultimate|Launch Exclusive|GG EZ)\)\s*$/i;
 
-/** Strips the trailing variant tag: 'Vi - Piltover Enforcer (Signature)' → 'Vi - Piltover Enforcer'. */
+/**
+ * Strips the trailing variant tag ('Vi - Piltover Enforcer (Signature)' → 'Vi - Piltover Enforcer') and
+ * the number Riftcodex adds to tell apart tokens ('Recruit (271) // Buff' → 'Recruit // Buff').
+ */
 function cleanName(name) {
-  return name.replace(VARIANT_RE, '').trim();
+  return name
+    .replace(VARIANT_RE, '')
+    .replace(/\s*\(\d+\)/g, '')
+    .trim();
 }
 
 /** Short suffix to tell apart variants sharing a number: 'Metal' → 'm', 'Launch Exclusive' → 'le'. */
@@ -194,7 +202,8 @@ function mapCard(item, errors) {
       type,
       domain: domain[0],
       domainSecondary: domain[1] ?? null,
-      rarity,
+      // Promo sets are all Promo (Riftcodex calls the Metal Lux OGS-021-m Rare).
+      rarity: PROMO_SETS.has(setCode) ? 'Promo' : rarity,
       energyCost: intOrNull(item.attributes?.energy),
       powerCost: intOrNull(item.attributes?.power),
       might: intOrNull(item.attributes?.might),
@@ -322,7 +331,8 @@ async function main() {
   for (const line of extra.skipped) console.log(`  skipped ${line}`);
   for (const card of extra.cards) {
     const old = previous.get(cardId(card));
-    if (old) {
+    // Same id, same card: a number TCGplayer had wrong may have held another card before (RAD-179*).
+    if (old && withoutFinish(old.name) === card.name) {
       card.artPhash = old.artPhash ?? null;
       card.priceNormalCents = old.priceNormalCents ?? null;
       card.priceFoilCents = old.priceFoilCents ?? null;
@@ -332,6 +342,7 @@ async function main() {
     seen.add(cardId(card));
     totalsBySet.get(card.setCode).push(null);
   }
+  console.log(`Plated Legends labeled: ${labelPlatedLegends(cards, tcg)}`);
   if (errors.length) {
     console.error(`✗ ${errors.length} problem(s); nothing written:\n  ${errors.slice(0, 30).join('\n  ')}`);
     process.exit(1);

@@ -1,4 +1,4 @@
-import type { CardCondition, CollectionEntry, CollectionSummary, Domain, Rarity } from '@/types/domain';
+import type { Card, CardCondition, CollectionEntry, CollectionSummary, Domain, Rarity } from '@/types/domain';
 import { normalizeText } from '@/utils/normalize';
 
 import type { Db, SqlParam } from '../types';
@@ -175,4 +175,18 @@ export async function getOwnedCounts(db: Db): Promise<Record<string, number>> {
     [],
   );
   return Object.fromEntries(rows.map((r) => [r.card_id, r.n]));
+}
+
+/** The cards added to the collection most recently (one entry per card, newest first). */
+export async function getRecentlyAdded(db: Db, limit = 12): Promise<Card[]> {
+  const rows = await db.getAllAsync<CardRow>(
+    `SELECT ${CARD_COLUMNS}
+     FROM cards c
+     JOIN (SELECT card_id, MAX(added_at) AS added, MAX(id) AS last_id FROM collection_items GROUP BY card_id) r
+       ON r.card_id = c.id
+     ORDER BY r.added DESC, r.last_id DESC
+     LIMIT ?`,
+    [limit],
+  );
+  return rows.map(mapCard);
 }

@@ -20,7 +20,7 @@ import { recordScan } from '@/db/repositories/scans.repo';
 import realSeed from '@/db/seed/cards.seed.json';
 import { parseSeedFile, seedCatalog } from '@/db/seed/seed';
 import type { Db } from '@/db/types';
-import { makeCardId, normalizeText, padCollectorNumber } from '@/utils/normalize';
+import { makeCardId, normalizeCardName, normalizeText, padCollectorNumber } from '@/utils/normalize';
 
 import seedJson from './fixtures/demo.seed.json';
 import { createTestDb } from './helpers/nodeDb';
@@ -36,6 +36,9 @@ describe('normalize', () => {
   it('strips accents, punctuation and case', () => {
     expect(normalizeText('  Veyra, the Shardcaller! ')).toBe('veyra the shardcaller');
     expect(normalizeText('Ángel Ñandú')).toBe('angel nandu');
+    // A Plated Legend is the same card for search and decks.
+    expect(normalizeCardName('Akali - Rogue Assassin (Plated Legend)')).toBe('akali rogue assassin');
+    expect(normalizeCardName('Akali - Rogue Assassin (Foil Plated Legend)')).toBe('akali rogue assassin');
   });
   it('pads collector numbers', () => {
     expect(padCollectorNumber('7')).toBe('007');
@@ -126,11 +129,19 @@ describe('real catalog (Riftcodex)', () => {
     expect((await getCardById(db, 'VEN-197*'))?.name).toBe('Kennen - Heart of the Tempest'); // signed legend
     expect((await getCardById(db, 'VEN-155'))?.name).toBe('Kennen - Heart of the Tempest'); // was 'Yordle, Kennen - …'
     expect((await getCardById(db, 'VEN-194'))?.name).toBe('Jayce - Defender of Tomorrow'); // was missing 'Jayce'
+    // TCGplayer numbers Jarvan IV's signed card 179*, Aphelios's: it is its overnumbered 176 signed.
+    expect((await getCardById(db, 'RAD-176*'))?.name).toBe('Jarvan IV - Exemplar of Demacia');
+    // Organized-play metal legends: Prize Wall = Plated Legend, Best Of = Foil Plated Legend.
+    expect((await getCardById(db, 'OPP-VEN-139-mpw'))?.name).toBe('Akali - Rogue Assassin (Plated Legend)');
+    expect((await getCardById(db, 'OPP-VEN-139-mbo'))?.name).toBe('Akali - Rogue Assassin (Foil Plated Legend)');
+    expect((await getCardById(db, 'OPP-UNL-197'))?.name).toBe('Diana - Scorn of the Moon (Plated Legend)');
+    expect((await getCardById(db, 'RAD-179*'))?.name).toBe('Aphelios - Exalted');
+    expect((await getCardById(db, 'OGN-271'))?.name).toBe('Recruit // Buff'); // was 'Recruit (271) // Buff'
     // Gift of the Rift bundle runes, in their own TCGplayer group but printed 'RAD • R01c • P'.
     expect(await getCardById(db, 'RAD-r01c')).toMatchObject({ name: 'Fury Rune', rarity: 'Promo' });
     // A prize-wall metal: Promo like the rest of OPP, with the art of the printing it reprints.
     const metal = await getCardById(db, 'OPP-VEN-139-mpw');
-    expect(metal).toMatchObject({ name: 'Akali - Rogue Assassin', rarity: 'Promo' });
+    expect(metal).toMatchObject({ name: 'Akali - Rogue Assassin (Plated Legend)', rarity: 'Promo' });
     expect(metal?.imageUrl).toBe((await getCardById(db, 'VEN-139'))?.imageUrl);
     const withoutId = await db.getAllAsync<{ id: string }>(
       "SELECT id FROM cards WHERE tcgplayer_id IS NULL AND set_code NOT IN ('OPP', 'PR', 'JDG') AND collector_number NOT LIKE 't%'",

@@ -1,5 +1,5 @@
 import { CARD_TYPES, DOMAINS, RARITIES, type CardSet, type CardType, type Domain, type Rarity } from '@/types/domain';
-import { makeCardId, normalizeText, padCollectorNumber } from '@/utils/normalize';
+import { makeCardId, normalizeCardName, padCollectorNumber } from '@/utils/normalize';
 
 import type { Db, SqlParam } from '../types';
 import seedJson from './cards.seed.json';
@@ -84,7 +84,7 @@ function cardParams(card: SeedCard): SqlParam[] {
     card.setCode,
     collectorNumber,
     card.name,
-    normalizeText(card.name),
+    normalizeCardName(card.name),
     card.type,
     card.domain,
     card.domainSecondary ?? null,

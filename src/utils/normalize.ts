@@ -11,6 +11,17 @@ export function normalizeText(input: string): string {
     .trim();
 }
 
+/** Finish the catalog writes after some printings' names: 'Akali - Rogue Assassin (Plated Legend)'. */
+const FINISH_LABEL_RE = /\s*\((?:Foil )?Plated Legend\)$/;
+
+/**
+ * Normalized name of the card a printing is (`cards.name_normalized`), without its finish label: a Plated
+ * Legend is still the same card for search, decks and the scanner.
+ */
+export function normalizeCardName(name: string): string {
+  return normalizeText(name.replace(FINISH_LABEL_RE, ''));
+}
+
 /**
  * Pads the collector number to 3 digits, keeping suffixes:
  * '7a' → '007a' (alternate art), '229*' → '229*' (signed).

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getDeck, getOwnedPrintingsByName } from '@/db/repositories/decks.repo';
 import type { Deck } from '@/types/domain';
-import { normalizeText } from '@/utils/normalize';
+import { normalizeCardName } from '@/utils/normalize';
 
 import { computeDeckProgress, type DeckProgress } from '../deckProgress';
 
@@ -33,7 +33,7 @@ export function useDeck(id: number) {
           if (!cancelled) setState({ status: 'missing' });
           return;
         }
-        const names = loaded.entries.flatMap((e) => (e.card ? [normalizeText(e.card.name)] : []));
+        const names = loaded.entries.flatMap((e) => (e.card ? [normalizeCardName(e.card.name)] : []));
         const owned = await getOwnedPrintingsByName(db, names);
         if (!cancelled) {
           setState({ status: 'ready', deck: loaded.deck, progress: computeDeckProgress(loaded.entries, owned) });

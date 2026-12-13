@@ -132,6 +132,7 @@ const tagSuffix = (tags) =>
 export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }) {
   const ids = new Set(cards.map((c) => `${c.setCode}-${c.collectorNumber}`.toLowerCase()));
   const used = new Set(cards.map((c) => c.tcgplayerId).filter(Boolean));
+  const byId = new Map(cards.map((c) => [`${c.setCode}-${c.collectorNumber}`.toLowerCase(), c]));
   const byName = new Map();
   for (const c of cards) {
     const key = normalizeText(c.name);
@@ -154,6 +155,7 @@ export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }
         skipped.push(`${setCode} ${p.number} ${p.name}: unusual number`);
         continue;
       }
+      if (number.endsWith('*') && !promoSets.has(setCode)) number = signedNumber(number, setCode, p, byId, cards);
       // The printing with the same art: the unsigned one for '197*', the set's own for promo 'OGN-247-mpw'.
       let artOf = number.endsWith('*') ? `${setCode}-${number.slice(0, -1)}` : null;
       if (promoSets.has(setCode)) {
@@ -201,6 +203,26 @@ export function missingPrintings(cards, tcg, { rarities, promoSets, totalOwner }
   return { cards: added, skipped, artSources };
 }
 
+/**
+ * A signed card carries the number of its card's overnumbered printing plus '*'. TCGplayer filed
+ * Jarvan IV's signed Radiance card as 179* (Aphelios's number, which has its own 179*): when the unsigned
+ * number belongs to another card, the number of this card's overnumbered printing in the set is used.
+ */
+function signedNumber(number, setCode, product, byId, cards) {
+  const name = normalizeText(baseName(product.name));
+  const unsigned = byId.get(`${setCode}-${number.slice(0, -1)}`.toLowerCase());
+  if (!unsigned || normalizeText(unsigned.name).endsWith(name)) return number;
+  const total = Number(numberTotal(product.number));
+  const own = cards.find(
+    (c) =>
+      c.setCode === setCode &&
+      /^\d+$/.test(c.collectorNumber) &&
+      Number(c.collectorNumber) > total &&
+      normalizeText(c.name).endsWith(name),
+  );
+  return own ? `${own.collectorNumber}*` : number;
+}
+
 /** TCGplayer's full-size product image (471×658 for cards). */
 export const tcgplayerImageUrl = (productId) =>
   `https://tcgplayer-cdn.tcgplayer.com/product/${productId}_in_1000x1000.jpg`;
@@ -227,6 +249,32 @@ export function unifyChampionNames(cards, tcg) {
     changed++;
   }
   return changed;
+}
+
+const FINISH_LABEL_RE = /\s*\((?:Foil )?Plated Legend\)$/;
+
+/** Card name without the finish label `labelPlatedLegends` adds (same rule as the app's `normalizeCardName`). */
+export function withoutFinish(name) {
+  return name.replace(FINISH_LABEL_RE, '');
+}
+
+/**
+ * Metal legends from organized play get the name Riot's events give them: the Prize Wall one is a Plated
+ * Legend and the Best Of one (foiled, for the best player of each legend) a Foil Plated Legend. TCGplayer
+ * tells them apart in the product name: 'Akali, Rogue Assassin (Metal) (Prize Wall)'.
+ */
+export function labelPlatedLegends(cards, tcg) {
+  const names = new Map();
+  for (const { products } of tcg.values()) for (const p of products) names.set(p.id, p.name);
+  let labeled = 0;
+  for (const card of cards) {
+    const product = names.get(card.tcgplayerId) ?? '';
+    if (!/\(Metal\)/i.test(product)) continue;
+    const finish = /\(Best Of\)/i.test(product) ? 'Foil Plated Legend' : 'Plated Legend';
+    card.name = `${withoutFinish(card.name)} (${finish})`;
+    labeled++;
+  }
+  return labeled;
 }
 
 /**

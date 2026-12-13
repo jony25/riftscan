@@ -97,12 +97,26 @@ export const es: Strings = {
     mostValuable: 'Las más valiosas',
     mostValuableSubtitle: 'Precio de mercado más alto',
     seeAll: 'Ver todas',
+    seeAllDecks: 'Ver todos',
     pricesUpdating: 'Actualizando…',
     pricesOf: (date) => `Precios ${date}`,
     pricesToday: 'Precios de hoy',
     pricesYesterday: 'Precios de ayer',
     noPrices: 'Sin precios',
     priceStatusLabel: (status) => `Estado de precios: ${status}`,
+    recentlyAdded: 'Añadidas recientemente',
+    recentlyAddedSubtitle: 'Las últimas cartas de tu colección',
+    yourDecks: 'Tus mazos',
+    yourDecksSubtitle: 'Copias que tienes de cada mazo',
+  },
+
+  updates: {
+    title: (version) => `RiftScan ${version} ya está disponible`,
+    text: (current) => `Tienes la ${current}. Se instala encima: tu colección y tus mazos se mantienen.`,
+    download: 'Actualizar',
+    downloading: (percent) => `Descargando… ${percent} %`,
+    whatsNew: 'Novedades',
+    dismiss: 'Ocultar esta actualización',
   },
 
   portfolio: {

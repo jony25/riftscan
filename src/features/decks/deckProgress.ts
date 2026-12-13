@@ -1,5 +1,5 @@
 import { DECK_SECTIONS, type DeckEntry, type OwnedPrinting } from '@/types/domain';
-import { normalizeText } from '@/utils/normalize';
+import { normalizeCardName } from '@/utils/normalize';
 
 export interface DeckLineProgress {
   entry: DeckEntry;
@@ -62,7 +62,7 @@ export function computeDeckProgress(
       progress.missingCards += entry.quantity;
       continue;
     }
-    const name = normalizeText(entry.card.name);
+    const name = normalizeCardName(entry.card.name);
     const left = available.get(name) ?? 0;
     const owned = Math.min(entry.quantity, left);
     available.set(name, left - owned);

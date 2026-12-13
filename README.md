@@ -51,7 +51,7 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 ### Collect
 
-- **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards whose price is rising and falling, and the most valuable ones.
+- **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards you added last, how your decks are going, the cards whose price is rising and falling, and the most valuable ones.
 - **Cards.** Scroll through the whole catalog, sorted by set number, name or price, and filtered by set, rarity, domain, type or the cards you own or still miss. A completion bar shows how much of each set you have. Long-press a card to add it.
 - **Collection.** Grid or list, search, filters by set, rarity and domain, sorting and total value. Foil copies count at the foil price.
 - **Backup.** Export your collection and decks to a JSON file (Downloads, Google Drive…) and restore it on the same phone or a new one.
@@ -66,7 +66,7 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 ### Everywhere
 
-- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1761 cards, from [Riftcodex](https://riftcodex.com), Riot's official card gallery and TCGplayer). Only price updates and card images need a connection.
+- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1762 cards, from [Riftcodex](https://riftcodex.com), Riot's official card gallery and TCGplayer). Only price updates and card images need a connection.
 - **English and Spanish.** The app speaks Spanish when the phone is set to Spanish, and English otherwise. Dates and prices are formatted to match.
 
 ## Catalog
@@ -75,7 +75,7 @@ Every Riftbound card released so far ships with the app, so search, browse and r
 
 | Set                                                  | Code             | Released | Cards in the app |
 | ---------------------------------------------------- | ---------------- | -------- | ---------------: |
-| Radiance                                             | `RAD`            | Oct 2026 |              245 |
+| Radiance                                             | `RAD`            | Oct 2026 |              246 |
 | Vendetta                                             | `VEN`            | Jul 2026 |              249 |
 | Unleashed                                            | `UNL`            | May 2026 |              310 |
 | Spiritforged                                         | `SFD`            | Feb 2026 |              306 |
@@ -119,6 +119,8 @@ flowchart LR
 2. Open it and allow installing apps from that source.
 3. Open RiftScan and allow camera access when it asks.
 
+When a new version comes out, Home shows a notice: tap **Update** and confirm the install (the first time, Android asks you to allow RiftScan to install apps). Your collection and decks stay.
+
 Needs Android 7 or newer on a 64-bit ARM phone (practically every phone from the last few years).
 
 > [!NOTE]
@@ -126,7 +128,7 @@ Needs Android 7 or newer on a 64-bit ARM phone (practically every phone from the
 
 ## Privacy
 
-No account, no ads, no analytics. Your collection and decks live only in the app's database on your phone and leave it only when you export a backup. The app connects to the internet for two things: the day's prices from [TCGCSV](https://tcgcsv.com) and the card images and icons from Riot's servers.
+No account, no ads, no analytics. Your collection and decks live only in the app's database on your phone and leave it only when you export a backup. The app connects to the internet for three things: the day's prices from [TCGCSV](https://tcgcsv.com), the card images and icons from Riot's servers, and a check for new versions on this repository's GitHub releases (a few times a day at most).
 
 ## Build it yourself
 

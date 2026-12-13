@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { runMigrations } from '@/db/migrate';
 import { browseCatalog, countCatalog } from '@/db/repositories/catalog.repo';
-import { addToCollection, getOwnedCounts } from '@/db/repositories/collection.repo';
+import { addToCollection, getOwnedCounts, getRecentlyAdded } from '@/db/repositories/collection.repo';
 import { seedCatalog } from '@/db/seed/seed';
 
 import seedJson from './fixtures/demo.seed.json';
@@ -99,5 +99,8 @@ describe('catalog browsing', () => {
     expect(await countCatalog(db, { setCode: 'AWK' })).toEqual({ total: 8, owned: 1 });
     expect(await countCatalog(db, { query: 'nothing like this' })).toEqual({ total: 0, owned: 0 });
     expect(await getOwnedCounts(db)).toEqual({ 'AWK-001': 3, 'SHF-018': 1 });
+    // One entry per card, the latest first (same second: the last row inserted wins).
+    expect(ids(await getRecentlyAdded(db))).toEqual(['SHF-018', 'AWK-001']);
+    expect(ids(await getRecentlyAdded(db, 1))).toEqual(['SHF-018']);
   });
 });

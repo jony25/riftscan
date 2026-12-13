@@ -14,7 +14,10 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { StatusBarScrim } from '@/components/ui/StatusBarScrim';
 import { Text } from '@/components/ui/Text';
 import { QuickAddSheet } from '@/features/card-detail/QuickAddSheet';
+import { DeckRow } from '@/features/decks/components/DeckRow';
 import { usePriceRefresh } from '@/features/prices/usePriceRefresh';
+import { UpdateBanner } from '@/features/updates/UpdateBanner';
+import { useAppUpdate } from '@/features/updates/useAppUpdate';
 import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Card } from '@/types/domain';
@@ -38,10 +41,14 @@ const NO_RESULTS: Card[] = [];
 
 const openCard = (card: Card) => router.push({ pathname: '/card/[id]', params: { id: card.id } });
 
-/** Home: collection value, price trends, most valuable cards and search with quick add. */
+/**
+ * Home: update notice, collection value, recently added cards, price trends, most valuable cards, decks and
+ * search with quick add.
+ */
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const prices = usePriceRefresh();
+  const appUpdate = useAppUpdate();
   const [addedTick, setAddedTick] = useState(0);
   const data = useHomeData(prices.version + addedTick);
   const [query, setQuery] = useState('');
@@ -95,6 +102,16 @@ export function HomeScreen() {
               </Text>
             ) : (
               <>
+                {appUpdate.update && (
+                  <UpdateBanner
+                    update={appUpdate.update}
+                    currentVersion={appUpdate.currentVersion}
+                    progress={appUpdate.progress}
+                    onInstall={appUpdate.install}
+                    onOpenNotes={appUpdate.openNotes}
+                    onDismiss={appUpdate.dismiss}
+                  />
+                )}
                 <PortfolioCard summary={data?.summary ?? null} onOpenCollection={goCollection} onScan={goScan} />
                 <Dashboard
                   data={data}
@@ -160,9 +177,24 @@ function Dashboard({
     priceCents: t.currentCents,
   }));
   const valuable: CarouselItem[] = (data?.mostValuable ?? []).map((card) => ({ card }));
+  const recent: CarouselItem[] = (data?.recentlyAdded ?? []).map((card) => ({ card }));
 
   return (
     <View style={styles.sections}>
+      {recent.length > 0 && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeaderPad}>
+            <SectionHeader
+              title={t.home.recentlyAdded}
+              subtitle={t.home.recentlyAddedSubtitle}
+              actionLabel={t.home.seeAll}
+              onAction={() => router.navigate('/collection')}
+            />
+          </View>
+          <CardCarousel items={recent} onPress={openCard} />
+        </View>
+      )}
+
       {(loading || hasTrends) && (
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
@@ -207,6 +239,29 @@ function Dashboard({
         </View>
         <CardCarousel items={valuable} onPress={onPressCard} loading={loading} />
       </View>
+
+      {!!data && data.decks.length > 0 && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeaderPad}>
+            <SectionHeader
+              title={t.home.yourDecks}
+              subtitle={t.home.yourDecksSubtitle}
+              actionLabel={t.home.seeAllDecks}
+              onAction={() => router.navigate('/decks')}
+            />
+          </View>
+          <View style={styles.decks}>
+            {data.decks.map((deck) => (
+              <DeckRow
+                key={deck.id}
+                deck={deck}
+                cover={deck.coverCardId ? data.deckCovers.get(deck.coverCardId) : undefined}
+                onPress={() => router.push({ pathname: '/deck/[id]', params: { id: String(deck.id) } })}
+              />
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -259,6 +314,7 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg },
   sectionHeaderPad: { paddingHorizontal: spacing.lg },
+  decks: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   sectionEmpty: { ...typography.callout, color: colors.textMuted, paddingHorizontal: spacing.lg },
   notice: {
     flexDirection: 'row',
