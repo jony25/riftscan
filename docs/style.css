@@ -122,6 +122,10 @@ nav a:hover {
   font-size: 14px;
 }
 
+.hero p.small {
+  margin-top: 18px;
+}
+
 .shots {
   display: flex;
   gap: 16px;
