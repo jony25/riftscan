@@ -332,6 +332,9 @@ export const en = {
     importHint: 'Replaces your collection and decks with the ones in the file.',
     exported: (fileName: string) => `Saved as ${fileName}.`,
     exportFailed: 'Could not save the backup.',
+    exportText: 'Export as text',
+    exportTextHint: 'Your cards and how many you have, in a .txt file. It cannot be restored.',
+    exportTextFailed: 'Could not save the list.',
     confirmTitle: 'Restore this backup?',
     confirmText: (copies: number, decks: number) =>
       `The file has ${copies} ${plural(copies, 'card', 'cards')} and ${decks} ${plural(decks, 'deck', 'decks')}. Your current collection and decks will be replaced.`,

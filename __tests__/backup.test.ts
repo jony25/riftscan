@@ -11,6 +11,7 @@ import {
   parseBackup,
   serializeBackup,
 } from '@/features/backup/backupFormat';
+import { collectionTextFileName, collectionToText } from '@/features/backup/collectionText';
 import type { BackupData } from '@/types/backup';
 
 import seedJson from './fixtures/demo.seed.json';
@@ -211,5 +212,16 @@ describe('parseBackup', () => {
 
   it('names the file after the local date', () => {
     expect(backupFileName(new Date(2026, 0, 5, 23, 30))).toBe('riftscan-backup-2026-01-05.json');
+  });
+});
+
+describe('collection as text', () => {
+  it('lists each card name once with its number of copies, nothing else', async () => {
+    const db = await fillDb();
+    const text = collectionToText(await listCollection(db, { sort: 'name' }));
+    expect(text).toBe('4 Ember Vanguard\n2 Rift Saboteur\n');
+    expect(collectionToText([])).toBe('');
+    expect(collectionTextFileName(new Date(2026, 11, 13, 21, 30))).toBe('riftscan-collection-2026-12-13.txt');
+    db.close();
   });
 });

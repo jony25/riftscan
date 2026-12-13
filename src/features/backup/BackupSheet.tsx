@@ -10,7 +10,7 @@ import { t } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { BackupData } from '@/types/backup';
 
-import { exportBackupToFolder, pickBackupFile } from './backupFile';
+import { exportBackupToFolder, exportCollectionText, pickBackupFile } from './backupFile';
 import { BackupError, describeBackup } from './backupFormat';
 
 interface Props {
@@ -20,7 +20,7 @@ interface Props {
   onRestored: () => void;
 }
 
-type Busy = 'export' | 'import' | null;
+type Busy = 'export' | 'text' | 'import' | null;
 type Message = { kind: 'ok' | 'error'; text: string } | null;
 
 function confirmRestore(data: BackupData): Promise<boolean> {
@@ -58,6 +58,20 @@ export function BackupSheet({ visible, onClose, onRestored }: Props) {
     } catch (e) {
       console.warn('[backup] export failed', e);
       setMessage({ kind: 'error', text: t.backup.exportFailed });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runTextExport = async () => {
+    setBusy('text');
+    setMessage(null);
+    try {
+      const res = await exportCollectionText(db);
+      if (res.status === 'saved') setMessage({ kind: 'ok', text: t.backup.exported(res.fileName) });
+    } catch (e) {
+      console.warn('[backup] text export failed', e);
+      setMessage({ kind: 'error', text: t.backup.exportTextFailed });
     } finally {
       setBusy(null);
     }
@@ -105,6 +119,14 @@ export function BackupSheet({ visible, onClose, onRestored }: Props) {
           loading={busy === 'import'}
           disabled={busy !== null}
           onPress={() => void runImport()}
+        />
+        <Action
+          icon="list"
+          title={t.backup.exportText}
+          hint={t.backup.exportTextHint}
+          loading={busy === 'text'}
+          disabled={busy !== null}
+          onPress={() => void runTextExport()}
         />
       </View>
       {message && (
