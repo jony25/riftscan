@@ -1,6 +1,6 @@
 {
   "name": "riftscan",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Offline Riftbound card scanner, collection and deck manager (Expo + Vision Camera + ML Kit)",
   "main": "expo-router/entry",
   "dependencies": {

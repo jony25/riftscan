@@ -54,7 +54,7 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 - **Home.** Search any card by name (words in any order) or code (`OGN-012`) and add it with one tap. See your collection value, the cards you added last, how your decks are going, the cards whose price is rising and falling, and the most valuable ones.
 - **Cards.** Scroll through the whole catalog, sorted by set number, name or price, and filtered by set, rarity, domain, type or the cards you own or still miss. A completion bar shows how much of each set you have. Long-press a card to add it.
 - **Collection.** Grid or list, search, filters by set, rarity and domain, sorting and total value. Foil copies count at the foil price.
-- **Backup.** Export your collection and decks to a JSON file (Downloads, Google Drive…) and restore it on the same phone or a new one.
+- **Backup.** Export your collection and decks to a JSON file (Downloads, Google Drive…) and restore it on the same phone or a new one, or export your collection as a list (`Quantity,Name`) that card sites can import.
 - **Card page.** Image, stats, rules text drawn with the same icons printed on the cards (energy, domain runes, might, exhaust), normal and foil price, price history and the copies you own (condition, foil, quantity).
 - **Prices.** TCGplayer market prices in USD via [TCGCSV](https://tcgcsv.com). The catalog ships with a baseline; when the phone is online the app downloads the day's prices and adds them to each card's history. Pull down on Home to refresh.
 
@@ -128,7 +128,7 @@ Needs Android 7 or newer on a 64-bit ARM phone (practically every phone from the
 
 ## Privacy
 
-No account, no ads, no analytics. Your collection and decks live only in the app's database on your phone and leave it only when you export a backup. The app connects to the internet for three things: the day's prices from [TCGCSV](https://tcgcsv.com), the card images and icons from Riot's servers, and a check for new versions on this repository's GitHub releases (a few times a day at most).
+No account, no ads, no analytics. Your collection and decks live only in the app's database on your phone and leave it only when you export a backup or a list. The app connects to the internet for three things: the day's prices from [TCGCSV](https://tcgcsv.com), the card images and icons from Riot's servers, and a check for new versions on this repository's GitHub releases (a few times a day at most).
 
 ## Build it yourself
 

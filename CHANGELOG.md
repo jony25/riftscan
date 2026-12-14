@@ -4,6 +4,20 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
+### Added
+
+- **Export the collection as a list.** _Backup_ on the Collection tab has a new option, _Export as text_: it saves a `.txt` with each card and how many copies you have (all printings, foils and conditions added up), as two columns (`Quantity,Name`) that card collection sites can import. Champions are written as those sites name them (_Akali, Rogue Assassin_). It's a list, not a backup: it can't be restored.
+
+### Changed
+
+- **Sorting the collection by value** uses the price of one copy: six $1 copies no longer come before a $3 card. The list view shows that price too, like the grid.
+
+### Fixed
+
+- **The scanner picks the right printing of reprinted cards.** When it could only read a card's name (rune codes are tiny), it opened the first card with that name, so an alternate-art Vendetta _Chaos Rune_ opened as the Origins one. It now compares the artwork with every printing of that name: it opens the closest when it's clearly that one, and otherwise asks _Is this the card?_ with the closest first.
+
 ## [1.4.1] - 2026-12-13
 
 ### Fixed
