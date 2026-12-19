@@ -66,7 +66,7 @@ and adds it to your collection. Paste a decklist to see which cards you already 
 
 ### Everywhere
 
-- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1762 cards, from [Riftcodex](https://riftcodex.com), Riot's official card gallery and TCGplayer). Only price updates and card images need a connection.
+- **Offline first.** Everything lives in a local SQLite database, including the real Riftbound catalog (1763 cards, with the official rules text and rarities from Riot's Riftbound content API, completed with [Riftcodex](https://riftcodex.com), Riot's official card gallery and TCGplayer). Only price updates and card images need a connection.
 - **English and Spanish.** The app speaks Spanish when the phone is set to Spanish, and English otherwise. Dates and prices are formatted to match.
 
 ## Catalog
@@ -81,7 +81,7 @@ Every Riftbound card released so far ships with the app, so search, browse and r
 | Spiritforged                                         | `SFD`            | Feb 2026 |              306 |
 | Origins                                              | `OGN`            | Oct 2025 |              352 |
 | Origins: Proving Grounds                             | `OGS`            | Oct 2025 |               24 |
-| Promotional cards (organized play, judge and others) | `OPP` `PR` `JDG` | 2025     |              275 |
+| Promotional cards (organized play, judge and others) | `OPP` `PR` `JDG` | 2025     |              276 |
 
 The counts include showcase and signed variants, which share a collector number with the base card (`OGN-303*`). New sets arrive with app updates: see [updating the catalog](#development).
 
@@ -211,7 +211,7 @@ npm run lint        # expo lint (includes React Compiler rules)
 npm run format      # Prettier
 ```
 
-- **Update the catalog** (new sets, errata): `npm run catalog:import` (add `-- --dry-run` to preview). It regenerates `src/db/seed/cards.seed.json` from Riftcodex, Riot's official card gallery (for what Riftcodex lacks) and TCGplayer's product lists (for printings neither has) and bumps `catalogVersion`; the app applies it on startup without touching the collection or the decks. Card images are never committed: the app loads them from `imageUrl`.
+- **Update the catalog** (new sets, errata): `npm run catalog:import` (add `-- --dry-run` to preview). It regenerates `src/db/seed/cards.seed.json` from Riftcodex, Riot's official card gallery (for what Riftcodex lacks) and TCGplayer's product lists (for printings neither has), takes the official rules text, rarity and costs from Riot's content API when `.env.local` has a `RIOT_API_KEY` (a Riot developer key: never commit it, and the app never sees it) and bumps `catalogVersion`; the app applies it on startup without touching the collection or the decks. Card images are never committed: the app loads them from `imageUrl`.
 - **Refresh the baseline prices**: `npm run prices:import` (or `-- --dry-run`). The app already downloads the day's prices by itself; this only renews the baseline shipped with the catalog.
 - **Artwork hashes**: `npm run phash:catalog -- <folder-with-jpgs> --write` recomputes them after a catalog update (full-card images named like `OGN-007.jpg`, `*` written as `_`, kept outside the repo).
 - **UI text** lives in `src/i18n/en.ts` and `src/i18n/es.ts`; never inline strings in components. A key missing from `es.ts` is a type error.

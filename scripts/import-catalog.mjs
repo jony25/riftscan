@@ -5,6 +5,8 @@
  * Sets Riftcodex doesn't have yet, and its missing printings, come from Riot's official card gallery
  * (`lib/officialGallery.mjs`). TCGplayer's products (TCGCSV, `lib/tcgplayerCatalog.mjs`) fill the
  * `tcgplayerId`s both lack and add the printings neither has (alternate runes, signed legends).
+ * Riot's content API (`lib/riotContent.mjs`, needs RIOT_API_KEY in `.env.local`) then sets the official
+ * rules text, rarity and costs of the printings it lists.
  *
  *   npm run catalog:import               # download, compare and write (bumps catalogVersion on changes)
  *   npm run catalog:import -- --dry-run  # report only
@@ -20,6 +22,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { championNames, GALLERY_URL, htmlToText, officialToItem, parseGalleryHtml } from './lib/officialGallery.mjs';
+import { applyRiotContent, fetchRiotCards, riotApiKey } from './lib/riotContent.mjs';
 import { readSeed, writeSeed } from './lib/seedFile.mjs';
 import {
   borrowImages,
@@ -235,6 +238,28 @@ const cardId = (c) => `${c.setCode}-${c.collectorNumber}`;
 const compareCards = (a, b) =>
   a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, 'en', { numeric: true });
 
+/** Official rules text, rarity and costs from Riot's content API; skipped (with a warning) without a key. */
+async function applyOfficialContent(cards) {
+  if (fromDir) return;
+  const key = riotApiKey();
+  if (!key) {
+    console.warn(
+      'Riot content API: no RIOT_API_KEY (.env.local), skipped: rules text and rarities from the other sources',
+    );
+    return;
+  }
+  const { version, cards: riotCards } = await fetchRiotCards(key);
+  const { matched, changed, unreadable } = applyRiotContent(cards, riotCards, {
+    rarities: RARITIES,
+    promoSets: PROMO_SETS,
+  });
+  console.log(
+    `Riot content API ${version}: ${riotCards.length} cards, ${matched} in the catalog · changed: ` +
+      `${changed.rulesText} rules texts, ${changed.rarity} rarities, ${changed.energyCost + changed.powerCost} costs`,
+  );
+  for (const line of unreadable) console.warn(`  kept the other source's ${line} (unknown symbol)`);
+}
+
 async function main() {
   const current = readSeed();
   const previous = new Map(current.cards.map((c) => [cardId(c), c]));
@@ -343,6 +368,7 @@ async function main() {
     totalsBySet.get(card.setCode).push(null);
   }
   console.log(`Plated Legends labeled: ${labelPlatedLegends(cards, tcg)}`);
+  await applyOfficialContent(cards);
   if (errors.length) {
     console.error(`✗ ${errors.length} problem(s); nothing written:\n  ${errors.slice(0, 30).join('\n  ')}`);
     process.exit(1);

@@ -4,6 +4,14 @@ All notable changes to RiftScan. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- **Official card text from Riot.** Rules text, rarities and costs now come from Riot's Riftbound content API: 47 cards get Riot's current text: corrected wording (like Falling Star: _Do this 2 times: Deal 3 to a unit_), typos, and the lines some gear and signed cards were missing, like the effect a gear gives the unit it's attached to. 118 alternate-art and overnumbered cards from Unleashed and Vendetta are now Showcase, as in the other sets, and Whirlwind (OGN-187) gets its right cost.
+
+### Added
+
+- The Packed Amphitheater promo (PR-RAD-164a).
+
 ## [1.5.0] - 2026-12-14
 
 ### Added
